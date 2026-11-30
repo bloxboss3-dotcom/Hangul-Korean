@@ -134,6 +134,25 @@ bug: a Korean assumption left in shared code.
   one way, said another" is held back until everything else is introduced:
   not taught, not reviewed, not on the path. The app is for basic
   conversation first. Cards already started are kept, not deleted.
+- **The speaking card: one tap, and the machine only grades up.** A take
+  ends by itself on a pause (`VOICE_PAUSE_MS`) or when the recogniser
+  finalises; it is trimmed to the speech inside it (`speechSpan`) before it
+  is drawn or timed. The only automatic feedback from the audio is pace
+  (`paceNote`) — never a syllable or "beat" count, which was wrong for good
+  speech as often as bad. A recogniser score of `SAY_CLEAR` or more passes
+  by itself (grade 3 on the first take, 2 on a later one); anything lower
+  is shown and left open for another take or an honest self-grade, because
+  recognisers mishear learners constantly. A take made after "Compare" or
+  "Hear it" is hinted. A recogniser that is refused, or returns nothing
+  three times running, is retired for the session (`Voice.srDead`) and the
+  card says so plainly — an iPhone home-screen app is the usual case.
+- **Sessions come in rounds** (`roundSize`, default 30, `roundOf`). A round
+  is the top slice of the due pile in priority order plus a few new items;
+  the rest waits. "Everything due" restores the old single pile.
+- **Reading a word is a tap, not typing.** The Korean `read` rung offers
+  four readings that differ by one letter (`readChoices`) unless
+  `typedInput` is `keyboard`. After any answer the Continue button is
+  scrolled into view, and the next card opens at the top.
 - **Abandoning a session is not finishing it.** No perfect, no celebration, no
   bonus — but the answers already given still count, because they were real
   retrievals and deleting them costs real memory.

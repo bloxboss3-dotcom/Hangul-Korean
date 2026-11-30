@@ -300,6 +300,23 @@ if (sandbox.HANGUL_UNITS) {
   }
 }
 
+/* ---- 3d. a take is measured from first sound to last ----
+   The speaking card times and draws only the speech inside a recording.
+   If the trim is wrong, the pace line and the waveform are both wrong. */
+{
+  const fn = body.match(/function speechSpan\([\s\S]*?\n\}\n/);
+  if (!fn) bad('speechSpan not found');
+  else {
+    const ctx = {};
+    vm.runInNewContext(fn[0] + ';this.f = speechSpan;', ctx);
+    const quiet = ctx.f(new Array(120).fill(0.003));
+    const take = ctx.f([].concat(new Array(40).fill(0.004), new Array(50).fill(0.2), new Array(60).fill(0.004)));
+    if (quiet.voiced) bad('speechSpan found speech in silence');
+    else if (!take.voiced || take.from < 36 || take.from > 40 || take.to < 90 || take.to > 94) bad(`speechSpan trimmed to ${take.from}..${take.to}, wanted about 38..93`);
+    else ok('speaking — a take is trimmed to the speech inside it, and silence is not speech');
+  }
+}
+
 /* ---- 3b. recorded audio, if any, matches the conversations ---- */
 if (existsSync(root + 'audio/manifest.json') && sandbox.CONVERSATIONS) {
   const man = JSON.parse(readFileSync(root + 'audio/manifest.json', 'utf8'));

@@ -422,6 +422,7 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 /* feedback */
 .fb { border-radius: var(--radius-sm); padding: 14px 16px; margin-top: 12px;
       border: 1px solid var(--line); background: var(--bg-card); }
+.fb [data-act="next"] { scroll-margin-bottom: calc(28px + var(--sab, 0px)); }
 .fb.right { border-color: var(--good-dim); }
 .fb.wrong { border-color: var(--bad-dim); }
 .fb .verdict { font-weight: 650; font-size: 14px; margin-bottom: 6px; }
@@ -1164,7 +1165,8 @@ img.who { padding: 0; }
 }
 .mic svg { width: 25px; height: 25px; }
 .mic:hover { color: var(--tx); border-color: var(--accent-dim); }
-.mic.rec { background: var(--bad-dim); border-color: var(--bad); color: var(--bad); }
+.mic.rec { background: var(--bad-dim); border-color: var(--bad); color: var(--bad);
+  box-shadow: 0 0 0 calc(var(--lvl, 0) * 16px) color-mix(in srgb, var(--bad) 28%, transparent); transition: box-shadow .08s linear; }
 .mic.rec::after {
   content: ''; position: absolute; width: 62px; height: 62px; border-radius: 50%;
   border: 2px solid var(--bad); animation: micPulse 1.4s ease-out infinite;
@@ -7484,6 +7486,10 @@ const DEFAULTS = {
     reviewCap: 100,
     targetRetention: 0.90,
     sessionMinutes: 25,
+    // Cards per sitting. Everything due is still due; it just arrives in
+    // rounds you can finish, instead of as one counter reading "0 / 108".
+    // 0 means no rounds: the whole pile at once, as it used to be.
+    roundSize: 30,
     showRomanization: true,
     // How a "write it in Korean" card takes its answer. `tiles`: the
     // syllables of the word plus decoys, tapped in order, always. `auto`:
@@ -7541,7 +7547,7 @@ let toastTimer = null;
 /* Every numeric setting is reachable from a text field and from an imported
    file, so both routes get clamped through one table. */
 const SETTING_BOUNDS = {
-  dailyNew: [0, 40], reviewCap: [1, 500], sessionMinutes: [5, 180],
+  dailyNew: [0, 40], reviewCap: [1, 500], sessionMinutes: [5, 180], roundSize: [0, 500],
   targetRetention: [0.70, 0.98], ttsRate: [0.4, 1.5], volume: [0, 1],
   shakyLimit: [5, 200]
 };
@@ -8040,8 +8046,24 @@ function resetTransient() {
   exStart = Date.now();
 }
 
+/* What one sitting takes out of the plan. The due pile is already in
+   priority order — flagged first, then most overdue — so a round is its
+   top slice, and new material rides along a few items at a time rather
+   than all eight landing in the first round. */
+function roundOf(p) {
+  const size = S.settings.roundSize;
+  let due = p.due, newIds = p.newIds;
+  if (size > 0 && due.length + newIds.length > size) {
+    newIds = newIds.slice(0, due.length ? Math.max(2, Math.round(size / 7)) : size);
+    due = due.slice(0, Math.max(0, size - newIds.length));
+  }
+  return { due, newIds, waiting: p.due.length + p.newIds.length - due.length - newIds.length };
+}
+
 function startSession() {
   const p = plan();
+  const round = roundOf(p);
+  p.due = round.due; p.newIds = round.newIds;
   let steps = [];
   p.due.forEach(k => steps.push({ t: 'card', key: k }));
   shuffle(steps);
@@ -8143,6 +8165,12 @@ function advance() {
   liveEx = null;
   sess.build = [];
   sess.hinted = false;
+  // The last card may have been scrolled to reach its feedback; the next
+  // one must not open with its question above the top of the screen.
+  window.scrollTo(0, 0);
+  // A requeued speaking card must not open on the last take's result.
+  if (Voice.recording) Voice.cancel();
+  sayRec = { phase: 'idle', target: '', url: null, env: [], heard: null, score: null, durationMs: 0, err: '' };
   composer.reset();
   kbShift = false;
   if (!currentStep()) { finishSession('complete'); return; }
@@ -8389,6 +8417,38 @@ function knownJamo() {
   return { cho, jung, batchim };
 }
 
+/* Four ways to read a word, three of them wrong by exactly one letter.
+   Words whose pronunciation departs from their spelling keep their
+   hand-written reading and are set against other words of the same
+   length, since a one-letter mutant would give the trick away. */
+function readChoices(item) {
+  const word = item.ko, ans = romanizeHangul(word);
+  const flat = a => String(a).replace(/[-\s]/g, '').toLowerCase();
+  const out = [];
+  if (flat(ans) === flat(item.rom)) {
+    const known = knownJamo();
+    const cho = known.cho.length >= 5 ? known.cho : CHO.map((_, i) => i);
+    const jung = known.jung.length >= 4 ? known.jung : JUNG.map((_, i) => i);
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const idx = [...word].map((ch, i) => /[가-힣]/.test(ch) ? i : -1).filter(i => i >= 0);
+    for (let t = 0; t < 80 && out.length < 3 && idx.length; t++) {
+      const chars = [...word], i = pick(idx), q = sylParts(chars[i]), roll = Math.random();
+      if (roll < 0.5) { const v = pick(jung); if (v === q.jung || soundTwins(JUNG[q.jung]).includes(JUNG[v])) continue; q.jung = v; }
+      else if (roll < 0.85 || !q.jong) { const c = pick(cho); if (c === q.cho) continue; q.cho = c; }
+      else { const j = pick(SIMPLE_JONG); if (j === q.jong) continue; q.jong = j; }
+      chars[i] = sylFrom(q);
+      const rom = romanizeHangul(chars.join(''));
+      if (rom !== ans && !out.includes(rom)) out.push(rom);
+    }
+    return out.length === 3 ? [ans].concat(out) : [];
+  }
+  const n = String(item.rom).split('-').length;
+  pool(i => i.kind === 'hword' && String(i.rom).split('-').length === n, item.id, 10).forEach(i => {
+    if (out.length < 3 && flat(i.rom) !== flat(item.rom) && !out.includes(i.rom)) out.push(i.rom);
+  });
+  return out.length === 3 ? [item.rom].concat(out) : [];
+}
+
 function makeSylExercise(step) {
   const syl = step.syl, p = sylParts(syl), known = knownJamo();
   const answer = romanizeHangul(syl);
@@ -8628,7 +8688,21 @@ function makeExercise(key, step) {
         ex.why = 'Said aloud: ' + syls.join('-') + '. ' + STRESS_WHY(item.ko);
         ex.speakAfter = item.ko;
         return ex;
+      } else if (COURSE.hangul && S.settings.typedInput !== 'keyboard' && (ex.options = readChoices(item)).length === 4) {
+        /* Typing "an-nyeong" letter by letter on a phone keyboard tests the
+           keyboard. Reading is recognising which sounds the blocks make, and
+           choosing among four that differ by a single letter asks exactly
+           that — the off-by-one sound is still a miss, it is just not a
+           typing exercise any more. */
+        ex.type = 'mc';
+        ex.prompt = 'How is this read?';
+        ex.target = item.ko;
+        ex.answer = ex.options[0];
+        ex.mono = true;
+        ex.speakAfter = item.ko;
+        return ex;
       } else {
+        ex.options = undefined;
         ex.prompt = COURSE.readPrompt || 'Read this out loud, then type it in letters (romanisation).';
         ex.target = item.ko;
         ex.answer = item.rom;
@@ -9217,19 +9291,20 @@ function speakable(text) {
   return !(COURSE.id !== 'ko' && HANGUL_RE.test(String(text)));
 }
 
-function speak(text, btn) {
-  if (!text || !('speechSynthesis' in window)) return;
-  if (!speakable(text)) return;
+function speak(text, btn, done) {
+  let fired = false;
+  const finish = () => { if (!fired) { fired = true; if (done) done(); } };
+  if (!text || !('speechSynthesis' in window) || !speakable(text)) { finish(); return; }
   refreshVoices();
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    if (btn) {
-      btn.classList.add('playing');
-      const off = () => btn.classList.remove('playing');
-      u.onend = off; u.onerror = off;
-      setTimeout(off, 6000);
-    }
+    const off = () => { if (btn) btn.classList.remove('playing'); finish(); };
+    u.onend = off; u.onerror = off;
+    if (btn) { btn.classList.add('playing'); setTimeout(() => btn.classList.remove('playing'), 6000); }
+    // Synthesis does not reliably report that it has finished, so anything
+    // waiting on it also gets an estimate to fall back on.
+    if (done) setTimeout(finish, 900 + (syllableCount(text) * 240 || String(text).length * 75) / Math.max(0.5, S.settings.ttsRate));
     u.lang = COURSE.voice;
     u.rate = S.settings.ttsRate;
     const chosen = chosenVoice();
@@ -9297,6 +9372,11 @@ const Voice = {
   lastUrl: null,
   sr: null,             // live SpeechRecognition
   onenv: null,          // called each frame so a canvas can redraw
+  onauto: null,         // called once when the take should end by itself
+  srDead: null,         // why the recogniser cannot be used on this device, once known
+  voicedAt: 0,          // when speech was first heard in this take
+  lastLoud: 0,
+  peak: 0,
 
   get canRecord() {
     return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
@@ -9312,9 +9392,17 @@ const Voice = {
     this.env = [];
     this.heard = null;
     this.srError = null;
+    this.srEnded = false;
 
+    this.voicedAt = 0; this.lastLoud = 0; this.peak = 0;
+    this.onauto = opts.onauto || null;
+    const maxMs = opts.maxMs || 12000;
+    const auto = why => { const f = this.onauto; this.onauto = null; if (f) f(why); };
+
+    // Gain control on: a phone held at arm's length otherwise records so
+    // quietly that the playback is useless and the level never registers.
     this.media = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     });
 
     try {
@@ -9332,21 +9420,42 @@ const Voice = {
       this.analyser.fftSize = 1024;
       src.connect(this.analyser);
       const buf = new Uint8Array(this.analyser.fftSize);
+      /* The take ends by itself. "Tap, say it, tap again" asks for a second
+         tap at exactly the moment your attention is on your own mouth, and
+         whatever silence you leave before finding the button was being
+         drawn and timed as part of the sentence. So: the room's own noise
+         is measured for the first moment, speech is whatever rises clear of
+         it, and a pause after speech is the end. */
+      let floor = 0, floorN = 0;
       const tick = () => {
         if (!this.recording) return;
         this.analyser.getByteTimeDomainData(buf);
         let sum = 0;
         for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
-        this.env.push(Math.sqrt(sum / buf.length));
-        if (this.onenv) this.onenv(this.env);
+        const rms = Math.sqrt(sum / buf.length);
+        this.env.push(rms);
+        const now = Date.now(), t = now - this.startedAt;
+        if (t < 220) { floor += rms; floorN++; }
+        const thr = Math.max(0.018, (floorN ? floor / floorN : 0) * 3);
+        if (rms > this.peak) this.peak = rms;
+        if (rms > thr && t >= 120) { if (!this.voicedAt) this.voicedAt = now; this.lastLoud = now; }
+        if (this.onenv) this.onenv(this.env, rms);
+        if (this.voicedAt && now - this.voicedAt > 350 && now - this.lastLoud > VOICE_PAUSE_MS) return auto('pause');
+        if (!this.voicedAt && t > VOICE_WAIT_MS) return auto('silence');
+        if (t > maxMs) return auto('max');
         this.raf = requestAnimationFrame(tick);
       };
       this.recording = true;
+      this.startedAt = Date.now();
       this.raf = requestAnimationFrame(tick);
-    } catch (e) { this.recording = true; }
+    } catch (e) {
+      // No level meter means no way to hear a pause: fall back to a ceiling.
+      this.recording = true;
+      this.startedAt = Date.now();
+      setTimeout(() => { if (this.recording) auto('max'); }, maxMs);
+    }
 
-    if (opts.listen && this.canListen) this.startListening(opts.lang || COURSE.voice);
-    this.startedAt = Date.now();
+    if (opts.listen && this.canListen && !this.srDead) this.startListening(opts.lang || COURSE.voice);
   },
 
   startListening(lang) {
@@ -9363,8 +9472,20 @@ const Voice = {
           for (let j = 0; j < r.length; j++) alts.push(r[j].transcript);
         }
         this.heard = alts;
+        // The recogniser has decided you finished. Believe it — it is a
+        // better judge of the end of a sentence than a loudness threshold.
+        setTimeout(() => { const f = this.onauto; this.onauto = null; if (f) f('heard'); }, 180);
       };
-      sr.onerror = e => { this.srError = e.error || 'failed'; };
+      sr.onend = () => { this.srEnded = true; };
+      sr.onerror = e => {
+        this.srError = e.error || 'failed';
+        /* These do not get better on a second try. An installed home-screen
+           app on an iPhone is the usual case: the constructor exists and
+           start() is refused every time. Asking again each card just shows
+           "did not catch that" for ever, which blames the learner's voice
+           for something that is the platform's. */
+        if (['not-allowed', 'service-not-allowed', 'language-not-supported'].includes(this.srError)) this.srDead = this.srError;
+      };
       sr.start();
       this.sr = sr;
     } catch (e) { this.srError = 'failed'; }
@@ -9374,6 +9495,7 @@ const Voice = {
      block in the UI, so it must never throw whatever state it is in. */
   stop() {
     this.recording = false;
+    this.onauto = null;
     cancelAnimationFrame(this.raf);
     const durationMs = Date.now() - this.startedAt;
 
@@ -9402,9 +9524,23 @@ const Voice = {
     return new Promise(resolve => {
       const poll = () => {
         if (this.heard || this.srError || Date.now() - started > ms) return resolve(this.heard);
+        // It has already closed with nothing to say: waiting longer is
+        // just a spinner. One short beat, in case the result is in flight.
+        if (this.srEnded && Date.now() - started > 260) return resolve(this.heard);
         setTimeout(poll, 90);
       };
       poll();
+    }).then(h => {
+      /* A recogniser that keeps handing back nothing for speech it was
+         plainly given is not going to start working on the fourth card.
+         After three in a row it is retired for the session, so the wait
+         and the "returned nothing" line both go away. */
+      if (h) this.srMisses = 0;
+      else if (!this.srError || this.srError === 'no-speech' || this.srError === 'aborted') {
+        this.srMisses = (this.srMisses || 0) + 1;
+        if (this.srMisses >= 3) this.srDead = 'unresponsive';
+      }
+      return h;
     });
   },
 
@@ -9421,9 +9557,25 @@ const Voice = {
     try { if (this.ctx) this.ctx.close(); } catch (e) {}
     try { if (this.media) this.media.getTracks().forEach(t => t.stop()); } catch (e) {}
     cancelAnimationFrame(this.raf);
-    this.recording = false; this.ctx = null; this.media = null; this.onenv = null;
+    this.recording = false; this.ctx = null; this.media = null; this.onenv = null; this.onauto = null;
   }
 };
+
+const VOICE_PAUSE_MS = 950;    // this much quiet after speech ends the take
+const VOICE_WAIT_MS = 7000;    // this long with nothing heard at all gives up
+
+/* Where the speech actually sits inside a take, as a fraction of it. The
+   silence before the first sound and after the last is not part of what
+   was said, and must not be drawn or timed as if it were. */
+function speechSpan(env) {
+  if (!env || env.length < 4) return { from: 0, to: env ? env.length : 0, voiced: false };
+  const max = Math.max(...env);
+  if (max < 0.012) return { from: 0, to: env.length, voiced: false };
+  const thr = max * 0.14;
+  let from = env.findIndex(v => v > thr), to = env.length - 1;
+  while (to > from && env[to] <= thr) to--;
+  return { from: Math.max(0, from - 2), to: Math.min(env.length, to + 3), voiced: true };
+}
 
 /* --- comparing what you said with what you meant to say --- */
 
@@ -9535,23 +9687,6 @@ function diffSyllables(target, heard) {
     }
   }
   return out;
-}
-
-/* Count the loud moments in the envelope. Korean gives every syllable
-   roughly the same length, so peaks against syllables is a fair proxy
-   for "did you rush it or chop it up". */
-function envelopePeaks(env) {
-  if (!env || env.length < 6) return 0;
-  const max = Math.max(...env);
-  if (max < 0.02) return 0;
-  const thr = max * 0.35;
-  const smooth = env.map((v, i) => (env[i - 1] || v) * 0.25 + v * 0.5 + (env[i + 1] || v) * 0.25);
-  let peaks = 0, above = false;
-  for (let i = 0; i < smooth.length; i++) {
-    if (!above && smooth[i] > thr) { peaks++; above = true; }
-    else if (above && smooth[i] < thr * 0.6) above = false;
-  }
-  return peaks;
 }
 
 /* ---------------------------------------------------------------
@@ -9778,7 +9913,7 @@ function shell(body) {
     <button class="btn primary" data-act="install">Install</button>
     <button class="iconbtn" data-act="dismissinstall" aria-label="Not now">✕</button>
   </div>` : ''}
-  ${renderStorageWarning()}
+  ${view === 'today' || view === 'settings' || Store.risk() === 'blocked' ? renderStorageWarning() : ''}
   ${body}
   <nav class="tabbar">${bottom.map(([k, l, n]) => `<button data-view="${k}" class="${navHere === k ? 'on' : ''}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${NAV_ICON[k]}</svg>
@@ -9791,6 +9926,8 @@ function renderToday() {
   const p = plan();
   const st = stats();
   const total = p.due.length + p.newIds.length;
+  const round = roundOf(p);
+  const roundN = round.due.length + round.newIds.length;
   const rec = dayRec(todayKey());
   const doneToday = rec.reviews;
   const flaggedN = weakCards().length;
@@ -9827,8 +9964,9 @@ function renderToday() {
       Solidifying those is worth more than piling on more, so the pace eases off by itself and picks back up as the backlog clears.${weakCards().length ? ' Drilling your weak spots is the fastest way through it.' : ''}
     </div>` : ''}
     <button class="btn primary big" data-act="start" ${total === 0 ? 'disabled' : ''}>
-      ${total === 0 ? 'All clear for today' : (first ? 'Begin lesson 1' : `Study ${total} card${total === 1 ? '' : 's'}`)}
+      ${total === 0 ? 'All clear for today' : (first ? 'Begin lesson 1' : `Study ${roundN} card${roundN === 1 ? '' : 's'}`)}
     </button>
+    ${round.waiting > 0 ? `<div class="faint" style="font-size:12px;margin-top:7px;text-align:center">A round of ${roundN}. ${round.waiting} more ${round.waiting === 1 ? 'is' : 'are'} waiting — do another round after, or leave them for tomorrow.</div>` : ''}
     ${/* Practice you choose, as opposed to practice the schedule chose.
           This row used to be hidden entirely unless you had a weak spot or a
           confusion, which meant the foundations check disappeared exactly for
@@ -10419,33 +10557,37 @@ function renderSayPanel(target, opts) {
   </div>`;
 
   const hint = arming ? 'Waiting for the microphone…'
-    : rec ? 'Listening — tap to stop'
-      : scoring ? 'Working out what you said…'
-        : has ? '' : 'Tap, say it, tap again';
+    : rec ? 'Speak now — it stops when you pause'
+      : scoring ? (sayCanScore() ? 'Working out what you said…' : 'One moment…')
+        : has ? '' : 'Tap once and say it';
 
   let result = '';
   if (rec || has) {
-    const peaks = has ? envelopePeaks(sayRec.env) : 0;
-    const secs = (sayRec.durationMs / 1000).toFixed(1);
+    const span = has ? speechSpan(sayRec.env) : null;
+    const secs = has ? sayRec.durationMs / 1000 * (span.to - span.from) / Math.max(1, sayRec.env.length) : 0;
     result = `
       <canvas class="wave" id="wavecanvas" data-beats="${beats}"
         aria-label="Your recording, drawn as loudness over time"></canvas>
       <div class="wavelab">
-        <span>${rec ? 'recording…' : `your voice · ${secs}s`}</span>
-        <span>${beats} syllable${beats === 1 ? '' : 's'}${has ? ` · you made ${peaks} beat${peaks === 1 ? '' : 's'}` : ''}</span>
+        <span>${rec ? 'recording…' : span.voiced ? `your voice · ${secs.toFixed(1)}s` : 'nothing clear was picked up'}</span>
+        ${beats ? `<span>${beats} syllable${beats === 1 ? '' : 's'}</span>` : ''}
       </div>`;
     if (has) result += `
-      ${rhythmNote(beats, peaks)}
-      ${sayScoreBlock(target)}
+      ${paceNote(beats, secs, span.voiced)}
+      ${span.voiced ? sayScoreBlock(target) : ''}
       <div class="row wrap" style="margin-top:13px">
-        <button class="btn ghost" data-act="sayPlay">${PLAY_SVG} Your voice</button>
-        <button class="btn ghost" data-speak="${esc(target)}">${SPEAKER_SVG} Native</button>
-        <button class="btn ghost" data-act="sayStart" data-saytarget="${esc(target)}">Again</button>
+        ${span.voiced && sayRec.url ? `<button class="btn" data-act="sayCompare" data-saytarget="${esc(target)}">${SPEAKER_SVG} Compare</button>
+        <button class="btn ghost" data-act="sayPlay">${PLAY_SVG} Mine</button>` : `<button class="btn ghost" data-act="sayCompare" data-saytarget="${esc(target)}">${SPEAKER_SVG} Hear it</button>`}
+        <button class="btn ${span.voiced ? 'ghost' : 'primary'}" data-act="sayStart" data-saytarget="${esc(target)}">Try again</button>
       </div>`;
   }
 
-  // No machine score means no automatic grade, so the honest thing is to ask.
-  const needsSelf = has && opts.inSession && !opts.done && sayRec.score == null;
+  /* The machine only ever grades a card UP. A recogniser is wrong about
+     learners constantly, and about two-syllable words nearly as often, so a
+     low score is shown and then the decision is yours: go again, as many
+     times as you like, or say honestly how it went. */
+  const clear = sayRec.score != null && sayRec.score >= SAY_CLEAR;
+  const needsSelf = has && opts.inSession && !opts.done && !clear;
   const showGiveUp = opts.inSession && !opts.done && !rec && !busy;
 
   return `<div class="card" style="margin-top:14px">
@@ -10453,23 +10595,37 @@ function renderSayPanel(target, opts) {
     <div class="microw">${mic}${hint ? `<span class="faint" style="font-size:13px">${hint}</span>` : ''}</div>
     ${sayRec.err ? `<div class="notice" style="margin-top:12px">${esc(sayRec.err)}</div>` : ''}
     ${result}
-    ${needsSelf ? `<div style="margin-top:14px">${selfGradeRow()}</div>` : ''}
+    ${needsSelf ? `<div style="margin-top:14px">
+      <div class="faint" style="font-size:12.5px;margin-bottom:8px">${sayRec.score != null
+      ? 'It can mishear — short words especially. Go again, or if you said it right, say so.'
+      : speechSpan(sayRec.env).voiced ? 'Listen to the two back to back, then say how it went.'
+        : 'If the microphone will not cooperate, say it out loud anyway and grade yourself.'}</div>${selfGradeRow()}</div>` : ''}
     ${showGiveUp ? `<div class="row wrap" style="margin-top:14px;justify-content:center">
-      ${hintBtn}
+      ${has ? '' : hintBtn}
       <button class="btn ghost" data-act="giveup">Show me</button>
     </div>` : ''}
   </div>`;
 }
 
-/* Korean is close to syllable-timed, so a beat count that misses the
-   syllable count is usually the single most fixable thing about a
-   beginner's pronunciation. */
-function rhythmNote(beats, peaks) {
-  if (!peaks) return '';
-  if (peaks === beats) return `<div class="faint" style="font-size:12.5px;margin-top:6px">Rhythm looks right — one beat per syllable is exactly what Korean wants.</div>`;
-  if (peaks < beats) return `<div class="faint" style="font-size:12.5px;margin-top:6px">Fewer beats than syllables. English swallows unstressed syllables; Korean gives every one of them the same length. Try it slower and evener.</div>`;
-  return `<div class="faint" style="font-size:12.5px;margin-top:6px">More beats than syllables — probably a pause inside a word. Korean syllable blocks run together inside a word.</div>`;
+/* This used to count loudness peaks and tell you that you had swallowed a
+   syllable. It could not know that: 안녕하세요 said perfectly is one
+   unbroken stretch of voicing with no five peaks in it, so the count was
+   wrong for good speech at least as often as for bad, and it delivered
+   its verdict with total confidence. What a loudness trace CAN honestly
+   say is how long the speech took, so that is all it says now — a number
+   and a reference point, and a nudge only at the extremes. */
+function paceNote(beats, secs, voiced) {
+  const line = t => `<div class="faint" style="font-size:12.5px;margin-top:6px">${t}</div>`;
+  if (!voiced) return line('Barely anything reached the microphone. Hold the phone a little closer and say it again — nothing has been graded.');
+  if (beats < 3 || secs < 0.25) return '';
+  const rate = beats / secs;
+  if (rate < 1.8) return line(`${rate.toFixed(1)} syllables a second — slow and careful, which is fine while it is new. Next time, run the syllables together.`);
+  if (rate > 9) return line(`${rate.toFixed(1)} syllables a second — that is quicker than a native speaker. Give every syllable its full length.`);
+  return line(`${rate.toFixed(1)} syllables a second. Everyday Korean runs at about five.`);
 }
+
+const SAY_CLEAR = 0.85;       // a recogniser score at or above this passes by itself
+const sayCanScore = () => !!(S.settings.autoListen && Voice.canListen && !Voice.srDead);
 
 function sayScoreBlock(target) {
   if (!S.settings.autoListen) {
@@ -10481,9 +10637,15 @@ function sayScoreBlock(target) {
       This browser has no speech recogniser, so there is nothing to score against. Chrome or Safari will do it; Firefox will not.
       Compare by ear instead — it is a slower but perfectly good signal.</div>`;
   }
+  if (Voice.srDead) {
+    return `<div class="faint" style="font-size:12.5px;margin-top:10px">
+      This device will not run speech recognition for this app — on an iPhone that is the usual case once it is on the home screen —
+      so nothing is scored automatically and nothing was sent anywhere. Compare the two by ear and grade yourself; that is just as good a signal.</div>`;
+  }
   if (sayRec.score == null) {
     return `<div class="faint" style="font-size:12.5px;margin-top:10px">
-      The recogniser did not catch that. Background noise, or too quiet — try again a bit closer to the mic.</div>`;
+      ${Voice.srError === 'network' ? 'The recogniser needs a connection and could not reach one.' : 'The recogniser returned nothing for that one — it happens, and it is not a verdict on how you said it.'}
+      Compare by ear, or go again.</div>`;
   }
   const pct100 = Math.round(sayRec.score * 100);
   const cls = sayRec.score >= 0.85 ? 'good' : sayRec.score >= 0.6 ? 'mid' : 'bad';
@@ -10508,7 +10670,10 @@ function selfGradeRow() {
    should have landed on. The beats are evenly spaced on purpose — that
    IS the target rhythm in a syllable-timed language. */
 function drawWave(canvas) {
-  const env = sayRec.env || [];
+  let env = (sayRec.phase === 'rec' ? Voice.env : sayRec.env) || [];
+  // A finished take is drawn from first sound to last, so the syllable
+  // marks line up with what was said and not with the wait before it.
+  if (sayRec.phase !== 'rec') { const sp = speechSpan(env); if (sp.voiced) env = env.slice(sp.from, sp.to); }
   const ctx = canvas.getContext('2d');
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || 320, h = canvas.clientHeight || 68;
@@ -10605,6 +10770,7 @@ function renderFeedback(ex) {
 
   const verdict = r.result === 'right' ? 'Correct'
     : r.hinted && r.result === 'close' ? 'Right, with the help — counts as hard, so it comes back sooner'
+    : r.retried ? `Clear on take ${r.retried} — counts as hard, so it comes back a little sooner`
     : r.result === 'close' ? 'The word, not the ending — that counts'
       : r.result === 'near' ? 'One character off, which is one whole sound off'
       : r.result === 'shown' ? 'Here it is' : 'Not quite';
@@ -10626,7 +10792,7 @@ function renderFeedback(ex) {
 
   // The manual regrade would let a hinted answer buy back the "fine" or
   // "instant" the hint already gave up, so it stays off on a hinted card.
-  const adjust = good && !r.hinted && !ex.free ? `<div class="gradebar">
+  const adjust = good && !r.hinted && !r.retried && !ex.free ? `<div class="gradebar">
       <button data-grade="2">Felt hard<b>sooner</b></button>
       <button data-grade="3" class="keep">Fine<b>keep schedule</b></button>
       <button data-grade="4">Instant<b>later</b></button>
@@ -10719,10 +10885,13 @@ function renderDone() {
     <div class="prose" style="margin-top:16px;font-size:13.5px">
       <p class="faint">Sleep does the consolidation you cannot do consciously — material reviewed in the evening tends to survive better. Nothing more to do today; the schedule will bring these back exactly when they are about to slip.</p>
     </div>
-    <div class="row" style="margin-top:8px">
-      <button class="btn" data-view="today">Back to today</button>
-      <button class="btn ghost" data-act="start">Another round</button>
-    </div>
+    ${(() => {
+      const next = roundOf(plan()), n = next.due.length + next.newIds.length;
+      return `<div class="row wrap" style="margin-top:8px">
+      ${n ? `<button class="btn primary" data-act="start">Another round — ${n} card${n === 1 ? '' : 's'}</button>` : ''}
+      <button class="btn${n ? ' ghost' : ''}" data-view="today">${n ? 'Done for now' : 'Back to today'}</button>
+    </div>${n && next.waiting ? `<div class="faint" style="font-size:12px;margin-top:7px">${n + next.waiting} still due in all. Stopping here is fine — they keep.</div>` : ''}`;
+    })()}
   </div>`;
 }
 
@@ -12281,6 +12450,10 @@ function renderSettings() {
       <small>The recall probability the scheduler aims for. Higher means shorter intervals and more reviews for the same material. Around 0.85–0.90 maximises knowledge gained per minute for most people.</small></div>
       <div class="ctl"><input type="range" min="0.75" max="0.97" step="0.01" value="${S.settings.targetRetention}" data-set="targetRetention">
       <span class="faint" style="font-size:12px;margin-left:8px">${Number(S.settings.targetRetention).toFixed(2)}</span></div></div>
+    <div class="field"><div class="lab">Cards per round
+      <small>How many cards one sitting holds. Whatever else is due waits for the next round, most urgent first — nothing is skipped or lost.</small></div>
+      <div class="ctl"><select data-set="roundSize">${[[15, '15'], [20, '20'], [30, '30'], [50, '50'], [0, 'Everything due']].map(([v, l]) =>
+    `<option value="${v}" ${S.settings.roundSize === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
     <div class="field"><div class="lab">Session length target
       <small>The app suggests stopping here. You can always continue.</small></div>
       <div class="ctl"><select data-set="sessionMinutes">${[10, 15, 20, 25, 30, 45, 60].map(m =>
@@ -12447,6 +12620,17 @@ function afterRender() {
 
   Mascot.show(view === 'session' || view === 'done');
 
+  // On a phone the feedback lands below four options and the Continue
+  // button with it — off the bottom of the screen, on every single card.
+  // Bring it into view once, the moment the answer is revealed.
+  if (view === 'session' && sess && sess.reveal && sess.fbShownAt !== sess.pos) {
+    sess.fbShownAt = sess.pos;
+    const go = document.querySelector('.fb [data-act="next"]');
+    if (go && go.getBoundingClientRect().bottom > window.innerHeight - 14) {
+      requestAnimationFrame(() => go.scrollIntoView({ block: 'end', behavior: 'smooth' }));
+    }
+  }
+
   // Opening the path lands you on the stop you are at, not at the top of
   // a road you have already walked. Once per visit, so scrolling is yours.
   if (view === 'path' && pathScroll) {
@@ -12528,7 +12712,12 @@ function afterRender() {
   const canvas = document.getElementById('wavecanvas');
   if (canvas) {
     drawWave(canvas);
-    Voice.onenv = sayRec.phase === 'rec' ? () => drawWave(canvas) : null;
+    const micBtn = document.querySelector('.mic.rec');
+    Voice.onenv = sayRec.phase === 'rec' ? (env, rms) => {
+      drawWave(canvas);
+      // The ring swells with your voice: proof it can hear you, as you speak.
+      if (micBtn) micBtn.style.setProperty('--lvl', Math.min(1, (rms || 0) * 9).toFixed(2));
+    } : null;
   } else {
     Voice.onenv = null;
   }
@@ -12678,6 +12867,7 @@ document.addEventListener('click', e => {
   if (act === 'sayStart') { sayStart(t.dataset.saytarget); return; }
   if (act === 'sayStop') { sayStop(); return; }
   if (act === 'sayPlay') { Voice.play(sayRec.url); return; }
+  if (act === 'sayCompare') { sayCompare(t.dataset.saytarget, t); return; }
 
   /* installing */
   if (act === 'install') { doInstall(); return; }
@@ -13622,13 +13812,31 @@ function roleNext() {
 /* ---------------------------------------------------------------
    11c. SPEAKING ACTIONS
    --------------------------------------------------------------- */
+/* The model, then you, straight after one another. Hearing the two back to
+   back is the comparison a teacher would have you make, and it is the one
+   signal here that never depends on a recogniser. */
+function sayCompare(target, btn) {
+  const url = sayRec.url;
+  // Any take made after hearing the model is repetition, and is graded as
+  // such — the take you had already made is not affected.
+  if (sayRec.target === target) sayRec.modelHeard = true;
+  speak(target, btn, () => { if (url && sayRec.url === url) setTimeout(() => Voice.play(url), 220); });
+}
+
 async function sayStart(target) {
   if (!target || sayRec.phase === 'rec' || sayRec.phase === 'arming') return;
   try { window.speechSynthesis.cancel(); } catch (e) {}
-  sayRec = { phase: 'arming', target, url: null, env: [], heard: null, score: null, durationMs: 0, err: '' };
+  const tries = sayRec.target === target ? (sayRec.tries || 0) : 0;
+  if (sayRec.target === target && sayRec.modelHeard && view === 'session' && sess && !sess.reveal) sess.hinted = true;
+  sayRec = { phase: 'arming', target, url: null, env: [], heard: null, score: null, durationMs: 0, err: '', tries };
   render();
+  const n = syllableCount(target) || String(target).split(/\s+/).length * 2;
   try {
-    await Voice.start({ listen: S.settings.autoListen && Voice.canListen });
+    await Voice.start({
+      listen: sayCanScore(),
+      maxMs: Math.min(20000, Math.max(6000, 4000 + n * 700)),
+      onauto: () => { if (sayRec.phase === 'rec' && sayRec.target === target) sayStop(); }
+    });
   } catch (e) {
     sayRec.phase = 'idle';
     sayRec.err = (e && e.name === 'NotAllowedError')
@@ -13651,8 +13859,10 @@ async function sayStop() {
   sayRec.env = out.env;
   sayRec.durationMs = out.durationMs;
 
-  if (S.settings.autoListen && Voice.canListen) {
-    const alts = await Voice.waitForHeard(2600);
+  const voiced = speechSpan(sayRec.env).voiced;
+  if (voiced) sayRec.tries = (sayRec.tries || 0) + 1;      // a take with no speech in it is not an attempt
+  if (voiced && sayCanScore()) {
+    const alts = await Voice.waitForHeard(2200);
     const best = bestHeard(sayRec.target, alts);
     if (best) { sayRec.heard = best.text; sayRec.score = best.score; }
   }
@@ -13668,11 +13878,16 @@ function gradeSayIfScored() {
   if (view !== 'session' || !sess || sess.reveal) return;
   const ex = liveEx;
   if (!ex || ex.type !== 'say' || sayRec.score == null) return;
-  const s = sayRec.score;
-  const grade = hintedGrade(s >= 0.85 ? 3 : s >= 0.6 ? 2 : 1);
-  const result = grade >= 3 ? 'right' : grade === 2 ? 'close' : 'wrong';
+  // Only a clear pass grades itself. Anything less stays open: a misheard
+  // sentence is not a miss, and another go is practice, not cheating.
+  if (sayRec.score < SAY_CLEAR) return;
+  // Clear on the first take is a pass. Clear after several is a pass you
+  // had to work for, and the schedule should bring it back a little sooner.
+  const retried = (sayRec.tries || 1) > 1;
+  const grade = hintedGrade(retried ? 2 : 3);
+  const result = grade >= 3 ? 'right' : 'close';
   const line = scoreAnswer(ex, result, Date.now() - exStart, grade);
-  sess.reveal = { result, raw: sayRec.heard || '', line, hinted: !!sess.hinted };
+  sess.reveal = { result, raw: sayRec.heard || '', line, hinted: !!sess.hinted, retried: retried && !sess.hinted ? sayRec.tries : 0 };
   render();
 }
 
