@@ -8165,6 +8165,7 @@ function advance() {
   liveEx = null;
   sess.build = [];
   sess.hinted = false;
+  sess.recited = false;
   // The last card may have been scrolled to reach its feedback; the next
   // one must not open with its question above the top of the screen.
   window.scrollTo(0, 0);
@@ -8843,14 +8844,55 @@ function scaffoldTyped(ex, card) {
     : (ex.item.rom || romanizeHangul(ex.answer));
   const mode = S.settings.typedInput;
   if (mode === 'keyboard') return;
+
+  /* The point of this rung is being able to SAY the thing when you need
+     it. Assembling 한국어로 뭐예요 from ten syllable tiles takes half a
+     minute and practises spelling; saying it and checking takes five
+     seconds and practises the sentence. So most turns are that: say it
+     from memory, hear the model, grade yourself. Spelling still matters
+     for reading, so it keeps a turn — one in five for a phrase, one in
+     three for a short word — counted off the card's own reviews so it
+     comes round on a rhythm rather than at random. */
+  if (ex.skill === 'recall' && mode === 'tiles') {
+    const long = syllableCount(ex.answer) >= 4 || /\s/.test(ex.answer.trim());
+    const every = long ? SPELL_EVERY_LONG : SPELL_EVERY_SHORT;
+    const reps = card ? (card.reps || 0) : 0;
+    if (reps % every !== every - 1) {
+      ex.recite = true;
+      ex.kindLabel = 'Say it from memory';
+      ex.prompt = COURSE.sayPrompt;
+      return;
+    }
+  }
+
   const r = predictedRecall(card, Date.now());
   const fresh = !card || card.state === 'new' || (r != null && r < RELEARN_R);
   if (mode === 'auto' && !fresh) return;
-  const tiles = syllableTiles(ex.answer, ex.item);
+  // A phrase is built from its words, not its syllables: two or three
+  // tiles instead of ten, and the unit of meaning is the unit you move.
+  const words = ex.answer.trim().replace(/[.!?]$/, '').split(/\s+/);
+  const tiles = words.length > 1 ? wordTiles(words, ex.item) : syllableTiles(ex.answer, ex.item);
   if (!tiles.length) return;
   ex.tiles = tiles;
   ex.sylTiles = true;
+  ex.wordTiles = words.length > 1;
   ex.scaffold = true;
+}
+
+const SPELL_EVERY_LONG = 5;    // a phrase is spelled out one review in five
+const SPELL_EVERY_SHORT = 3;   // a short word, one in three
+
+function wordTiles(words, item) {
+  const decoys = [];
+  pool(i => i.kind === item.kind && i.unit === item.unit, item.id, 12).forEach(i => {
+    String(i.ko || '').replace(/[.!?]/g, '').split(/\s+/).forEach(w => {
+      if (w && !words.includes(w) && !decoys.includes(w)) decoys.push(w);
+    });
+  });
+  shuffle(decoys);
+  const tiles = words.concat(decoys.slice(0, 2)).map((w, i) => ({ w, i }));
+  shuffle(tiles);
+  return tiles;
 }
 
 function syllableTiles(answer, item) {
@@ -10429,7 +10471,7 @@ function renderExercise(step) {
       <div class="q-sentence">${shown}</div>
       <div class="q-prompt" style="margin-top:10px;font-size:14.5px">${esc(ex.translation)}</div>`;
   } else {
-    promptBlock = `<div class="q-kind">${esc(SKILL_LABEL[ex.skill])}${fresh ? ' · new exercise type' : ''}</div>
+    promptBlock = `<div class="q-kind">${esc(ex.kindLabel || SKILL_LABEL[ex.skill])}${fresh ? ' · new exercise type' : ''}</div>
       <div class="q-prompt">${esc(ex.prompt)}</div>
       <div class="q-target ${ex.targetEn ? 'en' : 'ko'} ${(ex.target || '').length > 8 ? 'small' : ''}">${esc(ex.target)}</div>
       ${ex.sub ? `<div class="q-rom">${esc(ex.sub)}</div>` : ''}`;
@@ -10450,11 +10492,30 @@ function renderExercise(step) {
   } else if (ex.type === 'text') {
     const hintShown = sess.hinted && ex.hintRom
       ? `<div class="q-rom" style="margin:0 0 10px;padding-left:4px">${esc(ex.hintRom)}</div>` : '';
-    if (ex.sylTiles) {
+    if (ex.recite) {
+      answerBlock = sess.reveal ? '' : sess.recited
+        ? `<div class="card" style="margin-top:14px">
+            <div class="row" style="gap:10px;align-items:flex-start">
+              <div style="flex:1"><div class="ko" style="font-size:26px;line-height:1.35;word-break:keep-all">${esc(ex.answer)}</div>
+                ${ex.hintRom ? `<div class="q-rom">${esc(ex.hintRom)}</div>` : ''}</div>
+              <button aria-label="Play audio" class="speak" data-speak="${esc(ex.answer)}">${SPEAKER_SVG}</button>
+            </div>
+            <div class="faint" style="font-size:12.5px;margin:14px 0 8px">How did yours come out?</div>
+            <div class="row wrap">
+              <button class="btn primary" data-recite="3">Said it right</button>
+              <button class="btn" data-recite="2">Nearly</button>
+              <button class="btn ghost" data-recite="1">Did not have it</button>
+            </div>
+          </div>`
+        : `<div class="card" style="margin-top:14px;text-align:center">
+            <p class="sub" style="margin:0 0 14px">Say it out loud, from memory. Then check yourself against the voice.</p>
+            <button class="btn primary big" data-act="recite">I said it — check</button>
+          </div>`;
+    } else if (ex.sylTiles) {
       const chosen = (sess.build || []);
       const tile = (t, cls, attr) => `<button class="tile${cls}" ${attr}>${esc(t.w)}</button>`;
       answerBlock = `${hintShown}<div class="build-target" id="buildtarget">${chosen.map((t, i) =>
-        tile(t, '', `data-unpick="${i}"`)).join('') || '<span class="faint" style="font-size:13px;align-self:center">tap the syllables in order</span>'}</div>
+        tile(t, '', `data-unpick="${i}"`)).join('') || `<span class="faint" style="font-size:13px;align-self:center">tap the ${ex.wordTiles ? 'words' : 'syllables'} in order</span>`}</div>
         <div class="build-pool">${ex.tiles.map(t =>
         tile(t, chosen.some(c => c.i === t.i) ? ' used' : '', `data-pickt="${t.i}"`)).join('')}</div>`;
     } else if (ex.romInput) {
@@ -10469,7 +10530,7 @@ function renderExercise(step) {
           : '<span class="ph">use the keys below, or your own Korean keyboard</span>'}</div>
         ${sess.reveal ? '' : renderKeyboard()}`;
     }
-    if (!sess.reveal) answerBlock += `<div class="row wrap" style="margin-top:10px">
+    if (!sess.reveal && !ex.recite) answerBlock += `<div class="row wrap" style="margin-top:10px">
         <button class="btn primary" data-act="submit" ${ex.sylTiles && !(sess.build || []).length ? 'disabled' : ''}>Check</button>
         <button class="btn ghost" data-act="giveup">Show me</button>
         ${ex.koInput && ex.hintRom && !sess.hinted ? `<button class="btn ghost" data-act="typehint">Sounds</button>` : ''}
@@ -10770,6 +10831,8 @@ function renderFeedback(ex) {
 
   const verdict = r.result === 'right' ? 'Correct'
     : r.hinted && r.result === 'close' ? 'Right, with the help — counts as hard, so it comes back sooner'
+    : r.recited && r.result === 'close' ? 'Nearly — so it comes back a little sooner'
+    : r.recited && r.result === 'wrong' ? 'Not yet — it is back in the rotation'
     : r.retried ? `Clear on take ${r.retried} — counts as hard, so it comes back a little sooner`
     : r.result === 'close' ? 'The word, not the ending — that counts'
       : r.result === 'near' ? 'One character off, which is one whole sound off'
@@ -12468,8 +12531,8 @@ function renderSettings() {
       <small>How many unsettled items — under three days of stability, or flagged as a weak spot — you tolerate before new material eases off. The reduction is proportional and never drops below one new item a day, so progress slows rather than stopping.</small></div>
       <div class="ctl"><input type="number" min="5" max="200" step="5" value="${S.settings.shakyLimit}" data-set="shakyLimit"></div></div>
     ${COURSE.hangul ? `<div class="field"><div class="lab">Writing cards
-      <small>How a "write it in Korean" card takes your answer. Syllable tiles give you the pieces of the word plus a few decoys to put
-      in order — you still have to know the word, you just do not compose it jamo by jamo. The keyboard is the full production load;
+      <small>How a "write it in Korean" card takes your answer. With tiles, most turns are not spelling at all: you say it from memory, check
+      against the voice and grade yourself, and only now and then put it together from tiles (words for a phrase, syllables for a single word). The keyboard is the full production load;
       "when it holds" hands it to you only once a word is settled.</small></div>
       <div class="ctl"><select data-set="typedInput">
         ${[['tiles', 'Syllable tiles'], ['auto', 'Keyboard once it holds'], ['keyboard', 'Keyboard always']].map(([v, l]) =>
@@ -12764,7 +12827,7 @@ document.addEventListener('click', e => {
     return;
   }
 
-  const t = e.target.closest('[data-view],[data-act],[data-pick],[data-jamo],[data-acc],[data-speak],[data-expand],[data-pickt],[data-unpick],[data-toggle],[data-grade],[data-conv],[data-selfgrade],[data-sample],[data-settheme],[data-buytheme],[data-equip],[data-branch],[data-course],[data-node]');
+  const t = e.target.closest('[data-view],[data-act],[data-pick],[data-jamo],[data-acc],[data-speak],[data-expand],[data-pickt],[data-unpick],[data-toggle],[data-grade],[data-conv],[data-selfgrade],[data-sample],[data-settheme],[data-buytheme],[data-equip],[data-branch],[data-course],[data-node],[data-recite]');
   if (!t) return;
 
   Sfx.resume();
@@ -12785,6 +12848,7 @@ document.addEventListener('click', e => {
   if (t.dataset.view) { cancelFx(); Voice.cancel(); LineAudio.stop(); clearTimeout(playTimer); view = t.dataset.view; sess = null; convo = null; if (view === 'path') pathScroll = true; render(); return; }
   if (t.dataset.conv) { openConvo(t.dataset.conv); return; }
   if (t.dataset.node) { pathTap(t.dataset.node); return; }
+  if (t.dataset.recite) { reciteGrade(parseInt(t.dataset.recite, 10)); return; }
   if (t.dataset.selfgrade) { saySelfGrade(parseInt(t.dataset.selfgrade, 10)); return; }
   if (t.dataset.course) { switchCourse(t.dataset.course); return; }
   if (t.dataset.settheme) { S.accent = t.dataset.settheme; save(); render(); return; }
@@ -12815,6 +12879,7 @@ document.addEventListener('click', e => {
   if (act === 'peek') { peekUnit(t.dataset.unit); return; }
   if (act === 'submit') { submitAnswer(); return; }
   if (act === 'giveup') { giveUp(); return; }
+  if (act === 'recite') { reciteCheck(); return; }
   if (act === 'romtiles') { sess.romTiles = !sess.romTiles; render(); return; }
   if (act === 'sayhint') { sess.hinted = true; if (liveEx) speak(liveEx.answer); render(); return; }
   if (act === 'typehint') { sess.hinted = true; if (liveEx) speak(liveEx.answer); render(); return; }
@@ -13361,8 +13426,9 @@ function submitAnswer() {
   if (!ex || sess.reveal) return;
   let result, raw;
 
+  if (ex.recite) { reciteCheck(); return; }
   if (ex.sylTiles) {
-    raw = (sess.build || []).map(t => t.w).join('');
+    raw = (sess.build || []).map(t => t.w).join(ex.wordTiles ? ' ' : '');
     result = checkText(ex, raw);
   } else if (ex.type === 'build') {
     raw = (sess.build || []).map(t => t.w).join(' ');
@@ -13384,6 +13450,25 @@ function submitAnswer() {
   const line = scoreAnswer(ex, result, elapsed, grade);
   sess.reveal = { result, raw, options: ex._opts, line, hinted: !!sess.hinted };
   if (ex.speakAfter) speak(ex.speakAfter);
+  render();
+}
+
+/* Say-from-memory: the reveal, then your own verdict. Self-grading is the
+   same honest fallback the speaking card uses when nothing can listen. */
+function reciteCheck() {
+  const ex = liveEx;
+  if (!ex || !ex.recite || sess.reveal || sess.recited) return;
+  sess.recited = true;
+  speak(ex.answer);
+  render();
+}
+
+function reciteGrade(g) {
+  const ex = liveEx;
+  if (!ex || !ex.recite || sess.reveal || !sess.recited) return;
+  const result = g >= 3 ? 'right' : g === 2 ? 'close' : 'wrong';
+  const line = scoreAnswer(ex, result, Date.now() - exStart, g);
+  sess.reveal = { result, raw: '', line, recited: true };
   render();
 }
 

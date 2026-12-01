@@ -146,6 +146,15 @@ bug: a Korean assumption left in shared code.
   "Hear it" is hinted. A recogniser that is refused, or returns nothing
   three times running, is retired for the session (`Voice.srDead`) and the
   card says so plainly — an iPhone home-screen app is the usual case.
+- **The writing rung is mostly said, sometimes spelled.** The goal is being
+  able to say a thing, and building a phrase from ten syllable tiles spends
+  half a minute on spelling. With `typedInput: tiles`, a `recall` card is a
+  say-from-memory card (`ex.recite`): say it, tap to check against the
+  voice and the written form, grade yourself. It is spelled from tiles one
+  review in five for a phrase and one in three for a short word
+  (`SPELL_EVERY_LONG`, `SPELL_EVERY_SHORT`), counted off the card's own
+  reps. A phrase's tiles are its words (`wordTiles`), not its syllables.
+  Fill-the-gap cards are unchanged.
 - **Sessions come in rounds** (`roundSize`, default 30, `roundOf`). A round
   is the top slice of the due pile in priority order plus a few new items;
   the rest waits. "Everything due" restores the old single pile.
