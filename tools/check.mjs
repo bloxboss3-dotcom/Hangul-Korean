@@ -300,6 +300,44 @@ if (sandbox.HANGUL_UNITS) {
   }
 }
 
+/* ---- 3d. a take is measured from first sound to last ----
+   The speaking card times and draws only the speech inside a recording.
+   If the trim is wrong, the pace line and the waveform are both wrong. */
+{
+  const fn = body.match(/function speechSpan\([\s\S]*?\n\}\n/);
+  if (!fn) bad('speechSpan not found');
+  else {
+    const ctx = {};
+    vm.runInNewContext(fn[0] + ';this.f = speechSpan;', ctx);
+    const quiet = ctx.f(new Array(120).fill(0.003));
+    const take = ctx.f([].concat(new Array(40).fill(0.004), new Array(50).fill(0.2), new Array(60).fill(0.004)));
+    if (quiet.voiced) bad('speechSpan found speech in silence');
+    else if (!take.voiced || take.from < 36 || take.from > 40 || take.to < 90 || take.to > 94) bad(`speechSpan trimmed to ${take.from}..${take.to}, wanted about 38..93`);
+    else ok('speaking — a take is trimmed to the speech inside it, and silence is not speech');
+  }
+}
+
+/* ---- 3e. a phrase is cut into the blocks it is said in ----
+   The writing card builds its tiles from these. 말해 must stay whole, a
+   long word must give up its ending, and the top level must be one block. */
+{
+  const consts = ['KO_ENDINGS', 'KO_PARTICLES'].map(n => body.match(new RegExp(`const ${n} = \\[[\\s\\S]*?\\];`)));
+  const fn = body.match(/function chunkKo\([\s\S]*?\n\}\n/);
+  if (consts.some(x => !x) || !fn) bad('chunkKo or its ending tables not found');
+  else {
+    const ctx = {};
+    vm.runInNewContext(consts.map(x => x[0]).join('\n') + '\n' + fn[0] + ';this.f = chunkKo;', ctx);
+    const want = [
+      ['죄송합니다', 0, '죄송|합니다'], ['안녕하세요', 0, '안녕|하세요'], ['다시 말해 주세요.', 0, '다시|말해|주세요'],
+      ['한국어로 뭐예요?', 0, '한국어|로|뭐예요'], ['한국어로 뭐예요?', 1, '한국어로|뭐예요'],
+      ['다시 말해 주세요.', 2, '다시 말해|주세요'], ['다시 말해 주세요.', 3, '다시 말해 주세요'], ['이름', 0, '이름']
+    ];
+    const wrong = want.filter(([a, l, w]) => ctx.f(a, l).join('|') !== w);
+    if (wrong.length) wrong.forEach(([a, l, w]) => bad(`chunkKo("${a}", ${l}) gave "${ctx.f(a, l).join('|')}", wanted "${w}"`));
+    else ok(`chunks — ${want.length} phrases cut into stems, endings and words, growing to one block`);
+  }
+}
+
 /* ---- 3b. recorded audio, if any, matches the conversations ---- */
 if (existsSync(root + 'audio/manifest.json') && sandbox.CONVERSATIONS) {
   const man = JSON.parse(readFileSync(root + 'audio/manifest.json', 'utf8'));

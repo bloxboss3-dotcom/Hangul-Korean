@@ -134,6 +134,38 @@ bug: a Korean assumption left in shared code.
   one way, said another" is held back until everything else is introduced:
   not taught, not reviewed, not on the path. The app is for basic
   conversation first. Cards already started are kept, not deleted.
+- **The speaking card: one tap, and the machine only grades up.** A take
+  ends by itself on a pause (`VOICE_PAUSE_MS`) or when the recogniser
+  finalises; it is trimmed to the speech inside it (`speechSpan`) before it
+  is drawn or timed. The only automatic feedback from the audio is pace
+  (`paceNote`) — never a syllable or "beat" count, which was wrong for good
+  speech as often as bad. A recogniser score of `SAY_CLEAR` or more passes
+  by itself (grade 3 on the first take, 2 on a later one); anything lower
+  is shown and left open for another take or an honest self-grade, because
+  recognisers mishear learners constantly. A take made after "Compare" or
+  "Hear it" is hinted. A recogniser that is refused, or returns nothing
+  three times running, is retired for the session (`Voice.srDead`) and the
+  card says so plainly — an iPhone home-screen app is the usual case.
+- **The writing rung is built from chunks, not syllables.** The goal is
+  being able to say a thing, so with `typedInput: tiles` a `recall` card's
+  tiles are the blocks a phrase is said in (`chunkKo`, `chunkTiles`): words,
+  and a long word as stem + ending (죄송 · 합니다; 말해 stays whole). The
+  blocks grow with the card's stability (`chunkLevel`): stem + ending, whole
+  words, two blocks, then one — at which point it answers on the tap. Decoys
+  are chunk-sized: other endings against an ending, pieces of the unit's
+  other items otherwise. Per six reviews (`TILE_CYCLE`) four turns are
+  chunks, one is said from memory (`ex.recite`: say it, check against the
+  voice, grade yourself) and one is the syllable-by-syllable version; a word
+  short enough to be one block from the start says it twice
+  (`TILE_CYCLE_SHORT`). Fill-the-gap cards get chunks and the occasional
+  syllable turn, never the say turn.
+- **Sessions come in rounds** (`roundSize`, default 30, `roundOf`). A round
+  is the top slice of the due pile in priority order plus a few new items;
+  the rest waits. "Everything due" restores the old single pile.
+- **Reading a word is a tap, not typing.** The Korean `read` rung offers
+  four readings that differ by one letter (`readChoices`) unless
+  `typedInput` is `keyboard`. After any answer the Continue button is
+  scrolled into view, and the next card opens at the top.
 - **Abandoning a session is not finishing it.** No perfect, no celebration, no
   bonus — but the answers already given still count, because they were real
   retrievals and deleting them costs real memory.
