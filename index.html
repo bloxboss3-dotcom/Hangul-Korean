@@ -8845,52 +8845,114 @@ function scaffoldTyped(ex, card) {
   const mode = S.settings.typedInput;
   if (mode === 'keyboard') return;
 
-  /* The point of this rung is being able to SAY the thing when you need
-     it. Assembling 한국어로 뭐예요 from ten syllable tiles takes half a
-     minute and practises spelling; saying it and checking takes five
-     seconds and practises the sentence. So most turns are that: say it
-     from memory, hear the model, grade yourself. Spelling still matters
-     for reading, so it keeps a turn — one in five for a phrase, one in
-     three for a short word — counted off the card's own reviews so it
-     comes round on a rhythm rather than at random. */
-  if (ex.skill === 'recall' && mode === 'tiles') {
-    const long = syllableCount(ex.answer) >= 4 || /\s/.test(ex.answer.trim());
-    const every = long ? SPELL_EVERY_LONG : SPELL_EVERY_SHORT;
-    const reps = card ? (card.reps || 0) : 0;
-    if (reps % every !== every - 1) {
-      ex.recite = true;
-      ex.kindLabel = 'Say it from memory';
-      ex.prompt = COURSE.sayPrompt;
-      return;
-    }
-  }
-
   const r = predictedRecall(card, Date.now());
   const fresh = !card || card.state === 'new' || (r != null && r < RELEARN_R);
   if (mode === 'auto' && !fresh) return;
-  // A phrase is built from its words, not its syllables: two or three
-  // tiles instead of ten, and the unit of meaning is the unit you move.
-  const words = ex.answer.trim().replace(/[.!?]$/, '').split(/\s+/);
-  const tiles = words.length > 1 ? wordTiles(words, ex.item) : syllableTiles(ex.answer, ex.item);
+
+  /* What this rung is for is being able to SAY the thing when it is
+     needed. One tile per syllable turns 죄송합니다 into five taps of
+     spelling; two tiles — 죄송, 합니다 — is the same retrieval in the units
+     the phrase is actually said in. So the usual turn is chunks, and the
+     chunks grow as the card holds, until a phrase is one or two blocks.
+     Two other turns come round on a fixed rhythm, counted off the card's
+     own reviews: say it from memory with nothing on screen, and — rarely
+     — the syllable-by-syllable version, because spelling is still what
+     reading rests on. */
+  // A word short enough to be one block from the start is only ever a
+  // choice among four, which is quick but a thin test of whether you can
+  // produce it — so it trades two of its chunk turns for saying it.
+  const cycle = chunkKo(ex.answer, 0).length === 1 ? TILE_CYCLE_SHORT : TILE_CYCLE;
+  const turn = cycle[(card ? (card.reps || 0) : 0) % cycle.length];
+  const kind = ex.skill === 'recall' && mode === 'tiles' ? turn : (turn === 'syllables' ? 'syllables' : 'chunks');
+  if (kind === 'say') {
+    ex.recite = true;
+    ex.kindLabel = 'Say it from memory';
+    ex.prompt = COURSE.sayPrompt;
+    return;
+  }
+  const tiles = kind === 'syllables' ? syllableTiles(ex.answer, ex.item) : chunkTiles(ex.answer, ex.item, chunkLevel(card));
   if (!tiles.length) return;
   ex.tiles = tiles;
   ex.sylTiles = true;
-  ex.wordTiles = words.length > 1;
+  ex.chunked = kind !== 'syllables';
+  // Down to a single block it is a straight choice, and answers on the tap.
+  ex.oneBlock = ex.chunked && tiles.filter(t => normKo(t.w) === normKo(ex.answer)).length === 1;
   ex.scaffold = true;
 }
 
-const SPELL_EVERY_LONG = 5;    // a phrase is spelled out one review in five
-const SPELL_EVERY_SHORT = 3;   // a short word, one in three
+/* Six reviews of a card: four in chunks, one said from memory, one spelled. */
+const TILE_CYCLE = ['chunks', 'chunks', 'say', 'chunks', 'chunks', 'syllables'];
+const TILE_CYCLE_SHORT = ['chunks', 'say', 'chunks', 'say', 'chunks', 'syllables'];
 
-function wordTiles(words, item) {
-  const decoys = [];
-  pool(i => i.kind === item.kind && i.unit === item.unit, item.id, 12).forEach(i => {
-    String(i.ko || '').replace(/[.!?]/g, '').split(/\s+/).forEach(w => {
-      if (w && !words.includes(w) && !decoys.includes(w)) decoys.push(w);
-    });
+/* How big the blocks are. Stability is the measure: it rises with every
+   correct answer and falls with a miss, so the blocks grow as the phrase
+   settles and shrink again if it slips. */
+function chunkLevel(card) {
+  if (!card || card.state === 'new' || card.state === 'relearning' || (card.reps || 0) < 2) return 0;
+  const st = card.S || 0;
+  return st < 7 ? 0 : st < 21 ? 1 : st < 60 ? 2 : 3;
+}
+
+/* Endings and particles a learner should come to hear as single units,
+   longest first so 했어요 is not taken for 어요. A one-syllable verb ending
+   such as 해 is deliberately absent: 말해 is one block, not two. */
+const KO_ENDINGS = ['주세요', '합니다', '습니다', '입니다', '했어요', '있어요', '없어요', '이에요', '하세요',
+  '세요', '예요', '어요', '아요', '해요', '에서', '으로', '하고', '에게', '한테', '까지', '부터'];
+const KO_PARTICLES = ['로', '에', '은', '는', '이', '가', '을', '를', '도', '의', '요'];
+
+/* Cut an answer into the blocks it is said in.
+     0  words, and a long word into stem + ending (죄송 · 합니다)
+     1  whole words
+     2  at most two blocks
+     3  the whole thing as one block */
+function chunkKo(answer, level) {
+  const words = String(answer).trim().replace(/[.!?]+$/, '').split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  if (level >= 3) return [words.join(' ')];
+  if (level === 2) {
+    if (words.length <= 2) return words;
+    // two halves, as even in length as the word boundaries allow
+    const total = words.join('').length;
+    let run = 0, cut = 1, best = Infinity;
+    for (let i = 0; i < words.length - 1; i++) {
+      run += words[i].length;
+      const d = Math.abs(total / 2 - run);
+      if (d < best) { best = d; cut = i + 1; }
+    }
+    return [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
+  }
+  if (level === 1) return words;
+  const out = [];
+  words.forEach(w => {
+    const n = [...w].length;
+    if (n < 4) { out.push(w); return; }
+    const end = KO_ENDINGS.find(e => w.endsWith(e) && w.length > e.length) || KO_PARTICLES.find(e => w.endsWith(e));
+    if (end) { out.push(w.slice(0, -end.length), end); return; }
+    const half = Math.ceil(n / 2);
+    out.push([...w].slice(0, half).join(''), [...w].slice(half).join(''));
   });
-  shuffle(decoys);
-  const tiles = words.concat(decoys.slice(0, 2)).map((w, i) => ({ w, i }));
+  return out;
+}
+
+/* The real blocks plus a few wrong ones of the same size and kind: other
+   endings against an ending, pieces of the unit's other items against a
+   stem, whole phrases against a whole phrase. */
+function chunkTiles(answer, item, level) {
+  const real = chunkKo(answer, level);
+  if (!real.length) return [];
+  const cands = [];
+  const add = w => { if (w && !real.includes(w) && !cands.includes(w)) cands.push(w); };
+  real.forEach(blk => { if (KO_ENDINGS.includes(blk)) shuffle(KO_ENDINGS.slice()).forEach(e => { if (e.length === blk.length) add(e); }); });
+  const endingDecoys = cands.splice(0, 2);
+  pool(i => i.kind === item.kind && i.unit === item.unit, item.id, 14).forEach(i => chunkKo(i.ko || '', level).forEach(add));
+  if (cands.length < 3) pool(i => i.kind === item.kind, item.id, 14).forEach(i => chunkKo(i.ko || '', level).forEach(add));
+  shuffle(cands);
+  // closest in length to something real first, so a decoy is never the odd one out
+  const off = w => Math.min(...real.map(blk => Math.abs(blk.length - w.length)));
+  cands.sort((x, y) => off(x) - off(y));
+  const want = real.length === 1 ? 3 : real.length >= 4 ? 3 : 2;
+  const decoys = endingDecoys.slice(0, 1).concat(cands).slice(0, want);
+  const tiles = real.concat(decoys).map((w, i) => ({ w, i }));
   shuffle(tiles);
   return tiles;
 }
@@ -10515,7 +10577,7 @@ function renderExercise(step) {
       const chosen = (sess.build || []);
       const tile = (t, cls, attr) => `<button class="tile${cls}" ${attr}>${esc(t.w)}</button>`;
       answerBlock = `${hintShown}<div class="build-target" id="buildtarget">${chosen.map((t, i) =>
-        tile(t, '', `data-unpick="${i}"`)).join('') || `<span class="faint" style="font-size:13px;align-self:center">tap the ${ex.wordTiles ? 'words' : 'syllables'} in order</span>`}</div>
+        tile(t, '', `data-unpick="${i}"`)).join('') || `<span class="faint" style="font-size:13px;align-self:center">${ex.oneBlock ? 'tap the right one' : ex.chunked ? 'tap the pieces in order' : 'tap the syllables in order'}</span>`}</div>
         <div class="build-pool">${ex.tiles.map(t =>
         tile(t, chosen.some(c => c.i === t.i) ? ' used' : '', `data-pickt="${t.i}"`)).join('')}</div>`;
     } else if (ex.romInput) {
@@ -12531,8 +12593,8 @@ function renderSettings() {
       <small>How many unsettled items — under three days of stability, or flagged as a weak spot — you tolerate before new material eases off. The reduction is proportional and never drops below one new item a day, so progress slows rather than stopping.</small></div>
       <div class="ctl"><input type="number" min="5" max="200" step="5" value="${S.settings.shakyLimit}" data-set="shakyLimit"></div></div>
     ${COURSE.hangul ? `<div class="field"><div class="lab">Writing cards
-      <small>How a "write it in Korean" card takes your answer. With tiles, most turns are not spelling at all: you say it from memory, check
-      against the voice and grade yourself, and only now and then put it together from tiles (words for a phrase, syllables for a single word). The keyboard is the full production load;
+      <small>How a "write it in Korean" card takes your answer. With tiles, the blocks are the chunks a phrase is said in — a stem, an ending,
+      a whole word — and they get bigger as the phrase settles. Now and then a turn is said from memory instead, and occasionally spelled syllable by syllable. The keyboard is the full production load;
       "when it holds" hands it to you only once a word is settled.</small></div>
       <div class="ctl"><select data-set="typedInput">
         ${[['tiles', 'Syllable tiles'], ['auto', 'Keyboard once it holds'], ['keyboard', 'Keyboard always']].map(([v, l]) =>
@@ -13418,6 +13480,7 @@ function pickTile(i) {
   // A tile says its word as it lands, the way Duolingo's do. One word gives
   // nothing about the order away, and hearing it is half of learning it.
   if (!COURSE.noListening) speak(tile.w);
+  if (ex.oneBlock) { submitAnswer(); return; }
   render();
 }
 
@@ -13428,7 +13491,7 @@ function submitAnswer() {
 
   if (ex.recite) { reciteCheck(); return; }
   if (ex.sylTiles) {
-    raw = (sess.build || []).map(t => t.w).join(ex.wordTiles ? ' ' : '');
+    raw = (sess.build || []).map(t => t.w).join('');
     result = checkText(ex, raw);
   } else if (ex.type === 'build') {
     raw = (sess.build || []).map(t => t.w).join(' ');
