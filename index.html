@@ -1092,6 +1092,18 @@ input[type=range] { width: 160px; accent-color: var(--accent); }
 .reveal.r4 .rv-art img, .reveal.r5 .rv-art img, .reveal.r6 .rv-art img { box-shadow: 0 0 70px -4px var(--rv, var(--accent)); }
 .reveal.r5 .rv-art, .reveal.r6 .rv-art { animation: revFloat 3.4s ease-in-out infinite; }
 @keyframes revFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+/* An animated character is drawn whole, not cropped into the circle; the
+   ring and glow move onto a backdrop behind it. */
+.reveal .rv-art.anim { position: relative; }
+.reveal .rv-art.anim::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid var(--rv, var(--accent)); box-shadow: 0 0 40px -6px var(--rv, var(--accent));
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--rv, var(--accent)) 22%, transparent), transparent 70%);
+}
+.reveal .rv-art.anim img { position: relative; border: 0; box-shadow: none; border-radius: 0; object-fit: contain; transform: scale(1.08); }
+.dh-char { width: 132px; height: 132px; margin: -6px auto 2px; animation: charJump .7s cubic-bezier(.2,1.6,.35,1); }
+.dh-char img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); }
+@keyframes charJump { 0% { transform: translateY(40px) scale(.5); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
 .reveal .rv-ko { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin-top: 8px; }
 .reveal .rv-en { font-size: 14px; color: var(--tx-dim); margin-top: 2px; }
 .reveal .rv-blurb { font-size: 13px; color: var(--tx-faint); line-height: 1.6; margin: 12px auto 0; max-width: 34ch; }
@@ -11056,6 +11068,23 @@ function countUp(el, to, suffix, delay) {
   }, delay);
 }
 
+/* Characters that have an animated loop in icons/anim/. The ids are unique
+   across courses, so a Spanish or chess character simply is not in here. */
+const ANIMATED_CHARS = new Set(['tiger', 'magpie', 'jindo', 'rabbit', 'squirrel', 'frog', 'sapsali', 'toad',
+  'crane', 'bear', 'carp', 'gumiho', 'dokkaebi', 'haetae', 'dragon', 'jujak', 'baekho', 'sage', 'bonghwang', 'jeongeum']);
+
+/* The character as an <img>: its animated loop where there is one and the
+   reader has not asked for less motion, its still portrait otherwise. A
+   loop that fails to load falls back to the portrait on its own. */
+function charImg(c, size, cls) {
+  const still = `./icons/chars/${c.id}.webp`;
+  const calm = S.settings.fxLevel === 'off' ||
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const src = ANIMATED_CHARS.has(c.id) && !calm ? `./icons/anim/${c.id}.webp` : still;
+  return `<img class="${cls || ''}" src="${src}" width="${size}" height="${size}" alt=""
+    onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${still}'}">`;
+}
+
 function renderDone() {
   const st = stats();
   const rec = dayRec(todayKey());
@@ -11084,8 +11113,10 @@ function renderDone() {
       ? 'Accuracy under 70% means new items are arriving faster than they are sticking. Drop the daily new count for a week and let the backlog settle — the schedule will catch up on its own.'
       : 'That accuracy is right in the productive band. Difficulty you can just about handle is exactly where memory gets built.';
 
+  const hero = equippedChar();
   return `<div class="card">
     <div class="done-hero">
+      ${!abandoned && COURSE.portraits && ANIMATED_CHARS.has(hero.id) ? `<div class="dh-char">${charImg(hero, 132)}</div>` : ''}
       <div class="ringwrap">
         <svg viewBox="0 0 132 132">
           <circle class="trk" cx="66" cy="66" r="56"></circle>
@@ -13844,7 +13875,7 @@ function revealChar(ov, result) {
   ov.querySelector('.eggstage').innerHTML = `
     <div class="reveal r${tier}" style="--rv:${pal[0]}">
       <div class="rv-rar" style="color:${col}">${RARITY[result.rarity].reveal || RARITY[result.rarity].label}</div>
-      <div class="rv-art">${COURSE.portraits ? `<img src="./icons/chars/${c.id}.webp" width="180" height="180" alt="">` : `<span class="cf-rig" style="display:block;width:180px;height:180px">${mascotSvg(c.id)}</span>`}</div>
+      <div class="rv-art${ANIMATED_CHARS.has(c.id) ? ' anim' : ''}">${COURSE.portraits ? charImg(c, 180) : `<span class="cf-rig" style="display:block;width:180px;height:180px">${mascotSvg(c.id)}</span>`}</div>
       <div class="rv-ko ko">${esc(c.ko)}</div>
       <div class="rv-en">${esc(c.en)}</div>
       <div class="rv-blurb">${esc(c.blurb)}</div>

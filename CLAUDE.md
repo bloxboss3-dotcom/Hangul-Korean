@@ -202,6 +202,24 @@ stops under reduced motion and the app's own effects-off setting. A new
 `.btn` rule that sets `box-shadow` will silently remove the lip — set
 `--lip-c` instead.
 
+## Animated characters
+
+Each of the 20 Korean characters has a looping celebration in
+`icons/anim/<id>.webp` (16 frames at 80ms, 384px, transparent), made with
+Higgsfield's GPT Image 2.6 native GIF output from the character's portrait
+as the reference, then converted to animated WebP. `charImg()` serves the
+loop where one exists (`ANIMATED_CHARS`) and the still portrait under
+reduced motion, effects off, or if the loop fails to load. They play on the
+egg reveal and above the ring on the finish screen (the equipped character);
+the collection grid stays on stills, since twenty loops at once is heavy.
+Recipe: `quality: high`, `output_format: gif`, `background: transparent`,
+`size: 384x384`, `frame_count: 16`, `frame_duration_ms: 80`, the portrait's
+job id as `image_references`, and a prompt that describes one celebratory
+motion and says it "returns to the starting pose so the loop is seamless".
+About 1.25 credits each. A video model (Seedance) also works but is ~10x the
+price, has no alpha (needs a green screen) and lets the character leave the
+frame; the GIF route was better for this.
+
 ## The FX canvas — four rules learned the hard way
 
 `#fxlayer` is a full-screen canvas that a bug made pile confetti along the
