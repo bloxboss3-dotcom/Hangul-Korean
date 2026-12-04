@@ -1,8 +1,9 @@
-# Runway Seed Audio — Korean recording scripts
+# Korean recording scripts
 
 25 clips cover all 122 conversation lines. One clip per speaker per conversation.
 
-**Settings in Runway:** Audio → model **Seed Audio 1.0** → pick a Korean-sounding voice.
+**Settings:** any text-to-speech model that speaks natural Korean (Higgsfield's, if the
+account has one) → pick a Korean voice.
 Use the SAME voice for every clip belonging to the same character, and a
 DIFFERENT voice for the other character in that conversation.
 
