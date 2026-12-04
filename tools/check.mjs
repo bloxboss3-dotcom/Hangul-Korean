@@ -339,10 +339,11 @@ if (sandbox.HANGUL_UNITS) {
 }
 
 /* ---- 3b. recorded audio, if any, matches the conversations ---- */
-if (existsSync(root + 'audio/manifest.json') && sandbox.CONVERSATIONS) {
+if (existsSync(root + 'audio/manifest.json') && sandbox.KO_CONVERSATIONS) {
   const man = JSON.parse(readFileSync(root + 'audio/manifest.json', 'utf8'));
+  if (man.lines.length && man.course !== 'ko') bad('audio/manifest.json does not say which course its clips belong to');
   const valid = new Set();
-  for (const c of sandbox.CONVERSATIONS) {
+  for (const c of sandbox.KO_CONVERSATIONS) {
     c.lines.forEach((_, i) => valid.add(`${c.id}-${String(i).padStart(2, '0')}`));
   }
   // A clip naming a line that does not exist means the dialogue was edited
@@ -354,7 +355,7 @@ if (existsSync(root + 'audio/manifest.json') && sandbox.CONVERSATIONS) {
   else ok(`recorded audio — ${man.lines.length}/${valid.size} lines, every clip maps to a real line`);
 
   for (const id of man.complete || []) {
-    const c = sandbox.CONVERSATIONS.find(x => x.id === id);
+    const c = sandbox.KO_CONVERSATIONS.find(x => x.id === id);
     const all = c && c.lines.every((_, i) => man.lines.includes(`${id}-${String(i).padStart(2, '0')}`));
     if (!all) bad(`${id} is marked complete but is missing clips`);
   }

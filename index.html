@@ -9328,6 +9328,9 @@ const LineAudio = {
       .then(r => r.ok ? r.json() : null)
       .then(m => {
         if (!m || !Array.isArray(m.lines)) return;
+        // Recordings belong to one course. Spanish reuses the ids C1..C5, so
+        // without this a Korean clip would play over a Spanish line.
+        if ((m.course || 'ko') !== COURSE.id) return;
         this.base = m.base || this.base;
         this.have = new Set(m.lines);
         this.complete = new Set(m.complete || []);
