@@ -188,6 +188,20 @@ bug: a Korean assumption left in shared code.
   pronunciation checking, which is opt-in, off by default, and labelled as
   sending audio to the browser's speech service.
 
+## Tactile feel — the lip
+
+Buttons, answer options, tiles and the mic sit on a solid 4px lip
+(`--lip`, coloured by `--lip-c`) and travel down onto it when pressed; a
+used build tile leaves an empty slot. The answer panel is tinted green or
+red with a Continue button in the verdict's colour; it uses `--good` and
+`--bad`, never the accent. The session bar moves the moment an answer lands
+(drawn at `sess.barPct`, grown in `afterRender`), sparks at its head on a
+good answer and turns gold from a five-answer streak. The finish screen
+counts its numbers up (`countUp`) and deals its stat cards in. All of it
+stops under reduced motion and the app's own effects-off setting. A new
+`.btn` rule that sets `box-shadow` will silently remove the lip — set
+`--lip-c` instead.
+
 ## The FX canvas — four rules learned the hard way
 
 `#fxlayer` is a full-screen canvas that a bug made pile confetti along the

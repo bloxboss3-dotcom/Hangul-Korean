@@ -800,6 +800,8 @@ input[type=range] { width: 160px; accent-color: var(--accent); }
   filter: drop-shadow(0 4px 18px rgba(255,160,60,.4));
   animation: bnIn .6s cubic-bezier(.2,1.4,.35,1);
 }
+.counted { animation: countLand .35s cubic-bezier(.2,1.8,.35,1); }
+@keyframes countLand { 40% { transform: scale(1.18); } }
 .done-hero .dh-lab { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--tx-faint); font-weight: 600; margin-top: 4px; }
 .ringwrap { display: grid; place-items: center; position: relative; margin: 4px auto 8px; width: 132px; height: 132px; }
 .ringwrap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
@@ -815,6 +817,91 @@ input[type=range] { width: 160px; accent-color: var(--accent); }
   .fx-banner .bn-main { font-size: 38px; }
   .done-hero .dh-num { font-size: 48px; }
 }
+
+/* ============================================================
+   TACTILE — the Duolingo feel
+   ------------------------------------------------------------
+   Every tappable thing sits on a solid lip, and pressing it pushes it
+   down onto that lip: the button visibly travels and lands. Nothing is
+   decorative here — a control that moves under the thumb is a control
+   the thumb trusts, and it is the single biggest reason those apps feel
+   physical. The lip colour is a variable so a state can recolour it.
+   ============================================================ */
+:root { --lip: 4px; }
+.btn, .opt, .tile {
+  --lip-c: var(--line);
+  box-shadow: 0 var(--lip) 0 var(--lip-c);
+  transition: transform .09s ease-out, box-shadow .09s ease-out, background .15s, border-color .15s, filter .15s;
+}
+.btn.primary { --lip-c: color-mix(in srgb, var(--accent2) 50%, #04140e); box-shadow: 0 var(--lip) 0 var(--lip-c); }
+.btn.ghost { --lip-c: var(--line); }
+.btn.sm { --lip: 3px; }
+.btn:active:not(:disabled), .opt:active:not(:disabled), .tile:active {
+  transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--lip-c);
+}
+.btn:disabled { box-shadow: 0 var(--lip) 0 var(--line-soft); }
+.opt { margin-bottom: var(--lip); }
+.opt.right { --lip-c: color-mix(in srgb, var(--good) 55%, #021510); box-shadow: 0 var(--lip) 0 var(--lip-c); }
+.opt.wrong { --lip-c: color-mix(in srgb, var(--bad) 55%, #1d0605); box-shadow: 0 var(--lip) 0 var(--lip-c); }
+.opt:disabled:not(.right):not(.wrong) { opacity: .55; }
+/* A used tile leaves its slot behind, the way the word bank does. */
+.tile.used { opacity: 1; color: transparent; background: var(--bg-raise); border-color: var(--line-soft); box-shadow: none; transform: translateY(var(--lip)); }
+.tile.used .trom { color: transparent; }
+.build-pool, .build-target { padding-bottom: var(--lip); }
+.mic { box-shadow: 0 var(--lip) 0 var(--line); transition: transform .09s ease-out, box-shadow .09s ease-out, background .15s; }
+.mic:active:not(:disabled) { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--line); }
+
+/* The answer panel: tinted, springing up from below, its Continue in the
+   colour of the verdict. --good and --bad stay fixed in every palette. */
+.fb { animation: fbUp .5s cubic-bezier(.2,1.25,.35,1); }
+@keyframes fbUp { 0% { opacity: 0; transform: translateY(46px) scale(.98); } 55% { opacity: 1; } 100% { transform: none; } }
+.fb.right { background: color-mix(in srgb, var(--good) 12%, var(--bg-card)); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.fb.wrong { background: color-mix(in srgb, var(--bad) 10%, var(--bg-card)); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+.fb.right [data-act="next"] { background: var(--good); color: #04251b; --lip-c: color-mix(in srgb, var(--good) 50%, #021510); }
+.fb.wrong [data-act="next"] { background: var(--bad); color: #2b0906; --lip-c: color-mix(in srgb, var(--bad) 50%, #1d0605); }
+.fb [data-act="next"] { min-width: 150px; font-size: 15.5px; letter-spacing: .02em; }
+.fb .verdict-mark {
+  width: 38px; height: 38px; padding: 6px; border-radius: 50%; box-sizing: border-box;
+  animation: badgePop .5s .05s backwards cubic-bezier(.2,1.8,.35,1);
+}
+.fb.right .verdict-mark { background: color-mix(in srgb, var(--good) 24%, transparent); }
+.fb.wrong .verdict-mark { background: color-mix(in srgb, var(--warn) 20%, transparent); }
+@keyframes badgePop { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: none; } }
+.fb.wrong .answer { animation: ansSlide .4s .08s backwards ease-out; }
+@keyframes ansSlide { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+
+/* The session bar: thick, with a highlight, and it springs when it grows.
+   On a five-answer streak it turns gold, the way a streak should look. */
+.sess-head .bar { height: 14px; background: var(--bg-raise); }
+.sess-head .bar > i {
+  transition: width .6s cubic-bezier(.3,1.5,.5,1), background .3s;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+.sess-head .bar > i::before {
+  content: ''; position: absolute; left: 7px; right: 7px; top: 3px; height: 4px;
+  border-radius: 99px; background: rgba(255,255,255,.32); z-index: 1;
+}
+.sess-head .bar.hot > i { background: linear-gradient(90deg, #ffd166, #ff9f43); box-shadow: 0 0 14px -2px rgba(255,159,67,.8); }
+.sess-head .bar.bump > i { animation: barBump .45s cubic-bezier(.2,1.6,.35,1); }
+@keyframes barBump { 40% { transform: scaleY(1.35); } }
+
+/* The finish screen counts up and deals its cards in one after another. */
+.done-stats .stat { animation: dealIn .5s backwards cubic-bezier(.2,1.5,.35,1); }
+.done-stats .stat:nth-child(1) { animation-delay: .35s; }
+.done-stats .stat:nth-child(2) { animation-delay: .47s; }
+.done-stats .stat:nth-child(3) { animation-delay: .59s; }
+.done-stats .stat:nth-child(4) { animation-delay: .71s; }
+@keyframes dealIn { 0% { opacity: 0; transform: translateY(22px) scale(.86) rotate(-2deg); } 100% { opacity: 1; transform: none; } }
+.done-hero .ringwrap { animation: ringIn .55s cubic-bezier(.2,1.6,.35,1); }
+@keyframes ringIn { 0% { transform: scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.earned { animation: dealIn .5s .9s backwards cubic-bezier(.2,1.5,.35,1); }
+
+/* Today's big button breathes until it is pressed: one obvious next step. */
+.hero .btn.primary.big:not(:disabled) { animation: callMe 2.6s ease-in-out 1.2s infinite; }
+@keyframes callMe { 0%, 82%, 100% { transform: none; } 88% { transform: translateY(-3px) scale(1.012); } 94% { transform: translateY(0); } }
+.hero .btn.primary.big:active:not(:disabled) { animation: none; }
+
+:root.fx-off .sess-head .bar.bump > i, :root.fx-off .hero .btn.primary.big { animation: none; }
 
 /* Respect the OS setting, and the app's own "off" switch. */
 @media (prefers-reduced-motion: reduce) {
@@ -8131,6 +8218,7 @@ function startSession() {
     plannedReviews: p.due.length,
     reveal: null,
     lastGradeKey: null,
+    barPct: null,          // last drawn width of the session bar, for its growth animation
     romTiles: false,       // sounds under the build tiles, once asked for
     hinted: false,        // "hear it first" or "sounds" pressed on the current card
     away: p.away.on,       // built as a welcome-back session
@@ -10345,13 +10433,17 @@ function renderSession() {
   const total = sess.queue.length;
   const done = sess.pos;
   const tier = comboTier(sess.combo);
+  // The bar moves the moment an answer lands, not when Continue is pressed,
+  // and it is drawn at its last width so the growth can be animated.
+  const target = Math.round((done + (sess.reveal ? 1 : 0)) / Math.max(1, total) * 100);
+  const from = sess.barPct == null ? target : Math.min(sess.barPct, target);
   const head = `
   <div class="sess-head">
     <button class="iconbtn" data-act="quit" title="End session">✕</button>
-    <div class="bar"><i style="width:${Math.round(done / Math.max(1, total) * 100)}%"></i></div>
+    <div class="bar${sess.combo >= 5 ? ' hot' : ''}"><i style="width:${from}%" data-to="${target}"></i></div>
     ${sess.drill ? `<span class="chip" style="flex:none">${esc(sess.drillTitle)}</span>` : sess.away ? '<span class="chip" style="flex:none">Welcome back</span>' : ''}
     ${sess.combo >= 2 ? `<span class="combo-chip t${tier}">${tier >= 3 ? '🔥' : ''} ${sess.combo} streak</span>` : ''}
-    <span class="count">${done} / ${total}</span>
+    <span class="count">${done + (sess.reveal ? 1 : 0)} / ${total}</span>
   </div>
   ${renderBlitzBar()}`;
 
@@ -10943,6 +11035,27 @@ function renderFeedback(ex) {
   </div>`;
 }
 
+/* Numbers that arrive by counting, not by appearing. Ease-out, so it
+   races and then settles on the real value — which is always what ends
+   on screen, however the animation is interrupted. */
+function countUp(el, to, suffix, delay) {
+  if (!Number.isFinite(to) || to <= 0 || FX.level === 'off' ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const dur = Math.min(1100, 500 + to * 12);
+  el.textContent = '0' + suffix;
+  setTimeout(() => {
+    const t0 = performance.now();
+    const step = now => {
+      if (!el.isConnected) return;
+      const k = Math.min(1, (now - t0) / dur);
+      el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + suffix;
+      if (k < 1) requestAnimationFrame(step);
+      else { el.textContent = to + suffix; el.classList.add('counted'); }
+    };
+    requestAnimationFrame(step);
+  }, delay);
+}
+
 function renderDone() {
   const st = stats();
   const rec = dayRec(todayKey());
@@ -10978,7 +11091,7 @@ function renderDone() {
           <circle class="trk" cx="66" cy="66" r="56"></circle>
           ${abandoned ? '' : `<circle class="val" cx="66" cy="66" r="56" style="stroke-dashoffset:${(CIRC * (1 - acc)).toFixed(1)}"></circle>`}
         </svg>
-        <div class="pctxt${abandoned ? ' faint' : ''}">${abandoned ? sess.answered + '/' + sess.queue.length : pct(acc)}</div>
+        <div class="pctxt${abandoned ? ' faint' : ''}"${abandoned ? '' : ` data-count="${Math.round(acc * 100)}" data-suffix="%"`}>${abandoned ? sess.answered + '/' + sess.queue.length : pct(acc)}</div>
       </div>
       <div class="dh-num ko">${headline}</div>
       <div class="dh-lab">${esc(headSub)}</div>
@@ -10997,10 +11110,10 @@ function renderDone() {
       return esc(parts.join(' · '));
     })()}</span>
     </div>` : ''}
-    <div class="grid four" style="margin-top:6px">
-      <div class="stat"><div class="n">${st.wordsKnown}</div><div class="l">${esc(COURSE.itemWord || 'Words')} holding</div></div>
-      <div class="stat"><div class="n">${best}</div><div class="l">Best streak</div></div>
-      <div class="stat"><div class="n">${st.forecast[1] || 0}</div><div class="l">Due tomorrow</div></div>
+    <div class="grid four done-stats" style="margin-top:6px">
+      <div class="stat"><div class="n" data-count="${st.wordsKnown}">${st.wordsKnown}</div><div class="l">${esc(COURSE.itemWord || 'Words')} holding</div></div>
+      <div class="stat"><div class="n" data-count="${best}">${best}</div><div class="l">Best streak</div></div>
+      <div class="stat"><div class="n" data-count="${st.forecast[1] || 0}">${st.forecast[1] || 0}</div><div class="l">Due tomorrow</div></div>
       <div class="stat"><div class="n">${fmtMin(rec.ms)}</div><div class="l">Time today</div></div>
     </div>
     <div class="notice" style="margin-top:14px">${tip}</div>
@@ -12762,6 +12875,33 @@ function afterRender() {
     pathScroll = false;
     const here = document.querySelector('.pn.next') || document.querySelector('.pu-head.next');
     if (here) requestAnimationFrame(() => here.scrollIntoView({ block: 'center' }));
+  }
+
+  // Grow the session bar from where it was to where it is now.
+  const barI = view === 'session' && sess ? document.querySelector('.sess-head .bar > i[data-to]') : null;
+  if (barI) {
+    const to = Number(barI.dataset.to), was = sess.barPct;
+    sess.barPct = to;
+    if (was != null && to > was) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        barI.style.width = to + '%';
+        const bar = barI.parentElement;
+        if (sess.reveal && (sess.reveal.result === 'right' || sess.reveal.result === 'close')) {
+          bar.classList.add('bump');
+          // a spark where the bar now ends
+          scheduleFx(() => {
+            const r = barI.getBoundingClientRect();
+            if (r.width && FX.level !== 'off') FX.burst(r.right - 4, r.top + r.height / 2, { count: 10, power: 130, scale: .55, spread: Math.PI * 2, colors: equippedChar().fx.colors, kinds: ['spark', 'star'] });
+          }, 380);
+        }
+      }));
+    }
+  }
+
+  // Count the finish screen's numbers up from zero, once.
+  if (view === 'done' && sess && !sess.counted) {
+    sess.counted = true;
+    document.querySelectorAll('[data-count]').forEach((el, i) => countUp(el, Number(el.dataset.count), el.dataset.suffix || '', 250 + i * 120));
   }
 
   if (view === 'done' && sess && sess.doneFx) {
