@@ -218,7 +218,37 @@ job id as `image_references`, and a prompt that describes one celebratory
 motion and says it "returns to the starting pose so the loop is seamless".
 About 1.25 credits each. A video model (Seedance) also works but is ~10x the
 price, has no alpha (needs a green screen) and lets the character leave the
-frame; the GIF route was better for this.
+frame; the GIF route was better for the common-to-epic tiers.
+
+### Legendary and up: the full animation is the perk
+
+The six legendary, mythical and secret characters (`PREMIUM_CHARS`) get a
+smoother, longer loop in `icons/anim-premium/<id>.webp` (48 frames at 83ms,
+288px, transparent) — the user asked for it as a perk of the rare tiers.
+`charImg()` serves premium → basic loop → still, stepping down on a load
+error, and the still under reduced motion or effects off. The reveal tags it
+"✦ Full animation" and draws it larger (`.rv-art.prem`), the finish screen
+gives it 160px (`.dh-char.prem`), and the Legendary/Mythical/Secret headings
+in the collection say so. It is paint, like everything a character grants.
+
+Recipe (Seedance, ~12 credits each, which the account's Seedance cashback
+has covered — check that jobs_wait reports "paid with … cashback"):
+
+1. Compose a 720×720 #00FF00 frame with the transparent portrait at 64% of
+   the frame, centred, 10px low; upload it (`media_upload`, PUT, confirm).
+2. `seedance_2_5`, `mode: omni_reference`, 4s, 480p, 1:1, no audio, the frame
+   as both `start_image` and `end_image`. Prompt: 2D cartoon sticker
+   animation of this exact character, one celebratory motion, "settles back to
+   the starting pose so the loop is seamless", static camera, "stays fully
+   inside the frame", no shadow or ground, "nothing green on the character",
+   flat pure green background throughout.
+3. `python3 tools/premium-anim.py clip.mp4 icons/anim-premium/<id>.webp` —
+   keys the green, despills (semi-transparent glow is re-warmed, not left
+   olive), crops every character to the same window, feathers the edges and
+   crossfades the last half-second into frame 0 so the loop closes even when
+   sparkles are still in the air. `--hard` for fire, `--mist` for smoke that
+   muddies the light theme, `--crop=400` for a portrait drawn small
+   (Jeongeum). Check every clip on both a dark and a light background.
 
 ## The FX canvas — four rules learned the hard way
 
