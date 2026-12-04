@@ -188,6 +188,68 @@ bug: a Korean assumption left in shared code.
   pronunciation checking, which is opt-in, off by default, and labelled as
   sending audio to the browser's speech service.
 
+## Tactile feel — the lip
+
+Buttons, answer options, tiles and the mic sit on a solid 4px lip
+(`--lip`, coloured by `--lip-c`) and travel down onto it when pressed; a
+used build tile leaves an empty slot. The answer panel is tinted green or
+red with a Continue button in the verdict's colour; it uses `--good` and
+`--bad`, never the accent. The session bar moves the moment an answer lands
+(drawn at `sess.barPct`, grown in `afterRender`), sparks at its head on a
+good answer and turns gold from a five-answer streak. The finish screen
+counts its numbers up (`countUp`) and deals its stat cards in. All of it
+stops under reduced motion and the app's own effects-off setting. A new
+`.btn` rule that sets `box-shadow` will silently remove the lip — set
+`--lip-c` instead.
+
+## Animated characters
+
+Each of the 20 Korean characters has a looping celebration in
+`icons/anim/<id>.webp` (16 frames at 80ms, 384px, transparent), made with
+Higgsfield's GPT Image 2.6 native GIF output from the character's portrait
+as the reference, then converted to animated WebP. `charImg()` serves the
+loop where one exists (`ANIMATED_CHARS`) and the still portrait under
+reduced motion, effects off, or if the loop fails to load. They play on the
+egg reveal and above the ring on the finish screen (the equipped character);
+the collection grid stays on stills, since twenty loops at once is heavy.
+Recipe: `quality: high`, `output_format: gif`, `background: transparent`,
+`size: 384x384`, `frame_count: 16`, `frame_duration_ms: 80`, the portrait's
+job id as `image_references`, and a prompt that describes one celebratory
+motion and says it "returns to the starting pose so the loop is seamless".
+About 1.25 credits each. A video model (Seedance) also works but is ~10x the
+price, has no alpha (needs a green screen) and lets the character leave the
+frame; the GIF route was better for the common-to-epic tiers.
+
+### Legendary and up: the full animation is the perk
+
+The six legendary, mythical and secret characters (`PREMIUM_CHARS`) get a
+smoother, longer loop in `icons/anim-premium/<id>.webp` (48 frames at 83ms,
+288px, transparent) — the user asked for it as a perk of the rare tiers.
+`charImg()` serves premium → basic loop → still, stepping down on a load
+error, and the still under reduced motion or effects off. The reveal tags it
+"✦ Full animation" and draws it larger (`.rv-art.prem`), the finish screen
+gives it 160px (`.dh-char.prem`), and the Legendary/Mythical/Secret headings
+in the collection say so. It is paint, like everything a character grants.
+
+Recipe (Seedance, ~12 credits each, which the account's Seedance cashback
+has covered — check that jobs_wait reports "paid with … cashback"):
+
+1. Compose a 720×720 #00FF00 frame with the transparent portrait at 64% of
+   the frame, centred, 10px low; upload it (`media_upload`, PUT, confirm).
+2. `seedance_2_5`, `mode: omni_reference`, 4s, 480p, 1:1, no audio, the frame
+   as both `start_image` and `end_image`. Prompt: 2D cartoon sticker
+   animation of this exact character, one celebratory motion, "settles back to
+   the starting pose so the loop is seamless", static camera, "stays fully
+   inside the frame", no shadow or ground, "nothing green on the character",
+   flat pure green background throughout.
+3. `python3 tools/premium-anim.py clip.mp4 icons/anim-premium/<id>.webp` —
+   keys the green, despills (semi-transparent glow is re-warmed, not left
+   olive), crops every character to the same window, feathers the edges and
+   crossfades the last half-second into frame 0 so the loop closes even when
+   sparkles are still in the air. `--hard` for fire, `--mist` for smoke that
+   muddies the light theme, `--crop=400` for a portrait drawn small
+   (Jeongeum). Check every clip on both a dark and a light background.
+
 ## The FX canvas — four rules learned the hard way
 
 `#fxlayer` is a full-screen canvas that a bug made pile confetti along the
