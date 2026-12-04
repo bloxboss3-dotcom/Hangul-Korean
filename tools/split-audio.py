@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut a multi-line Runway/Seed Audio recording back into one clip per dialogue line.
+"""Cut a multi-line text-to-speech recording back into one clip per dialogue line.
 
 The recording scripts batch a speaker's lines into a single generation, which
 keeps the number of manual generations at 25 instead of 122. Getting the lines

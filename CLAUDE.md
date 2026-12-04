@@ -3,21 +3,28 @@
 Single-file Korean trainer. `index.html` is the whole app: markup, styles,
 curriculum and scheduler, no build step. Edit it directly.
 
-## Tooling — Runway only
+## Tooling — Higgsfield
 
-**Runway is the only generation provider. Higgsfield is off the table
-permanently — do not call it, do not suggest it, do not price it up.**
+**Higgsfield is the generation provider. Runway is no longer used** — the user
+dropped it after Runway changed its policy, and switched back to Higgsfield.
 
-- Use Runway for anything generated: images, icons, avatars, video.
-- The Runway MCP exposes image, video, upload and task tools. It has **no
-  audio endpoint**, even though Runway's web app has an Audio mode with Seed
-  Audio 1.0 (real TTS). So spoken Korean cannot be generated from here.
-- That is a dead end, not a problem to route around. **If Runway's tools
-  cannot do something, drop it and move on** — do not go looking for another
-  provider.
-- Consequence for the app: the Korean voice stays whatever the browser
-  provides. Rank the system voices, be honest about the iOS ceiling, and stop
-  there.
+- Use Higgsfield for anything generated: images, icons, avatars, video, and
+  spoken Korean if the account has a voice model.
+- Generation needs the **full** Higgsfield connector
+  (https://higgsfield.ai/mcp?tab=claude). The read-only one can only list
+  workspaces, browse past generations and check the balance. If only the
+  read-only one is connected, say so and point the user at that link — do not
+  look for a way around it through another provider.
+- **Credits are the user's money.** Before generating, say what you are about
+  to make and roughly what it costs, and stay inside any cap the user gives
+  (they have set 100 credits for a pass before). Check `balance` first.
+- What credits can and cannot improve: the character portraits
+  (`icons/chars/*.webp`) and the conversation avatars (`icons/av-*.webp`) are
+  images and can be regenerated. The animations — confetti, path stops, the
+  mic ring, tile pops — are drawn by the app's own code and canvas, so
+  generated media cannot upgrade them; improve them in code.
+- Until real recordings ship, the Korean voice is whatever the browser
+  provides. Rank the system voices and be honest about the iOS ceiling.
 
 ## Recorded audio — built, deliberately unused
 
@@ -30,7 +37,8 @@ If it is ever wanted, everything is in place:
 1. `audio-scripts/RECORDING-SCRIPTS.md` — 25 blocks covering all 122 lines,
    generated from the dialogue data. One block per speaker per conversation.
    Only four voices are needed, since the characters recur.
-2. Generate each block in Runway (Audio → Seed Audio 1.0).
+2. Generate each block with a text-to-speech model that speaks natural
+   Korean — Higgsfield's, if the account has one — one voice per character.
 3. `python3 tools/split-audio.py <clip.mp3> <block-id> --write` cuts a block
    into per-line clips. It predicts the segment count from clause punctuation
    rather than guessing at silence thresholds, and refuses to split when the
