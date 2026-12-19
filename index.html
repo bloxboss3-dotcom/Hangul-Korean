@@ -537,6 +537,24 @@ table.list th { text-align: left; font-size: 11px; text-transform: uppercase; le
 table.list td { padding: 8px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
 table.list td.k { font-family: var(--ko); font-size: 18px; }
 table.list tr:hover td { background: var(--bg-raise); }
+/* On a phone a seven-column row is wider than the screen, which pushed the
+   whole Weak page sideways and its Drill/Restart buttons off the edge. There
+   each row becomes a small card: the item and its accuracy on top, the
+   details underneath, the buttons full size at the bottom. */
+@media (max-width: 600px) {
+  table.list.stack thead { display: none; }
+  table.list.stack, table.list.stack tbody { display: block; width: 100%; }
+  table.list.stack tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+    padding: 12px 2px; border-bottom: 1px solid var(--line-soft); }
+  table.list.stack td { display: block; padding: 0; border: 0; background: none !important; }
+  table.list.stack td.k { order: 0; flex: 1 0 calc(100% - 96px); min-width: 0; }
+  table.list.stack td.acc { order: 1; flex: 0 0 84px; text-align: right; }
+  table.list.stack td.meta { order: 2; font-size: 12.5px; }
+  table.list.stack td.meta[data-label]::before { content: attr(data-label) ' '; color: var(--tx-faint); }
+  table.list.stack td.meta.empty { display: none; }
+  table.list.stack td.act { order: 3; flex: 1 0 100%; display: flex; gap: 8px; margin-top: 6px; }
+  table.list.stack td.act .btn { flex: 1; padding: 9px 12px !important; font-size: 14px !important; }
+}
 .pill { font-size: 10.5px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--tx-dim); }
 .pill.new { border-color: var(--line); }
 .pill.learn { border-color: var(--warn); color: var(--warn); }
@@ -12621,13 +12639,13 @@ function renderWeak() {
     const partner = partnerFor(k.split('|')[0]);
     return `<tr>
       <td class="k">${esc(label(k))}<div class="faint" style="font-size:12px">${esc(it.en || it.sound || '')}</div></td>
-      <td class="muted" style="font-size:12.5px">${esc(SKILL_LABEL[cardSkill(k)] || cardSkill(k))}</td>
-      <td><b>${h.acc == null ? '—' : Math.round(h.acc * 100) + '%'}</b>
+      <td class="muted meta" style="font-size:12.5px">${esc(SKILL_LABEL[cardSkill(k)] || cardSkill(k))}</td>
+      <td class="acc"><b>${h.acc == null ? '—' : Math.round(h.acc * 100) + '%'}</b>
         <div class="faint" style="font-size:11.5px">${h.correct}/${h.attempts}</div></td>
-      <td>${h.lapses}</td>
-      <td class="muted" style="font-size:12.5px">${ago(h.lastMiss)}</td>
-      <td class="muted" style="font-size:12.5px">${partner ? `<span class="ko">${esc(ITEMS[partner].ko || ITEMS[partner].ch || '')}</span>` : '—'}</td>
-      <td style="white-space:nowrap">
+      <td class="meta" data-label="Misses">${h.lapses}</td>
+      <td class="muted meta" data-label="Last miss" style="font-size:12.5px">${ago(h.lastMiss)}</td>
+      <td class="muted meta${partner ? '' : ' empty'}" data-label="Mixed up with" style="font-size:12.5px">${partner ? `<span class="ko">${esc(ITEMS[partner].ko || ITEMS[partner].ch || '')}</span>` : '—'}</td>
+      <td class="act" style="white-space:nowrap">
         <button class="btn ghost" style="padding:5px 10px;font-size:12.5px" data-drillone="${esc(k)}">Drill</button>
         <button class="btn ghost" style="padding:5px 10px;font-size:12.5px" data-resetcard="${esc(k)}" title="Forget its history and learn it again from scratch">Restart</button>
       </td></tr>`;
@@ -12653,7 +12671,7 @@ function renderWeak() {
 
   ${flagged.length ? `<div class="card">
     <h2>Flagged — ${flagged.length}</h2>
-    <table class="list"><thead><tr><th>Item</th><th>Skill</th><th>Accuracy</th><th>Misses</th><th>Last miss</th><th>Confused with</th><th></th></tr></thead>
+    <table class="list stack"><thead><tr><th>Item</th><th>Skill</th><th>Accuracy</th><th>Misses</th><th>Last miss</th><th>Confused with</th><th></th></tr></thead>
     <tbody>${flagged.map(row).join('')}</tbody></table>
   </div>` : `<div class="card"><h2>Nothing flagged</h2>
     <p class="sub" style="margin:0">No item has crossed the threshold yet. This page fills itself in as you study — and if it stays empty, your new-items-per-day setting could probably go up.</p></div>`}
@@ -12662,7 +12680,7 @@ function renderWeak() {
     <h2>Pairs you mix up</h2>
     <p class="sub">Recorded from which wrong answer you actually reach for. Most chronic errors are two similar items colliding rather than one hard item, and the fix is contrast, not repetition.</p>
     <p class="sub" style="margin-top:0">A pair breaks when you pick the right one <b>${CONFUSION_CLEAR} times in a row</b> in the side-by-side drill — two can be luck when there are only two options on screen. One miss and the run restarts. Pairs you have not mixed up in ${CONFUSION_STALE_DAYS} days also drop off on their own once both items are holding.</p>
-    <table class="list"><thead><tr><th>This</th><th>Gets mistaken for</th><th>Times</th><th>To break</th><th>Last</th></tr></thead><tbody>
+    <div style="overflow-x:auto"><table class="list"><thead><tr><th>This</th><th>Gets mistaken for</th><th>Times</th><th>To break</th><th>Last</th></tr></thead><tbody>
     ${pairs.map(pr => {
     const A = ITEMS[pr.a], B = ITEMS[pr.b];
     return `<tr>
@@ -12672,19 +12690,19 @@ function renderWeak() {
         <td><b style="color:${(pr.ok || 0) ? 'var(--good)' : 'inherit'}">${pr.ok || 0}</b><span class="faint">/${CONFUSION_CLEAR}</span></td>
         <td class="muted" style="font-size:12.5px">${ago(pr.last)}</td></tr>`;
   }).join('')}
-    </tbody></table>
+    </tbody></table></div>
   </div>` : ''}
 
   ${wobbly.length ? `<div class="card">
     <h2>Wobbling — early warning</h2>
     <p class="sub">Two or more misses, or under 75% correct. Not flagged yet, but these are the ones about to become a problem.</p>
-    <table class="list"><thead><tr><th>Item</th><th>Skill</th><th>Accuracy</th><th>Misses</th><th></th></tr></thead><tbody>
+    <table class="list stack"><thead><tr><th>Item</th><th>Skill</th><th>Accuracy</th><th>Misses</th><th></th></tr></thead><tbody>
     ${wobbly.slice(0, 25).map(k => {
     const h = cardHistory(S.cards[k]), it = cardItem(k);
     return `<tr><td class="k">${esc(label(k))}<div class="faint" style="font-size:12px">${esc(it.en || it.sound || '')}</div></td>
-        <td class="muted" style="font-size:12.5px">${esc(SKILL_LABEL[cardSkill(k)] || '')}</td>
-        <td>${h.acc == null ? '—' : Math.round(h.acc * 100) + '%'}</td><td>${h.lapses}</td>
-        <td><button class="btn ghost" style="padding:5px 10px;font-size:12.5px" data-drillone="${esc(k)}">Drill</button></td></tr>`;
+        <td class="muted meta" style="font-size:12.5px">${esc(SKILL_LABEL[cardSkill(k)] || '')}</td>
+        <td class="acc"><b>${h.acc == null ? '—' : Math.round(h.acc * 100) + '%'}</b></td><td class="meta" data-label="Misses">${h.lapses}</td>
+        <td class="act"><button class="btn ghost" style="padding:5px 10px;font-size:12.5px" data-drillone="${esc(k)}">Drill</button></td></tr>`;
   }).join('')}
     </tbody></table>
   </div>` : ''}
