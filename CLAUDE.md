@@ -170,6 +170,25 @@ bug: a Korean assumption left in shared code.
 - **Sessions come in rounds** (`roundSize`, default 30, `roundOf`). A round
   is the top slice of the due pile in priority order plus a few new items;
   the rest waits. "Everything due" restores the old single pile.
+- **Quick rounds, from the lesson style the user found most effective
+  (Duolingo's).** An ordinary session of 8+ steps gets a matching-pairs
+  round a few steps in (a second one in a long session) and ends on a
+  say-the-words deck (`practiceRounds`, on by default; off for chess pairs
+  via `COURSE.pairs: false`, no deck where `noSpeaking`). Pairs: five
+  meanings against five words, sounds over the Korean, each word read out
+  when tapped. Deck: an English word, say it, the card turns to the answer —
+  by itself if the recogniser hears it clearly (`SAY_CLEAR`), otherwise an
+  honest "got it / not yet" — then a summary list. Both draw on the words
+  this session just showed (`sess.seenIds`), skip themselves when fewer
+  than three words are available, and are practice: no card, no grade,
+  nothing told to the scheduler. Missed cards are requeued in front of the
+  deck so it stays the finale.
+- **Sounds over the tiles.** With romanisation on, every Korean tile — the
+  sentence builder's and the writing rung's chunks — carries its sound
+  above it, decoys included, so it gives nothing about which belong. The
+  syllable-by-syllable turn stays bare: reading Hangul is that turn's job.
+  Tile sounds use `spokenRom` (as said: 합니다 → ham-ni-da); `romanizeHangul`
+  stays block-by-block because the reading card grades against it.
 - **Reading a word is a tap, not typing.** The Korean `read` rung offers
   four readings that differ by one letter (`readChoices`) unless
   `typedInput` is `keyboard`. After any answer the Continue button is

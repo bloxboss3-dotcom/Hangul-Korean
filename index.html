@@ -406,14 +406,75 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .build-target { min-height: 66px; padding: 12px; border-radius: var(--radius-sm);
   background: var(--bg-card); border: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 7px; align-content: flex-start; }
 .tile { padding: 9px 13px; border-radius: 9px; background: var(--bg-raise);
-  border: 1px solid var(--line); font-family: var(--ko); font-size: 19px; }
+  border: 1px solid var(--line); font-family: var(--ko); font-size: 19px;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
 .tile:hover { border-color: var(--tx-faint); }
 .tile.used { opacity: .25; pointer-events: none; }
 .build-pool { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
-/* The sound of a tile, under it. Small and faint on purpose: the Hangul is
-   the thing being read, the romanisation is a crutch you can glance at. */
-.tile .trom { display: block; font-family: var(--mono); font-size: 11px; line-height: 1.15;
-  color: var(--tx-faint); margin-top: 3px; text-align: center; }
+/* The sound of a tile, above it, the way Duolingo prints it. Small and
+   faint on purpose: the Hangul is the thing being read, the romanisation is
+   something to glance at while the word is still settling in. */
+.tile .trom { display: block; font-family: var(--mono); font-size: 10.5px; line-height: 1.15;
+  color: var(--tx-faint); margin-bottom: 3px; text-align: center; letter-spacing: .02em; }
+
+/* ---- practice rounds: matching pairs and the say-it deck ---- */
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.pair { min-height: 58px; padding: 8px 10px; border-radius: 12px; background: var(--bg-raise);
+  border: 2px solid var(--line); color: var(--tx); font-size: 15.5px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  --lip-c: var(--line); box-shadow: 0 var(--lip) 0 var(--lip-c); margin-bottom: var(--lip);
+  transition: transform .09s ease-out, box-shadow .09s ease-out, border-color .12s, background .15s, opacity .3s; }
+.pair:active:not(:disabled) { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--lip-c); }
+.pair .pko { font-family: var(--ko); font-size: 21px; font-weight: 600; line-height: 1.2; }
+.pair .prom { font-family: var(--mono); font-size: 10.5px; font-weight: 400; color: var(--tx-faint); margin-bottom: 2px; }
+.pair.sel { border-color: var(--accent); background: var(--accent-dim); --lip-c: color-mix(in srgb, var(--accent) 45%, transparent); }
+.pair.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--bg-raise));
+  --lip-c: color-mix(in srgb, var(--good) 55%, #021510); animation: pairPop .3s cubic-bezier(.2,1.7,.35,1); }
+.pair.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--bg-raise));
+  --lip-c: color-mix(in srgb, var(--bad) 55%, #1d0605); animation: pairShake .35s; }
+.pair.done:not(.good) { opacity: .28; box-shadow: none; transform: translateY(var(--lip)); }
+@keyframes pairPop { 0% { transform: scale(.92); } 100% { transform: scale(1); } }
+@keyframes pairShake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+.deck { position: relative; width: min(240px, 70vw); height: 190px; margin: 26px auto 18px; perspective: 900px; }
+.deck .dk-under { position: absolute; inset: 0; border-radius: 18px; border: 2px solid var(--line);
+  background: var(--bg-card); }
+.deck .dk-under.u1 { transform: translateY(-9px) scale(.95); opacity: .7; }
+.deck .dk-under.u2 { transform: translateY(-17px) scale(.9); opacity: .4; }
+.deck .dk-card { position: absolute; inset: 0; transform-style: preserve-3d; }
+/* The whole session redraws on every change, so a transition would never
+   run: the turn is a keyframe that plays on the one render where it flips. */
+.deck .dk-card.flip { animation: dkFlip .55s cubic-bezier(.3,1.3,.4,1) both; }
+.deck .dk-card.flipped { transform: rotateY(180deg); }
+@keyframes dkFlip { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+.deck .dk-face { position: absolute; inset: 0; border-radius: 18px; border: 2px solid var(--line);
+  background: var(--bg-raise); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; text-align: center;
+  box-shadow: 0 6px 0 var(--line); }
+.deck .dk-face.back { transform: rotateY(180deg); border-color: var(--warn); box-shadow: 0 6px 0 color-mix(in srgb, var(--warn) 45%, transparent); }
+.deck .dk-face.back.got { border-color: var(--good); box-shadow: 0 6px 0 color-mix(in srgb, var(--good) 45%, transparent); }
+.deck .dk-en { font-size: 24px; font-weight: 700; line-height: 1.25; }
+.deck .dk-rom { font-family: var(--mono); font-size: 12px; color: var(--warn); margin-bottom: 4px; }
+.deck .dk-face.got .dk-rom { color: var(--good); }
+.deck .dk-ko { font-size: 34px; font-weight: 700; line-height: 1.2; color: var(--warn); word-break: keep-all; }
+.deck .dk-face.got .dk-ko { color: var(--good); }
+.deck-ctl { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.deck-ctl .btn.deckmic { min-width: 150px; }
+.deck-ctl .btn.deckmic.on { animation: comboGlow .8s ease-in-out infinite alternate; }
+/* A practice round's heading: a label and a line, no card around it. */
+.prac-head { margin: 6px 2px 4px; }
+.prac-head .prac-title { font-size: 22px; font-weight: 700; letter-spacing: -.01em; margin-top: 4px; }
+.deck-sum { display: grid; gap: 8px; margin-top: 14px; }
+.deck-sum .ds { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px;
+  border: 2px solid var(--line); background: var(--bg-raise); }
+.deck-sum .ds.got { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); }
+.deck-sum .ds .dko { font-size: 21px; font-weight: 650; }
+.deck-sum .ds.got .dko { color: var(--good); }
+.deck-sum .ds .drom { font-family: var(--mono); font-size: 11px; color: var(--tx-faint); }
+.deck-sum .ds .den { margin-left: auto; font-size: 13px; color: var(--tx-dim); text-align: right; }
+:root.fx-off .deck .dk-card.flip { animation: none; transform: rotateY(180deg); }
+:root.fx-off .pair.good, :root.fx-off .pair.bad { animation: none; }
+@media (prefers-reduced-motion: reduce) { .deck .dk-card.flip { animation: none; transform: rotateY(180deg); } .pair.good, .pair.bad { animation: none; } }
 /* The model line on a speaking card, once you have asked to hear it first. */
 .say-model { padding: 11px 13px; border-radius: var(--radius-sm); background: var(--bg-raise);
   border: 1px solid var(--line); margin-bottom: 12px; }
@@ -4474,6 +4535,7 @@ const COURSES = {
     /* Notation is typed, never composed from a Hangul keyboard, and saying
        "knight f3" aloud to a phone is not a skill worth grading. */
     typed: true, noSpeaking: true, caseSensitive: true,
+    pairs: false,          // a move and its name are not a vocabulary pair
     convLabel: 'Games', convOne: 'game', convVerb: 'Play it through'
   },
 
@@ -7600,6 +7662,7 @@ const DEFAULTS = {
     // rounds you can finish, instead of as one counter reading "0 / 108".
     // 0 means no rounds: the whole pile at once, as it used to be.
     roundSize: 30,
+    practiceRounds: true,  // the matching-pairs round and the say-it deck inside a session
     showRomanization: true,
     // How a "write it in Korean" card takes its answer. `tiles`: the
     // syllables of the word plus decoys, tapped in order, always. `auto`:
@@ -7670,6 +7733,7 @@ function normalizeSettings() {
   });
   if (S.settings.theme !== 'light') S.settings.theme = 'dark';
   ['showRomanization', 'skipHangul'].forEach(k => { S.settings[k] = !!S.settings[k]; });
+  S.settings.practiceRounds = S.settings.practiceRounds !== false;
   if (!['tiles', 'auto', 'keyboard'].includes(S.settings.typedInput)) S.settings.typedInput = 'tiles';
   if (typeof S.settings.ttsVoice !== 'string') S.settings.ttsVoice = '';
   if (!['full', 'subtle', 'off'].includes(S.settings.fxLevel)) S.settings.fxLevel = 'full';
@@ -8214,6 +8278,18 @@ function startSession() {
     }
   }
 
+  /* Two quick practice rounds, Duolingo's: a matching-pairs round a few
+     cards in (and another in a long session), and a say-it deck to finish.
+     Their words are picked when they come up, from what the session has
+     just shown, so a round with too few words to be worth it skips itself. */
+  if (S.settings.practiceRounds && merged.length >= 8) {
+    if (COURSE.pairs !== false) {
+      if (merged.length >= 24) merged.splice(20, 0, { t: 'pairs' });
+      merged.splice(7, 0, { t: 'pairs' });
+    }
+    if (!COURSE.noSpeaking && merged.length >= 12) merged.push({ t: 'saydeck' });
+  }
+
   if (!merged.length) {
     view = 'today'; sess = null;
     showToast('Nothing is due right now.');
@@ -8242,7 +8318,8 @@ function startSession() {
     reveal: null,
     lastGradeKey: null,
     barPct: null,          // last drawn width of the session bar, for its growth animation
-    romTiles: false,       // sounds under the build tiles, once asked for
+    romTiles: false,       // sounds over the build tiles, once asked for (romanisation off)
+    seenIds: [],           // items this session has shown, newest last — the practice rounds draw on them
     hinted: false,        // "hear it first" or "sounds" pressed on the current card
     away: p.away.on,       // built as a welcome-back session
     budgetMs: S.settings.sessionMinutes * 60000,
@@ -8257,13 +8334,17 @@ function currentStep() {
   while (sess.pos < sess.queue.length) {
     const st = sess.queue[sess.pos];
     if (st.t === 'card' && !S.cards[st.key]) { sess.pos++; continue; }
+    if ((st.t === 'pairs' || st.t === 'saydeck') && !preparePractice(st)) { sess.pos++; continue; }
     return st;
   }
   return null;
 }
 
 function insertAt(offset, step) {
-  const i = Math.min(sess.queue.length, sess.pos + offset);
+  let i = Math.min(sess.queue.length, sess.pos + offset);
+  // The say-it deck is the finale: a card coming back goes in before it.
+  const deck = sess.queue.findIndex((st, k) => k > sess.pos && st.t === 'saydeck');
+  if (deck !== -1 && i > deck) i = deck;
   sess.queue.splice(i, 0, step);
 }
 
@@ -8930,7 +9011,7 @@ function makeExercise(key, step) {
     if (COURSE.hangul) {
       const map = tileRomMap(item);
       ex.tileRom = {};
-      ex.tiles.forEach(t => { ex.tileRom[t.w] = map[t.w] || romanizeHangul(t.w); });
+      ex.tiles.forEach(t => { ex.tileRom[t.w] = map[t.w] || spokenRom(t.w); });
     }
     ex.why = item.name + ' — ' + item.pattern;
     ex.speakAfter = sample.ko;
@@ -8986,6 +9067,14 @@ function scaffoldTyped(ex, card) {
   ex.tiles = tiles;
   ex.sylTiles = true;
   ex.chunked = kind !== 'syllables';
+  /* Chunk tiles carry their sounds, as the sentence tiles do: you still
+     have to know which blocks say the meaning. The syllable turn does not —
+     reading Hangul one block at a time is the whole point of that turn. */
+  if (ex.chunked && COURSE.hangul) {
+    const map = tileRomMap(ex.item);
+    ex.tileRom = {};
+    tiles.forEach(t => { ex.tileRom[t.w] = map[t.w] || spokenRom(t.w); });
+  }
   // Down to a single block it is a straight choice, and answers on the tap.
   ex.oneBlock = ex.chunked && tiles.filter(t => normKo(t.w) === normKo(ex.answer)).length === 1;
   ex.scaffold = true;
@@ -9853,6 +9942,26 @@ function romanizeHangul(text) {
   return out;
 }
 
+/* The sound printed over a tile. romanizeHangul spells a word block by
+   block, which is what the reading card grades and must stay. Over a tile
+   the point is how it is SAID, the way Duolingo prints it, so the one sound
+   change that turns up in the first polite phrases is applied first:
+   a stop before ㄴ or ㅁ goes nasal — 합니다 is said 함니다, 한국말 한궁말.
+   Display only; nothing is graded against it. */
+function spokenRom(text) {
+  const NASAL = { 1: 21, 2: 21, 3: 21, 9: 21, 24: 21,            // ㄱ ㄲ ㄳ ㄺ ㅋ → ㅇ
+                  17: 16, 18: 16, 26: 16, 14: 16,                 // ㅂ ㅄ ㅍ ㄿ → ㅁ
+                  7: 4, 19: 4, 20: 4, 22: 4, 23: 4, 25: 4, 27: 4 }; // ㄷ ㅅ ㅆ ㅈ ㅊ ㅌ ㅎ → ㄴ
+  const cs = [...String(text)];
+  for (let i = 0; i < cs.length - 1; i++) {
+    const a = cs[i].charCodeAt(0) - 0xAC00, b = cs[i + 1].charCodeAt(0) - 0xAC00;
+    if (a < 0 || a > 11171 || b < 0 || b > 11171) continue;
+    const jong = a % 28, cho = Math.floor(b / 588);
+    if ((cho === 2 || cho === 6) && NASAL[jong] != null) cs[i] = String.fromCharCode(0xAC00 + a - jong + NASAL[jong]);
+  }
+  return romanizeHangul(cs.join(''));
+}
+
 const stripKo = s => String(s || '').replace(/[\s.,!?~…"'`·「」“”‘’()]/g, '');
 
 /* How close was it? Jamo-level edit distance, so a near miss scores like a
@@ -10478,6 +10587,10 @@ function renderSession() {
       </div></div>`;
   }
 
+  const seenId = step.t === 'card' ? step.key.split('|')[0] : step.t === 'teach' ? step.id : null;
+  if (seenId && sess.seenIds && sess.seenIds[sess.seenIds.length - 1] !== seenId) sess.seenIds.push(seenId);
+  if (step.t === 'pairs') return `<div class="session-wrap">${head}${renderPairs(step)}</div>`;
+  if (step.t === 'saydeck') return `<div class="session-wrap">${head}${renderSayDeck(step)}</div>`;
   if (step.t === 'teach') return `<div class="session-wrap">${head}${renderTeach(ITEMS[step.id])}</div>`;
   if (step.t === 'reteach') return `<div class="session-wrap">${head}${renderReteach(step)}</div>`;
   return `<div class="session-wrap">${head}${renderExercise(step)}</div>`;
@@ -10690,7 +10803,9 @@ function renderExercise(step) {
           </div>`;
     } else if (ex.sylTiles) {
       const chosen = (sess.build || []);
-      const tile = (t, cls, attr) => `<button class="tile${cls}" ${attr}>${esc(t.w)}</button>`;
+      const showRom = !!ex.tileRom && !!S.settings.showRomanization;
+      const tile = (t, cls, attr) => `<button class="tile${cls}" ${attr}>${
+        showRom ? `<span class="trom">${esc(ex.tileRom[t.w] || '')}</span>` : ''}${esc(t.w)}</button>`;
       answerBlock = `${hintShown}<div class="build-target" id="buildtarget">${chosen.map((t, i) =>
         tile(t, '', `data-unpick="${i}"`)).join('') || `<span class="faint" style="font-size:13px;align-self:center">${ex.oneBlock ? 'tap the right one' : ex.chunked ? 'tap the pieces in order' : 'tap the syllables in order'}</span>`}</div>
         <div class="build-pool">${ex.tiles.map(t =>
@@ -10716,12 +10831,13 @@ function renderExercise(step) {
       </div>`;
   } else if (ex.type === 'build') {
     const chosen = (sess.build || []);
-    // Sounds under the tiles: shown by themselves while the pattern is new,
-    // a tap away after that. One tap keeps them for the rest of the session.
-    const auto = !!(ex.scaffold && S.settings.showRomanization);
+    // Sounds over the tiles, Duolingo's way: always, while romanisation is
+    // on — every tile has its sound, decoys included, so it says nothing
+    // about which ones belong. With romanisation off they are a tap away.
+    const auto = !!S.settings.showRomanization;
     const showRom = !!ex.tileRom && (auto || !!sess.romTiles);
-    const tile = (t, cls, attr) => `<button class="tile${cls}" ${attr}>${esc(t.w)}${
-      showRom ? `<span class="trom">${esc(ex.tileRom[t.w] || '')}</span>` : ''}</button>`;
+    const tile = (t, cls, attr) => `<button class="tile${cls}" ${attr}>${
+      showRom ? `<span class="trom">${esc(ex.tileRom[t.w] || '')}</span>` : ''}${esc(t.w)}</button>`;
     const hearable = !COURSE.noListening;
     answerBlock = `<div class="build-target" id="buildtarget">${chosen.map((t, i) =>
       tile(t, '', `data-unpick="${i}"`)).join('') || `<span class="faint" style="font-size:13px;align-self:center">tap the words in order${hearable ? ' — each one is read out' : ''}</span>`}</div>
@@ -12753,6 +12869,9 @@ function renderSettings() {
       <small>How many cards one sitting holds. Whatever else is due waits for the next round, most urgent first — nothing is skipped or lost.</small></div>
       <div class="ctl"><select data-set="roundSize">${[[15, '15'], [20, '20'], [30, '30'], [50, '50'], [0, 'Everything due']].map(([v, l]) =>
     `<option value="${v}" ${S.settings.roundSize === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="field"><div class="lab">Quick rounds in a session
+      <small>A matching-pairs round partway through and a say-it-out-loud deck at the end, using words you have already met. Practice only: they never change your schedule.</small></div>
+      <div class="ctl"><button class="switch ${S.settings.practiceRounds ? 'on' : ''}" data-toggle="practiceRounds"><i></i></button></div></div>
     <div class="field"><div class="lab">Session length target
       <small>The app suggests stopping here. You can always continue.</small></div>
       <div class="ctl"><select data-set="sessionMinutes">${[10, 15, 20, 25, 30, 45, 60].map(m =>
@@ -12838,7 +12957,7 @@ function renderSettings() {
   <div class="card">
     <h2>Display</h2>
     <div class="field"><div class="lab">Show romanisation
-      <small>Worth turning off as soon as you can read Hangul without it. Romanisation becomes a crutch that blocks real reading fluency faster than most learners expect.</small></div>
+      <small>Sounds over the Korean tiles and under example sentences. Worth turning off once you read Hangul comfortably without it — until then it keeps the speaking side moving.</small></div>
       <div class="ctl"><button class="switch ${S.settings.showRomanization ? 'on' : ''}" data-toggle="showRomanization"><i></i></button></div></div>
     <div class="field"><div class="lab">Theme</div>
       <div class="ctl"><select data-set="theme"><option value="dark" ${S.settings.theme === 'dark' ? 'selected' : ''}>Dark</option><option value="light" ${S.settings.theme === 'light' ? 'selected' : ''}>Light</option></select></div></div>
@@ -13122,6 +13241,8 @@ document.addEventListener('click', e => {
   if (t.dataset.pick) { pickMC(t.dataset.pick); return; }
   if (t.dataset.jamo) { composer.input(t.dataset.jamo); if (kbShift) kbShift = false; render(); return; }
   if (t.dataset.pickt != null) { pickTile(parseInt(t.dataset.pickt, 10)); return; }
+  if (t.dataset.pair) { const [side, id] = [t.dataset.pair.slice(0, 2), t.dataset.pair.slice(3)]; pickPair(side, id); return; }
+  if (t.dataset.deckmark != null) { deckMark(t.dataset.deckmark === '1'); return; }
   if (t.dataset.unpick != null) { sess.build.splice(parseInt(t.dataset.unpick, 10), 1); render(); return; }
   if (t.dataset.grade) { adjustGrade(parseInt(t.dataset.grade, 10)); return; }
   if (t.dataset.drillone) { drillOne(t.dataset.drillone); return; }
@@ -13131,7 +13252,7 @@ document.addEventListener('click', e => {
   if (act === 'theme') { S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; save(); render(); return; }
   if (act === 'start') { startSession(); return; }
   if (act === 'extra') { startExtra(); return; }
-  if (act === 'quit') { if (sess && sess.answered) { finishSession('abandoned'); } else { view = 'today'; sess = null; render(); } return; }
+  if (act === 'quit') { if (Voice.recording) Voice.cancel(); if (sess && sess.answered) { finishSession('abandoned'); } else { view = 'today'; sess = null; render(); } return; }
   // Stopping when the app itself suggested it, at the time budget, is a
   // finished session — that prompt exists because stopping there is correct.
   if (act === 'stopnow') { finishSession('stopped'); return; }
@@ -13144,6 +13265,8 @@ document.addEventListener('click', e => {
   if (act === 'giveup') { giveUp(); return; }
   if (act === 'recite') { reciteCheck(); return; }
   if (act === 'romtiles') { sess.romTiles = !sess.romTiles; render(); return; }
+  if (act === 'deckmic') { deckMic(); return; }
+  if (act === 'deckflip') { deckFlip(false); return; }
   if (act === 'sayhint') { sess.hinted = true; if (liveEx) speak(liveEx.answer); render(); return; }
   if (act === 'typehint') { sess.hinted = true; if (liveEx) speak(liveEx.answer); render(); return; }
   if (act === 'next') { advance(); return; }
@@ -14171,6 +14294,251 @@ function sayCompare(target, btn) {
   // such — the take you had already made is not affected.
   if (sayRec.target === target) sayRec.modelHeard = true;
   speak(target, btn, () => { if (url && sayRec.url === url) setTimeout(() => Voice.play(url), 220); });
+}
+
+/* ---------- practice rounds: matching pairs and the say-it deck ----------
+   Two quick formats from the lesson style the learner said worked best for
+   them (Duolingo's): match five words to their meanings, and say a short run
+   of words out loud from the English, each card flipping to show the answer.
+   Both are practice, like the single-block drill: no card, no grade,
+   nothing told to the scheduler. The graded cards around them carry the
+   schedule; these keep the words just seen moving, at speed, and put the
+   spoken side to work. They draw on this session's words first. */
+
+/* "I, me (humble)" → "I, me": a pair or a flash card wants the gloss, not
+   the footnote. */
+function shortEn(en) {
+  return String(en || '').replace(/\s*\([^)]*\)/g, '').split(/\s*[;/]\s*/)[0].trim();
+}
+
+function practiceWords(n, opts) {
+  opts = opts || {};
+  const maxKo = opts.maxKo || 14, maxEn = opts.maxEn || 40, exclude = opts.exclude || new Set();
+  const ok = id => {
+    const it = ITEMS[id];
+    if (!it || !(it.kind === 'word' || it.kind === 'hword') || !it.ko || !it.en || !S.introduced[id] || exclude.has(id)) return false;
+    const en = shortEn(it.en);
+    return it.ko.length <= maxKo && en.length > 0 && en.length <= maxEn;
+  };
+  const seen = ((sess && sess.seenIds) || []).filter(ok).slice(-14);
+  const recent = Object.keys(S.introduced).filter(ok)
+    .sort((a, b) => (S.introduced[b] || 0) - (S.introduced[a] || 0)).slice(0, 30);
+  const out = [], kos = new Set(), ens = new Set();
+  for (const id of shuffle(seen.slice()).concat(shuffle(recent))) {
+    if (out.length >= n) break;
+    const it = ITEMS[id];
+    const k = normKo(it.ko), e = shortEn(it.en).toLowerCase();
+    if (out.includes(id) || kos.has(k) || ens.has(e)) continue;
+    out.push(id); kos.add(k); ens.add(e);
+  }
+  return out;
+}
+
+/* Picks a round's words the first time it comes up. Too few words met yet
+   and the round is not worth a screen: it reports false and is skipped. */
+function preparePractice(st) {
+  if (st.ids) return st.ids.length >= 3;
+  sess.practiceUsed = sess.practiceUsed || [];
+  if (st.t === 'pairs') {
+    st.ids = practiceWords(5, { maxKo: 12, maxEn: 26, exclude: new Set(sess.practiceUsed) });
+    st.left = shuffle(st.ids.slice());
+    st.right = shuffle(st.ids.slice());
+    st.done = []; st.sel = null; st.bad = null; st.flash = null; st.misses = 0;
+  } else {
+    st.ids = practiceWords(5, { maxKo: 14 });
+    st.i = 0; st.flipped = false; st.phase = 'ask'; st.results = {}; st.heard = null;
+  }
+  sess.practiceUsed.push(...st.ids);
+  return st.ids.length >= 3;
+}
+
+function renderPairs(st) {
+  const allDone = st.done.length === st.ids.length;
+  const cell = (side, id) => {
+    const it = ITEMS[id];
+    const done = st.done.includes(id);
+    const cls = 'pair' + (done ? ' done' : '') + (st.flash === id ? ' good' : '')
+      + (st.sel && st.sel.side === side && st.sel.id === id ? ' sel' : '')
+      + (st.bad && st.bad[side] === id ? ' bad' : '');
+    const label = side === 'tg'
+      ? `${COURSE.hangul && S.settings.showRomanization && it.rom ? `<span class="prom">${esc(it.rom)}</span>` : ''}<span class="pko${COURSE.hangul ? ' ko' : ''}">${esc(it.ko)}</span>`
+      : esc(shortEn(it.en));
+    return `<button class="${cls}" data-pair="${side}:${esc(id)}" ${done ? 'disabled' : ''}>${label}</button>`;
+  };
+  return `<div class="prac-head"><div class="q-kind">Quick round · practice</div>
+      <div class="prac-title">Tap the matching pairs</div></div>
+    <div class="pairs">${st.left.map((id, i) => cell('en', id) + cell('tg', st.right[i])).join('')}</div>
+    <p class="faint" style="text-align:center;font-size:12.5px;margin-top:12px">${allDone
+      ? (st.misses ? 'All matched.' : 'All matched, first time.')
+      : `Tap a word, then its match${COURSE.noListening ? '' : ' — each one is read out'}. Practice only: nothing here changes your schedule.`}</p>`;
+}
+
+function pickPair(side, id) {
+  const st = currentStep();
+  if (!st || st.t !== 'pairs' || st.done.includes(id) || !ITEMS[id]) return;
+  if (side === 'tg' && !COURSE.noListening) speak(ITEMS[id].ko);
+  if (!st.sel || st.sel.side === side) { st.sel = { side, id }; st.bad = null; render(); return; }
+  const other = st.sel.id;
+  st.sel = null;
+  if (other === id) {
+    st.done.push(id);
+    st.flash = id;
+    Sfx.play('correct', 1);
+    setTimeout(() => { if (st.flash === id) { st.flash = null; if (currentStep() === st) render(); } }, 520);
+    if (st.done.length === st.ids.length) {
+      setTimeout(() => {
+        const box = document.querySelector('.pairs');
+        if (box) {
+          const r = box.getBoundingClientRect();
+          try {
+            const c = equippedChar();
+            FX.burst(r.left + r.width / 2, r.top + r.height / 2, {
+              count: 34, power: 320, spread: Math.PI * 2, dir: 0, colors: c.fx.colors, kinds: c.fx.kinds
+            });
+          } catch (e) {}
+        }
+        Sfx.play(st.misses ? 'pop' : 'levelup');
+      }, 260);
+      setTimeout(() => { if (currentStep() === st) advance(); }, 1150);
+    }
+  } else {
+    st.misses++;
+    st.bad = side === 'en' ? { en: id, tg: other } : { tg: id, en: other };
+    Sfx.play('wrong');
+    setTimeout(() => { if (st.bad) { st.bad = null; if (currentStep() === st) render(); } }, 480);
+  }
+  render();
+}
+
+function renderSayDeck(st) {
+  const n = st.ids.length;
+  const romOf = it => COURSE.hangul && S.settings.showRomanization && it.rom ? it.rom : '';
+  if (st.i >= n) {
+    const got = st.ids.filter(id => st.results[id]).length;
+    if (!st.cheered) {
+      st.cheered = true;
+      setTimeout(() => {
+        const el = document.querySelector('.deck-sum');
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        try {
+          const c = equippedChar();
+          FX.burst(r.left + r.width / 2, r.top + 30, { count: 30 + got * 6, power: 300, spread: Math.PI * 2, dir: 0, colors: c.fx.colors, kinds: c.fx.kinds });
+        } catch (e) {}
+        Sfx.play(got === n ? 'levelup' : 'pop');
+      }, 120);
+    }
+    return `<div class="prac-head"><div class="q-kind">Quick round · practice</div>
+        <div class="prac-title">${got === n ? 'Every one, out loud.' : `${got} of ${n} out loud`}</div></div>
+      <div class="deck-sum">${st.ids.map(id => {
+        const it = ITEMS[id], rom = romOf(it);
+        return `<button class="ds${st.results[id] ? ' got' : ''}" data-speak="${esc(it.ko)}">
+          <span style="text-align:left">${rom ? `<span class="drom" style="display:block">${esc(rom)}</span>` : ''}<span class="dko${COURSE.hangul ? ' ko' : ''}">${esc(it.ko)}</span></span>
+          <span class="den">${esc(shortEn(it.en))}</span></button>`;
+      }).join('')}</div>
+      <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary big" data-act="next">Continue</button></div>
+      <p class="faint" style="text-align:center;font-size:12.5px;margin-top:10px">Tap any of them to hear it again. Practice only — your schedule is unchanged.</p>`;
+  }
+
+  const id = st.ids[st.i], it = ITEMS[id];
+  const rom = romOf(it);
+  const got = st.results[id] === true;
+  const can = sayCanScore() && Voice.canRecord;
+  const left = n - st.i - 1;
+  // The flip plays once, on the render where the card turns; anything drawn
+  // after that shows it already turned rather than spinning it again.
+  const flipCls = st.flipped ? (st.flipDrawn ? ' flipped' : ' flip') : '';
+  if (st.flipped) st.flipDrawn = true;
+
+  let ctl;
+  if (!st.flipped) {
+    ctl = can
+      ? `<button class="btn primary big deckmic${st.phase === 'rec' ? ' on' : ''}" data-act="deckmic" ${st.phase !== 'ask' ? 'disabled' : ''}>
+          <span style="display:inline-flex;width:20px;height:20px;vertical-align:-4px;margin-right:6px">${MIC_SVG}</span>${st.phase === 'rec' ? 'Listening…' : st.phase === 'scoring' ? 'Checking…' : 'Say it'}</button>
+         <button class="btn ghost" data-act="deckflip" ${st.phase !== 'ask' ? 'disabled' : ''}>Show me</button>`
+      : `<button class="btn primary big" data-act="deckflip">I said it — flip</button>`;
+  } else if (st.auto) {
+    ctl = `<div style="color:var(--good);font-weight:650;font-size:14px">✓ heard “${esc(st.heard.text)}”</div>`;
+  } else {
+    ctl = `${st.heard ? `<div class="faint" style="width:100%;text-align:center;font-size:12.5px">heard “${esc(st.heard.text)}”</div>` : ''}
+      <button class="btn primary" data-deckmark="1">Got it</button>
+      <button class="btn ghost" data-deckmark="0">Not yet</button>`;
+  }
+  return `<div class="prac-head"><div class="q-kind">Quick round · practice · ${st.i + 1} of ${n}</div>
+      <div class="prac-title">Say the words in ${esc(COURSE.label)}</div></div>
+    <div class="deck">
+      ${left > 1 ? '<div class="dk-under u2"></div>' : ''}${left > 0 ? '<div class="dk-under u1"></div>' : ''}
+      <div class="dk-card${flipCls}">
+        <div class="dk-face front"><div class="dk-en">${esc(shortEn(it.en))}</div></div>
+        <div class="dk-face back${got ? ' got' : ''}">${rom ? `<div class="dk-rom">${esc(rom)}</div>` : ''}<div class="dk-ko${COURSE.hangul ? ' ko' : ''}">${esc(it.ko)}</div></div>
+      </div>
+    </div>
+    <div class="deck-ctl">${ctl}</div>
+    ${st.err ? `<p class="faint" style="text-align:center;font-size:12.5px;margin-top:10px;color:var(--bad)">${esc(st.err)}</p>`
+      : !st.flipped ? `<p class="faint" style="text-align:center;font-size:12.5px;margin-top:12px">${can
+        ? 'Say it from memory. The card turns when it hears you.'
+        : 'Say it out loud from memory, then flip the card to check.'}</p>` : ''}`;
+}
+
+async function deckMic() {
+  const st = currentStep();
+  if (!st || st.t !== 'saydeck' || st.phase !== 'ask' || st.flipped) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  st.phase = 'rec'; st.err = '';
+  render();
+  try {
+    await Voice.start({ listen: true, maxMs: 7000, onauto: () => deckStop(st) });
+  } catch (e) {
+    st.phase = 'ask';
+    st.err = e && e.name === 'NotAllowedError' ? 'Microphone access was refused — flip the cards by hand instead.' : 'Could not open the microphone — flip the cards by hand instead.';
+    render();
+  }
+}
+
+async function deckStop(st) {
+  if (st.phase !== 'rec') return;
+  st.phase = 'scoring';
+  render();
+  const out = await Voice.stop();
+  let best = null;
+  const target = ITEMS[st.ids[st.i]].ko;
+  if (speechSpan(out.env).voiced) best = bestHeard(target, await Voice.waitForHeard(2200));
+  if (currentStep() !== st) return;
+  st.heard = best;
+  deckFlip(!!(best && best.score >= SAY_CLEAR));
+}
+
+/* Turn the card. Heard clearly → it counts and moves on by itself, the way
+   Duolingo's deck does; anything else waits for an honest "got it". */
+function deckFlip(clear) {
+  const st = currentStep();
+  if (!st || st.t !== 'saydeck' || st.flipped) return;
+  if (Voice.recording) Voice.cancel();
+  st.flipped = true; st.flipDrawn = false; st.phase = 'shown';
+  const id = st.ids[st.i];
+  if (!COURSE.noListening) speak(ITEMS[id].ko);
+  if (clear) {
+    st.auto = true;
+    st.results[id] = true;
+    Sfx.play('correct', 1);
+    const at = st.i;
+    setTimeout(() => { if (currentStep() === st && st.i === at) deckNext(st); }, 1500);
+  }
+  render();
+}
+
+function deckMark(gotIt) {
+  const st = currentStep();
+  if (!st || st.t !== 'saydeck' || !st.flipped || st.auto) return;
+  st.results[st.ids[st.i]] = gotIt;
+  if (gotIt) Sfx.play('correct', 1);
+  deckNext(st);
+}
+
+function deckNext(st) {
+  st.i++;
+  st.flipped = false; st.flipDrawn = false; st.auto = false; st.phase = 'ask'; st.heard = null; st.err = '';
+  render();
 }
 
 async function sayStart(target) {
