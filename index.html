@@ -14665,10 +14665,20 @@ async function doInstall() {
 
 function applyUpdate() {
   if (!swWaiting) { location.reload(); return; }
-  swWaiting.postMessage('skip-waiting');
-  // controllerchange fires once the new worker takes over; reloading before
-  // that would just load the old copy again.
-  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  /* The worker skips waiting by itself on install, so by the time this runs
+     it has usually already taken over — and a controllerchange listener
+     attached now waits for an event that has been and gone, leaving the app
+     on the old page for good. If it is in charge already, just reload. */
+  const w = swWaiting;
+  if (w.state === 'activated' || w.state === 'activating' || navigator.serviceWorker.controller === w) {
+    location.reload(); return;
+  }
+  let done = false;
+  const go = () => { if (!done) { done = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', go, { once: true });
+  w.addEventListener('statechange', () => { if (w.state === 'activated') go(); });
+  try { w.postMessage('skip-waiting'); } catch (e) {}
+  setTimeout(go, 3000);      // whatever happens, never strand the page on the old build
 }
 
 /* Updates should arrive on their own. The only thing that must never be
@@ -14707,7 +14717,12 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => {
       swReady = !!navigator.serviceWorker.controller;
-      if (reg.waiting) { swWaiting = reg.waiting; }
+      if (reg.waiting) { swWaiting = reg.waiting; maybeAutoUpdate(); }
+      /* Check on launch too, not only on coming back to the foreground. A
+         home-screen app opened cold never fires visibilitychange, and the
+         worker's own "new page" notice can land before this script is
+         listening — so ask again now that it is. */
+      checkForUpdate();
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         if (!nw) return;

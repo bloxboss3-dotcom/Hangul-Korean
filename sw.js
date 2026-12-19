@@ -41,7 +41,10 @@ self.addEventListener('install', e => {
     caches.open(VERSION)
       // addAll is all-or-nothing; a single missing icon must not stop the
       // app itself from being cached, so each entry is allowed to fail.
-      .then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {}))))
+      // cache: 'reload' — straight from the network. GitHub Pages lets the
+      // browser keep a copy for ten minutes, and installing a new version
+      // from that copy would bake the OLD page into the new cache.
+      .then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -69,7 +72,10 @@ self.addEventListener('message', e => {
 async function refreshShell(req) {
   // A navigate Request cannot take a RequestInit, so the page-triggered
   // check fetches by URL with the HTTP cache bypassed instead.
-  const res = await (req ? fetch(req) : fetch('./index.html', { cache: 'no-store' }));
+  // Revalidated either way (a cheap 304 when nothing changed). A plain
+  // fetch(req) could be answered from the browser's own ten-minute copy and
+  // compare the old page against itself.
+  const res = await (req ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch('./index.html', { cache: 'no-store' }));
   if (!res || !res.ok) return res;
   const cache = await caches.open(VERSION);
   const old = await cache.match('./index.html');

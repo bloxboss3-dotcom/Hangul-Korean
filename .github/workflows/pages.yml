@@ -38,9 +38,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Every deploy must change sw.js: a changed worker is what tells an
+      # installed app there is a new version. This used to match a literal
+      # "hanbit-v9"; when the version moved to v11 the stamp silently did
+      # nothing and phones stopped updating. Match any version, and fail
+      # the deploy if the stamp did not land.
       - name: Stamp the commit into the service worker cache name
         run: |
-          sed -i "s/hanbit-v9/hanbit-v9-${GITHUB_SHA::7}/" sw.js
+          sed -i -E "s/(const VERSION = 'hanbit-v[0-9]+)'/\1-${GITHUB_SHA::7}'/" sw.js
+          grep -q "hanbit-v[0-9]*-${GITHUB_SHA::7}'" sw.js || { echo "sw.js VERSION was not stamped"; exit 1; }
 
       - uses: actions/configure-pages@v5
 
