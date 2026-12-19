@@ -11,7 +11,9 @@ const dir = root + 'audio/lines';
 if (!existsSync(dir)) { mkdirSync(dir, { recursive: true }); }
 
 const html = readFileSync(root + 'index.html', 'utf8');
-const CONVERSATIONS = eval('(' + html.match(/const CONVERSATIONS = (\[[\s\S]*?\n\];)/)[1].replace(/;$/, '') + ')');
+// The recordings are Korean. The Spanish course reuses the ids C1..C5, so the
+// manifest names its course and the app ignores it anywhere else.
+const CONVERSATIONS = eval('(' + html.match(/const KO_CONVERSATIONS = (\[[\s\S]*?\n\];)/)[1].replace(/;$/, '') + ')');
 
 const files = readdirSync(dir).filter(f => /^C\d+-\d\d\.mp3$/.test(f)).sort();
 const have = new Set(files.map(f => f.replace(/\.mp3$/, '')));
@@ -30,6 +32,7 @@ for (const c of CONVERSATIONS) {
 }
 
 const manifest = {
+  course: 'ko',
   format: 'mp3',
   base: './audio/lines/',
   lines: [...have].sort(),

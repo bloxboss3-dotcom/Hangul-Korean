@@ -23,34 +23,65 @@ dropped it after Runway changed its policy, and switched back to Higgsfield.
   images and can be regenerated. The animations — confetti, path stops, the
   mic ring, tile pops — are drawn by the app's own code and canvas, so
   generated media cannot upgrade them; improve them in code.
-- Until real recordings ship, the Korean voice is whatever the browser
-  provides. Rank the system voices and be honest about the iOS ceiling.
+- Conversations play recorded audio (see below); everything else still uses
+  the browser's voice. Rank the system voices and be honest about the iOS
+  ceiling.
 
-## Recorded audio — built, deliberately unused
+## Recorded audio — live for every Korean conversation
 
-There is a complete path for replacing the synthesised voice with real
-recordings, and it is switched off because the manual work to produce them was
-not worth it to the user. **Do not bring it up again unasked.**
+All 122 conversation lines have real recordings in `audio/lines/`, made with
+Higgsfield's Seed Audio 1.0 at `speech_rate: -10` (a little slower, for
+learners), mp3 44.1 kHz. One voice per character, the same in every
+conversation:
 
-If it is ever wanted, everything is in place:
+| Character | Higgsfield preset voice | voice_id |
+|---|---|---|
+| 지우 Jiwoo | Hana | `c25f78a0-714e-42af-8da3-a399cef94968` |
+| 민서 Minseo | Gia | `530df032-c311-483b-a750-cb3c9e1bcdfd` |
+| 민수 Minsu | Julian | `95429266-c0ac-4137-a209-63b8812b0f23` |
+| 나 Kevin (you) | Ken | `ceee41dc-0ee8-59a7-b3e8-2744116fcb5e` |
 
-1. `audio-scripts/RECORDING-SCRIPTS.md` — 25 blocks covering all 122 lines,
-   generated from the dialogue data. One block per speaker per conversation.
-   Only four voices are needed, since the characters recur.
-2. Generate each block with a text-to-speech model that speaks natural
-   Korean — Higgsfield's, if the account has one — one voice per character.
+The voices were chosen by name, not by ear — nothing in the sandbox can judge
+a Korean accent. If the user dislikes one, regenerate only that character's
+blocks with another voice: a block is about 0.6 credits, a single line 0.1.
+
+The pipeline:
+
+1. `audio-scripts/<block>.txt` — 25 blocks, one per speaker per conversation.
+2. Generate each block with the settings above. The account runs at most six
+   jobs at once.
 3. `python3 tools/split-audio.py <clip.mp3> <block-id> --write` cuts a block
-   into per-line clips. It predicts the segment count from clause punctuation
-   rather than guessing at silence thresholds, and refuses to split when the
-   count does not match — so a mis-pasted block fails loudly instead of
-   producing silently misaligned audio.
+   into per-line clips. It tries pause thresholds from 0.20s down to 0.10s and
+   takes the first whose segment count matches the clause count with an even
+   speaking rate; failing that, it cuts at the n-1 longest pauses and accepts
+   only if every line's rate is believable. Otherwise it refuses. A refused
+   block is usually a garbled take — regenerate it once, and if it is refused
+   again, record its lines one at a time (no splitting needed).
 4. `node tools/audio-manifest.mjs` rebuilds `audio/manifest.json`.
 
-The app reads that manifest at boot and prefers a recording wherever one
-exists, falling back to synthesis per line. With zero clips it behaves exactly
-as it did before — verified. **Do not ship a partially recorded conversation:**
-alternating a native voice with a synthesised one inside one dialogue is worse
-than using the synthesiser throughout.
+The splitter needs `numpy` and `soundfile`, which are not installed by default.
+The generated files come from `d8j0ntlcm91z4.cloudfront.net`, and references
+upload to `upload.higgsfield.ai`; the `hangul-korean` cloud environment allows
+both.
+
+**The recordings are Korean only.** The Spanish course reuses the conversation
+ids C1–C5, so the manifest carries `course: 'ko'` and the app ignores it in any
+other course; `tools/check.mjs` fails if the field is missing. **Do not ship a
+partially recorded conversation:** alternating a native voice with a
+synthesised one inside one dialogue is worse than the synthesiser throughout.
+
+## Character portraits
+
+The 20 Korean portraits (`icons/chars/*.webp`) were redrawn with Higgsfield's
+GPT Image 2.6 from the originals as references: 512px, transparent background,
+so they sit on the card colour in both themes. Recipe: `quality: medium`,
+`resolution: 1k`, `background: transparent`, `output_format: png`, the old
+image as `image_references`, and a prompt that names the creature, says "keep
+exactly the same character design", asks for ~80% of the frame with nothing
+cropped, and "fully transparent background with no glow, no shadow, no
+backdrop". About 1 credit each. Without the transparent setting the model
+ignores the requested colour and paints black with a glow. Spanish and chess
+portraits are untouched.
 
 ## Checks before pushing
 
@@ -217,5 +248,6 @@ iOS Safari exposes only the voices that shipped with the system to
 `speechSynthesis`. Downloadable Enhanced/Premium Korean voices work in
 VoiceOver and Apple's apps but are invisible to web pages, and every iPhone
 browser is Safari underneath. Do not write instructions telling iPhone users to
-download a better voice — it cannot help. Recorded audio shipped with the app
-is the only real fix, and that needs a TTS provider with credit.
+download a better voice — it cannot help. Recorded audio is the only real fix,
+and the conversations now have it; vocabulary and practice sentences still use
+the system voice.
