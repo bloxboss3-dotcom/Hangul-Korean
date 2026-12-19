@@ -361,6 +361,28 @@ if (existsSync(root + 'audio/manifest.json') && sandbox.KO_CONVERSATIONS) {
   }
 }
 
+/* ---- taps reach their handlers ----
+   Clicks are routed by one closest() selector listing every data-* attribute
+   a tap can carry. A new button whose attribute is missing from that list
+   renders fine and does nothing on tap — the matching-pairs round shipped
+   that way. Every t.dataset.x the click handler reads must be in it. */
+{
+  const h = body.indexOf("document.addEventListener('click'");
+  const sel = h === -1 ? null : body.slice(h).match(/const t = e\.target\.closest\('([^']+)'\)/);
+  if (!sel) bad('click router selector not found');
+  else {
+    const listed = new Set([...sel[1].matchAll(/\[data-([a-z-]+)\]/g)].map(m => m[1]));
+    const end = body.indexOf('\n});', h);
+    // A routing key is one the handler branches on; extras such as
+    // data-kind riding along on a data-act button are not.
+    const used = new Set([...body.slice(h, end).matchAll(/if \(t\.dataset\.([a-zA-Z]+)(?:\)| != null\))/g)]
+      .map(m => m[1].replace(/[A-Z]/g, c => '-' + c.toLowerCase())));
+    const missing = [...used].filter(a => !listed.has(a));
+    if (missing.length) bad(`click handler reads data-${missing.join(', data-')} but the router's closest() selector does not list it, so those taps do nothing`);
+    else ok(`every tap target the click handler reads (${used.size}) is routed`);
+  }
+}
+
 /* ---- 4. the PWA plumbing is present ---- */
 for (const f of ['manifest.webmanifest', 'sw.js', 'offline.html', 'icons/icon-192.png', 'icons/icon-512.png']) {
   if (existsSync(root + f)) ok(f + ' present');
