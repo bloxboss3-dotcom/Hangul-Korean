@@ -4717,7 +4717,7 @@ const CH_PUZZLES = {
       say: ["Start with a knight check.", "Move the knight again: a double check.", "Queen sacrifice. The rook must take.", "Smother him."],
       moves: ["g5f7", "h8g8", "f7h6", "g8h8", "b3g8", "f8g8", "h6f7"],
       san: ["Nf7+", "Kg8", "Nh6+", "Kh8", "Qg8+", "Rxg8", "Nf7#"],
-      soft: { 0: ["b3d3", "b3b1", "b3c2", "g5e6", "b3b4", "b3a3"], 2: ["f7g5", "f7d6", "f7e5", "f7d8"], 4: ["h6f7"] },
+      soft: { 0: ["b3d3", "b3b1", "b3c2", "b3b4", "b3b7", "g5e6", "b3a3", "b3e3", "b3e6"], 2: ["f7d8", "f7e5", "f7d6", "f7g5"], 4: ["h6f7"] },
       mate: true },
   ],
   g_krk: [
@@ -4726,21 +4726,21 @@ const CH_PUZZLES = {
       say: ["Your king already guards his escape squares. Check along the last rank."],
       moves: ["a1a8"],
       san: ["Ra8#"],
-      soft: { 0: ["a1g1", "a1b1", "a1f1", "a1h1", "a1a3", "a1a2", "a1e1"] },
+      soft: { 0: ["a1f1", "a1e1", "a1a4", "a1b1", "a1g1", "a1c1", "a1a5", "a1a3", "a1a2", "a1h1", "a1d1", "a1a6", "a1a7", "d6d5", "d6e6", "d6e5", "d6c5", "d6c6"] },
       mate: true },
     { fen: '8/8/8/5K1k/8/8/8/R7 w - - 0 1',
       goal: "Same mate, on the edge.",
       say: ["The kings face each other. Check down the file."],
       moves: ["a1h1"],
       san: ["Rh1#"],
-      soft: { 0: ["a1a6", "a1c1", "a1a4", "a1a2", "a1a5", "a1a3", "a1a7"] },
+      soft: { 0: ["a1a6", "a1a3", "a1a8", "a1a4", "a1a7", "a1a5", "a1a2", "a1d1", "a1c1", "a1b1", "a1f1", "a1g1", "a1e1", "f5e5", "f5f4", "f5e4", "f5e6"] },
       mate: true },
     { fen: '3k4/8/4K3/8/8/8/8/7R w - - 0 1',
       goal: "Mate in two. Take his squares away first.",
       say: ["No check yet. Cut the king off with a quiet rook move.", "He had one move. Now mate."],
       moves: ["h1c1", "d8e8", "c1c8"],
       san: ["Rc1", "Ke8", "Rc8#"],
-      soft: { 0: ["e6d6", "h1h7", "e6d5", "h1b1", "h1h4", "h1h6", "h1h3"], 2: ["c1c4", "c1c2", "c1g1", "c1f1", "c1c5", "c1c3", "c1h1"] },
+      soft: { 0: ["e6d6", "h1h7", "h1h4", "h1b1", "h1h2", "h1h3", "h1h6", "h1f1", "h1h8", "h1h5", "h1g1", "h1d1", "h1e1", "h1a1", "e6d5", "e6e5", "e6f6", "e6f5", "e6f7"], 2: ["c1a1", "c1h1", "c1c4", "c1g1", "c1d1", "c1c5", "c1e1", "c1b1", "c1f1", "c1c3", "c1c2", "c1c7", "c1c6", "e6f6", "e6e5", "e6d6", "e6f5", "e6d5"] },
       mate: true },
   ],
   g_opposition: [
@@ -4749,7 +4749,7 @@ const CH_PUZZLES = {
       say: ["Step in front of his king, one square between you.", "He had to give way. Go round him."],
       moves: ["d4e5", "e7d7", "e5f6"],
       san: ["Ke5", "Kd7", "Kf6"],
-      soft: { 2: ["e5d5", "e5f5"] } },
+      soft: { 2: ["e5f5", "e5d5"] } },
     { fen: '8/4k3/8/3K4/4P3/8/8/8 b - - 0 1',
       goal: "Hold the draw. Face his king.",
       say: ["Stand directly in front of his king, one square apart."],
@@ -4762,7 +4762,7 @@ const CH_PUZZLES = {
       say: ["One step to the last rank. The pawn becomes a queen."],
       moves: ["d7d8q"],
       san: ["d8=Q"],
-      soft: { 0: ["c6d5", "c6d6", "c6c5", "c6b5", "c6b6", "c6c7", "c6b7"] } },
+      soft: { 0: ["c6d6", "c6d5", "c6c7", "c6c5", "c6b5", "c6b6", "c6b7"] } },
     { fen: '8/8/4k3/P7/8/8/8/7K w - - 0 1',
       goal: "He cannot catch it. Run.",
       say: ["His king is one step too far away. Push now.", "Keep going.", "Queen."],
@@ -13636,7 +13636,7 @@ function renderSettings() {
     <div class="field"><div class="lab">Check my pronunciation
       <small>${Voice.canListen
       ? 'Runs what you said through this browser\'s speech recogniser and scores it against the target. Be aware that Chrome and Safari do this in the cloud — your recording leaves the device for that one request. It is the only thing in Hanbit that ever touches a network. Off means the app records and plays back locally and asks you to grade yourself, which works fine.'
-      : 'This browser has no speech recogniser, so there is nothing to enable. Chrome, Edge and Safari have one; Firefox does not. Recording, playback and the rhythm comparison all still work — you just grade yourself.'}</small></div>
+      : 'This browser has no speech recogniser, so there is nothing to enable. Chrome, Edge and Safari have one; Firefox does not. Recording, playback and the rhythm comparison all still work — you just grade yourself.'}${standalone() && /iPhone|iPad|iPod/.test(navigator.userAgent) ? ' On an iPhone, iOS usually refuses speech recognition to an app opened from the home screen. The same page opened in Safari can use it; here you hear your take against the voice and judge it yourself.' : ''}</small></div>
       <div class="ctl"><button class="switch ${S.settings.autoListen && Voice.canListen ? 'on' : ''}" ${Voice.canListen ? '' : 'disabled'} data-toggle="autoListen"><i></i></button></div></div>
     <div class="field"><div class="lab">Microphone
       <small>${Voice.canRecord ? 'Available. Nothing is recorded until you tap the mic, and recordings are never stored — they live in memory until the next one replaces them.' : 'Not available in this browser or on this page. A page must be served over HTTPS (or opened from localhost) before any browser will grant microphone access.'}</small></div>
