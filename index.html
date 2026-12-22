@@ -417,6 +417,98 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .tile .trom { display: block; font-family: var(--mono); font-size: 10.5px; line-height: 1.15;
   color: var(--tx-faint); margin-bottom: 3px; text-align: center; letter-spacing: .02em; }
 
+/* ---- translate a sentence, repeat a line ---- */
+.tr-row { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.tr-row .speak { flex: none; }
+.tr-line { font-size: 26px; font-weight: 600; line-height: 1.5; word-break: keep-all; }
+.tr-line.ko { font-family: var(--ko); }
+.rw { display: inline-flex; flex-direction: column; align-items: center; vertical-align: bottom; }
+.rw i { font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 400; line-height: 1.2; color: var(--tx-faint); }
+.echo-line { font-size: 25px; font-weight: 600; line-height: 1.6; word-break: keep-all; }
+.echo-line.ko { font-family: var(--ko); }
+.echo-line .ew { color: transparent; border-bottom: 3px solid var(--line); border-radius: 2px; transition: color .18s, border-color .18s; }
+.echo-line .ew.on { color: var(--accent); border-color: transparent; }
+.echo-line.shown .ew { color: inherit; border-color: transparent; }
+.echo-line.shown .ew.on { color: var(--accent); }
+.echo-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px;
+  font-size: 14px; color: var(--tx-dim); }
+.lk { background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 12.500px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--tx-faint); display: inline-flex; align-items: center; gap: 6px; }
+.lk svg { width: 13px; height: 13px; }
+.lk:hover { color: var(--tx); }
+.saycard { margin-top: 14px; text-align: center; }
+.mic.wide { width: 100%; max-width: 340px; height: 62px; border-radius: 16px; display: inline-flex; align-items: center;
+  justify-content: center; gap: 10px; font-size: 15.500px; font-weight: 700; margin: 0 auto;
+  background: var(--accent); border-color: transparent; color: #0c1016;
+  box-shadow: 0 var(--lip) 0 color-mix(in srgb, var(--accent) 55%, #05080c); }
+.mic.wide svg { width: 22px; height: 22px; flex: none; }
+.mic.wide:hover { color: #0c1016; }
+.mic.wide:active:not(:disabled) { box-shadow: 0 0 0 transparent; }
+.mic.wide.rec { background: var(--bad-dim); color: var(--bad); border-color: var(--bad); box-shadow: 0 var(--lip) 0 color-mix(in srgb, var(--bad) 45%, #05080c); }
+.mic.wide.rec::after { display: none; }
+.mic.wide:disabled { background: var(--bg-raise); color: var(--tx-faint); box-shadow: 0 var(--lip) 0 var(--line-soft); }
+.saycard .wave { margin-top: 12px; }
+.say-note { font-size: 12.500px; color: var(--tx-faint); margin: 10px auto 0; max-width: 34ch; line-height: 1.5; }
+.say-heard { margin-top: 10px; font-size: 13px; color: var(--tx-dim); }
+.say-heard .ko { font-size: 19px; margin-left: 6px; }
+.say-heard b { color: var(--good); font-weight: 600; }
+.say-heard s { color: var(--bad); text-decoration: none; }
+.say-grade { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.say-foot { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-top: 12px; }
+.saycard .say-model { text-align: left; margin-bottom: 12px; }
+
+/* ---- the chessboard ---- */
+.board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 440px, 62vh);
+  aspect-ratio: 1; margin: 12px auto 0; border-radius: 10px; overflow: hidden;
+  border: 2px solid var(--line); box-shadow: 0 var(--lip) 0 var(--line); user-select: none; -webkit-user-select: none; }
+.board .sq { position: relative; padding: 0; margin: 0; border: 0; border-radius: 0; aspect-ratio: 1; min-width: 0;
+  display: block; font: inherit; box-shadow: none; -webkit-tap-highlight-color: transparent; }
+.board .sq.lt { background: color-mix(in srgb, var(--accent) 10%, #e9e4d4); }
+.board .sq.dk { background: color-mix(in srgb, var(--accent) 34%, #6f7a8c); }
+.board .sq.last::before { content: ''; position: absolute; inset: 0; background: rgba(255, 213, 79, .42); }
+.board .sq.sel::before { content: ''; position: absolute; inset: 0; background: rgba(255, 213, 79, .7); }
+.board .sq.chk::after { content: ''; position: absolute; inset: 6%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 70, 60, .85) 0%, rgba(240, 70, 60, .35) 55%, transparent 72%); }
+.board .pcw { position: absolute; inset: 4%; z-index: 2; display: block; pointer-events: none; }
+.board .pcw.mv { animation: pzMove .28s cubic-bezier(.3, 1.1, .4, 1) both; z-index: 3; }
+@keyframes pzMove { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
+.board .sq.shake .pcw { animation: pairShake .35s; }
+.board .pc { width: 100%; height: 100%; display: block; stroke-width: 1.500; stroke-linejoin: round; stroke-linecap: round;
+  filter: drop-shadow(0 1.500px 0 rgba(0, 0, 0, .28)); }
+.board .pc.w { fill: #fbf8ee; stroke: #2a2e38; }
+.board .pc.b { fill: #2a2e38; stroke: #0f1117; }
+.board .pc .cut { fill: none; }
+.board .pc.w .cut { stroke: #2a2e38; }
+.board .pc.b .cut { stroke: #d9d5c8; }
+.board .pc .eye { stroke: none; }
+.board .pc.w .eye { fill: #2a2e38; }
+.board .pc.b .eye { fill: #d9d5c8; }
+.board .dot { position: absolute; z-index: 4; left: 50%; top: 50%; width: 30%; height: 30%; border-radius: 50%;
+  transform: translate(-50%, -50%); background: rgba(20, 24, 32, .34); pointer-events: none; }
+.board .dot.cap { width: 86%; height: 86%; background: none; border: 4px solid rgba(20, 24, 32, .38); }
+.board em { position: absolute; z-index: 1; font-style: normal; font-family: var(--mono); font-size: 9.500px; font-weight: 600;
+  line-height: 1; pointer-events: none; opacity: .75; }
+.board em.cr { left: 3px; top: 3px; }
+.board em.cf { right: 3px; bottom: 2px; }
+.board .sq.lt em { color: #5d6778; }
+.board .sq.dk em { color: #eef0f4; }
+.board .arrows { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+.board .arrows line { stroke: var(--good); stroke-width: .17; stroke-linecap: round; opacity: .92; }
+.board .arrows marker path { fill: var(--good); }
+.q-card.pz-card { min-height: 0; padding: 13px 16px 14px; }
+.q-card.pz-card .pz-coach { font-size: 18px; font-weight: 650; color: var(--tx); line-height: 1.35; }
+.pz-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between;
+  width: min(100%, 440px); margin: 10px auto 0; font-size: 12.500px; color: var(--tx-dim); }
+.pz-side { display: inline-flex; align-items: center; gap: 6px; }
+.pz-side i { width: 11px; height: 11px; border-radius: 50%; border: 1.500px solid var(--tx-faint); }
+.pz-side i.w { background: #fbf8ee; }
+.pz-side i.b { background: #2a2e38; }
+.pz-msg { color: var(--warn); font-weight: 600; }
+.pz-demo { margin-top: 12px; }
+.pz-demo .board { width: min(100%, 300px); }
+:root.fx-off .board .pcw.mv, :root.fx-off .board .sq.shake .pcw { animation: none; }
+@media (prefers-reduced-motion: reduce) { .board .pcw.mv, .board .sq.shake .pcw { animation: none; } }
+
 /* ---- practice rounds: matching pairs and the say-it deck ---- */
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .pair { min-height: 58px; padding: 8px 10px; border-radius: 12px; background: var(--bg-raise);
@@ -4227,6 +4319,26 @@ const CH_UNITS_A = [
           { ko: 'Re1', rom: 'rook e1', en: 'The rook now belongs on the open file.' },
           { ko: 'd3', rom: 'd-three', en: 'A small move that lets the last bishop out.' }
         ]
+      },
+      {
+        id: 'g_scholar', name: 'Scholar\u2019s mate — the four-move trap',
+        pattern: 'Bc4 · Qh5 · Qxf7#',
+        explain: 'f7 is the one square in Black\u2019s camp that only the king guards. A bishop on c4 and a queen on h5 both aim at it, and if nothing gets in the way the queen takes it with mate on move four. It only works on someone who has not seen it, which is the reason to have seen it.',
+        examples: [
+          { ko: 'Bc4', rom: 'bishop c4', en: 'The bishop takes aim at f7.' },
+          { ko: 'Qh5', rom: 'queen h5', en: 'A second attacker on f7.' },
+          { ko: 'Qxf7#', rom: 'queen takes f7 mate', en: 'The bishop guards the queen, so the king cannot take back.' }
+        ]
+      },
+      {
+        id: 'g_scholar_def', name: 'Stopping Scholar\u2019s mate',
+        pattern: '...g6 · ...Nf6 · ...Qe7',
+        explain: 'Count the attackers on f7. When there are two, shut a line or add a defender: a pawn on g6 blocks a queen on h5, a knight on f6 blocks a queen on f3, and a queen on e7 guards the square directly. After that the early queen is a target, and you gain time developing against it.',
+        examples: [
+          { ko: 'g6', rom: 'g-six', en: 'Blocks the queen\u2019s line from h5 and attacks her.' },
+          { ko: 'Nf6', rom: 'knight f6', en: 'Develops, and shuts the f-file.' },
+          { ko: 'Qe7', rom: 'queen e7', en: 'Guards f7 a second time.' }
+        ]
       }
     ],
     vocab: [
@@ -4286,6 +4398,16 @@ const CH_UNITS_A = [
           { ko: 'Re8#', rom: 'rook e8 mate', en: 'Back rank mate — nowhere to go.' },
           { ko: 'h3', rom: 'h-three', en: 'The luft: one square for the king, and the whole problem disappears.' },
           { ko: 'Qxd8+', rom: 'queen takes d8 check', en: 'Trading into a back rank mate.' }
+        ]
+      },
+      {
+        id: 'g_smother', name: 'Smothered mate',
+        pattern: 'Qg8+ · Rxg8 · Nf7#',
+        explain: 'A king boxed in by its own pieces cannot run, and a knight is the one piece that can check over the top of them. The full pattern gives up the queen on g8 to make the rook block the last free square, and then the knight mates from f7.',
+        examples: [
+          { ko: 'Nf7#', rom: 'knight f7 mate', en: 'Nothing can take the knight and the king has no square.' },
+          { ko: 'Qg8+', rom: 'queen g8 check', en: 'The sacrifice that forces the rook to g8.' },
+          { ko: 'Nh6+', rom: 'knight h6 check', en: 'A double check: the queen behind the knight checks too.' }
         ]
       }
     ],
@@ -4405,6 +4527,434 @@ const CH_UNITS_B = [
 /* Games as dialogues. White speaks, Black answers, and the roleplay screen
    becomes "you have Black — what is your move?" The chunks carry the idea
    behind each move the way they carried the pieces of a Korean sentence. */
+/* Board puzzles, by concept. Written and verified by tools/chess-puzzles.py
+   (python-chess for legality and mate, Stockfish for whether the scripted
+   move really is best and which other moves also win). `moves` alternate
+   yours and the reply; `alt` are other right answers to a one-move puzzle;
+   `soft` are moves that also win but miss the point, by move number. */
+const CH_PUZZLES = {
+  g_centre: [
+    { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      goal: "Put a pawn in the centre.",
+      say: ["Push your king's pawn two squares — e4."],
+      moves: ["e2e4"],
+      san: ["e4"],
+      alt: ["d2d4"] },
+    { fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5',
+      goal: "Strike in the centre with a pawn.",
+      say: ["Your c-pawn has prepared it. Push d4."],
+      moves: ["d2d4"],
+      san: ["d4"] },
+    { fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+      goal: "Claim your share of the centre.",
+      say: ["Meet his pawn head-on — e5."],
+      moves: ["e7e5"],
+      san: ["e5"],
+      alt: ["c7c5", "d7d5"] },
+  ],
+  g_develop: [
+    { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2',
+      goal: "Develop a knight, and attack e5 while you do.",
+      say: ["Knight to f3. It develops and hits e5 at once."],
+      moves: ["g1f3"],
+      san: ["Nf3"] },
+    { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+      goal: "Aim a bishop at f7.",
+      say: ["Bishop to c4 — it points straight at f7."],
+      moves: ["f1c4"],
+      san: ["Bc4"] },
+    { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+      goal: "Defend e5 by developing a knight.",
+      say: ["Knight to c6. It guards e5."],
+      moves: ["b8c6"],
+      san: ["Nc6"] },
+  ],
+  g_king: [
+    { fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+      goal: "Castle kingside.",
+      say: ["Castle: slide the king two squares toward the rook."],
+      moves: ["e1g1"],
+      san: ["O-O"] },
+    { fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 2 5',
+      goal: "Castle kingside.",
+      say: ["Your turn. King two squares toward the rook."],
+      moves: ["e8g8"],
+      san: ["O-O"] },
+    { fen: 'rnbqk2r/ppp1bppp/4pn2/3p4/3P1B2/2N5/PPPQPPPP/R3KBNR w KQkq - 2 5',
+      goal: "Castle queenside, the long way.",
+      say: ["King two squares toward the a-rook."],
+      moves: ["e1c1"],
+      san: ["O-O-O"] },
+  ],
+  g_scholar: [
+    { fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4',
+      goal: "Mate in one.",
+      say: ["f7 is guarded only by the king. Take it with the queen."],
+      moves: ["h5f7"],
+      san: ["Qxf7#"],
+      mate: true },
+    { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2',
+      goal: "Scholar's mate: bishop, queen, f7.",
+      say: ["Aim your bishop at f7.", "Queen to h5. Now two pieces hit f7.", "Take on f7. Mate."],
+      moves: ["f1c4", "b8c6", "d1h5", "g8f6", "h5f7"],
+      san: ["Bc4", "Nc6", "Qh5", "Nf6", "Qxf7#"],
+      soft: { 0: ["d1h5"] },
+      mate: true },
+    { fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4',
+      goal: "Same idea from a different square. Mate in one.",
+      say: ["The queen came from f3 this time. f7 is still the target."],
+      moves: ["f3f7"],
+      san: ["Qxf7#"],
+      mate: true },
+  ],
+  g_scholar_def: [
+    { fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3',
+      goal: "He threatens mate on f7. Stop it.",
+      say: ["Block the queen's line with a pawn — g6."],
+      moves: ["g7g6"],
+      san: ["g6"],
+      alt: ["d8e7", "d8f6", "g8h6"] },
+    { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 3 3',
+      goal: "Different square, same threat. Guard f7.",
+      say: ["Develop the knight to f6. It blocks the queen."],
+      moves: ["g8f6"],
+      san: ["Nf6"],
+      alt: ["d8f6", "d8e7", "f7f5"] },
+    { fen: 'r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4',
+      goal: "He is aiming at f7 again.",
+      say: ["Knight to f6 shuts the door for good."],
+      moves: ["g8f6"],
+      san: ["Nf6"],
+      alt: ["d8e7", "d8f6", "f7f5"] },
+  ],
+  g_fork: [
+    { fen: 'r3k3/ppp2ppp/8/3N4/8/8/PPP2PPP/4K3 w - - 0 1',
+      goal: "Find the fork.",
+      say: ["One knight move checks the king and hits the rook.", "The king had to move. Take the rook."],
+      moves: ["d5c7", "e8d7", "c7a8"],
+      san: ["Nxc7+", "Kd7", "Nxa8"] },
+    { fen: '6k1/3q1p1p/6p1/8/4N3/8/5PPP/6K1 w - - 0 1',
+      goal: "Find the fork.",
+      say: ["Check the king and attack the queen in one move.", "Collect the queen."],
+      moves: ["e4f6", "g8g7", "f6d7"],
+      san: ["Nf6+", "Kg7", "Nxd7"] },
+    { fen: '4k3/ppp2ppp/2n1b3/8/3PP3/8/PPP2PPP/2B1K1N1 w - - 0 1',
+      goal: "A pawn can fork too.",
+      say: ["Push the pawn between his two pieces.", "Take back. You have won a piece for a pawn."],
+      moves: ["d4d5", "e6d5", "e4d5"],
+      san: ["d5", "Bxd5", "exd5"] },
+  ],
+  g_pin: [
+    { fen: 'rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4',
+      goal: "Pin the knight to the queen.",
+      say: ["Bishop to g5. The knight cannot move without losing the queen."],
+      moves: ["c1g5"],
+      san: ["Bg5"] },
+    { fen: 'r1bqkbnr/ppp2ppp/2np4/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4',
+      goal: "Pin the knight to the king.",
+      say: ["Bishop to b5. That knight is now frozen in front of its king."],
+      moves: ["f1b5"],
+      san: ["Bb5"] },
+    { fen: '4k3/pp1q1ppp/8/8/8/2N5/PPP2PPP/5BK1 w - - 0 1',
+      goal: "Pin the queen to the king, and win it.",
+      say: ["Put the bishop on the line between queen and king.", "The queen could only take. Take back."],
+      moves: ["f1b5", "d7b5", "c3b5"],
+      san: ["Bb5", "Qxb5", "Nxb5"] },
+  ],
+  g_skewer: [
+    { fen: '3r4/8/8/8/3k4/8/8/R5K1 w - - 0 1',
+      goal: "Skewer the king.",
+      say: ["Check along the file. The rook behind the king is the real target.", "The king stepped aside. Take the rook."],
+      moves: ["a1d1", "d4e5", "d1d8"],
+      san: ["Rd1+", "Ke5", "Rxd8"] },
+    { fen: '6q1/8/p7/3k4/8/P7/6PP/3B3K w - - 0 1',
+      goal: "Skewer on the diagonal.",
+      say: ["Check the king along the diagonal his queen is sitting on.", "Take the queen."],
+      moves: ["d1b3", "d5e5", "b3g8"],
+      san: ["Bb3+", "Ke5", "Bxg8"] },
+    { fen: '4k3/8/8/1q6/4N3/2P5/8/4R1K1 w - - 0 1',
+      goal: "Discovered attack: move one piece, a second one strikes.",
+      say: ["Move the knight with check. The rook behind it checks too.", "Now take the queen."],
+      moves: ["e4d6", "e8d7", "d6b5"],
+      san: ["Nd6+", "Kd7", "Nxb5"] },
+  ],
+  g_backrank: [
+    { fen: '6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1',
+      goal: "Mate on the back rank.",
+      say: ["His king has no air. Put the rook on the last rank."],
+      moves: ["e1e8"],
+      san: ["Re8#"],
+      mate: true },
+    { fen: 'r2r2k1/5ppp/8/8/8/8/3Q1PPP/3R2K1 w - - 0 1',
+      goal: "Break through on the back rank.",
+      say: ["Give up the queen to pull the defender away.", "Now the rook finishes it."],
+      moves: ["d2d8", "a8d8", "d1d8"],
+      san: ["Qxd8+", "Rxd8", "Rxd8#"],
+      mate: true },
+    { fen: '4r1k1/5pp1/7p/8/8/8/5PPP/6K1 b - - 0 1',
+      goal: "This time the weak back rank is his.",
+      say: ["Same pattern, other side of the board."],
+      moves: ["e8e1"],
+      san: ["Re1#"],
+      mate: true },
+  ],
+  g_smother: [
+    { fen: '6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1',
+      goal: "Smother the king.",
+      say: ["His own pieces box him in. Only a knight can reach him."],
+      moves: ["g5f7"],
+      san: ["Nf7#"],
+      mate: true },
+    { fen: '5r1k/6pp/7N/8/2Q5/8/8/6K1 w - - 0 1',
+      goal: "Smothered mate in two.",
+      say: ["Sacrifice the queen next to the king. The rook must take.", "Now the king has no square. Knight to f7."],
+      moves: ["c4g8", "f8g8", "h6f7"],
+      san: ["Qg8+", "Rxg8", "Nf7#"],
+      soft: { 0: ["h6f7"] },
+      mate: true },
+    { fen: '5r1k/6pp/8/6N1/8/1Q6/8/6K1 w - - 0 1',
+      goal: "The whole pattern. Mate in four.",
+      say: ["Start with a knight check.", "Move the knight again: a double check.", "Queen sacrifice. The rook must take.", "Smother him."],
+      moves: ["g5f7", "h8g8", "f7h6", "g8h8", "b3g8", "f8g8", "h6f7"],
+      san: ["Nf7+", "Kg8", "Nh6+", "Kh8", "Qg8+", "Rxg8", "Nf7#"],
+      soft: { 0: ["b3d3", "b3b1", "b3c2", "g5e6", "b3b4", "b3a3"], 2: ["f7g5", "f7d6", "f7e5", "f7d8"], 4: ["h6f7"] },
+      mate: true },
+  ],
+  g_krk: [
+    { fen: '3k4/8/3K4/8/8/8/8/R7 w - - 0 1',
+      goal: "Mate in one.",
+      say: ["Your king already guards his escape squares. Check along the last rank."],
+      moves: ["a1a8"],
+      san: ["Ra8#"],
+      soft: { 0: ["a1g1", "a1b1", "a1f1", "a1h1", "a1a3", "a1a2", "a1e1"] },
+      mate: true },
+    { fen: '8/8/8/5K1k/8/8/8/R7 w - - 0 1',
+      goal: "Same mate, on the edge.",
+      say: ["The kings face each other. Check down the file."],
+      moves: ["a1h1"],
+      san: ["Rh1#"],
+      soft: { 0: ["a1a6", "a1c1", "a1a4", "a1a2", "a1a5", "a1a3", "a1a7"] },
+      mate: true },
+    { fen: '3k4/8/4K3/8/8/8/8/7R w - - 0 1',
+      goal: "Mate in two. Take his squares away first.",
+      say: ["No check yet. Cut the king off with a quiet rook move.", "He had one move. Now mate."],
+      moves: ["h1c1", "d8e8", "c1c8"],
+      san: ["Rc1", "Ke8", "Rc8#"],
+      soft: { 0: ["e6d6", "h1h7", "e6d5", "h1b1", "h1h4", "h1h6", "h1h3"], 2: ["c1c4", "c1c2", "c1g1", "c1f1", "c1c5", "c1c3", "c1h1"] },
+      mate: true },
+  ],
+  g_opposition: [
+    { fen: '8/4k3/8/8/3KP3/8/8/8 w - - 0 1',
+      goal: "Take the opposition.",
+      say: ["Step in front of his king, one square between you.", "He had to give way. Go round him."],
+      moves: ["d4e5", "e7d7", "e5f6"],
+      san: ["Ke5", "Kd7", "Kf6"],
+      soft: { 2: ["e5d5", "e5f5"] } },
+    { fen: '8/4k3/8/3K4/4P3/8/8/8 b - - 0 1',
+      goal: "Hold the draw. Face his king.",
+      say: ["Stand directly in front of his king, one square apart."],
+      moves: ["e7d7"],
+      san: ["Kd7"] },
+  ],
+  g_promote: [
+    { fen: '8/3P4/2K5/8/8/8/8/6k1 w - - 0 1',
+      goal: "Promote.",
+      say: ["One step to the last rank. The pawn becomes a queen."],
+      moves: ["d7d8q"],
+      san: ["d8=Q"],
+      soft: { 0: ["c6d5", "c6d6", "c6c5", "c6b5", "c6b6", "c6c7", "c6b7"] } },
+    { fen: '8/8/4k3/P7/8/8/8/7K w - - 0 1',
+      goal: "He cannot catch it. Run.",
+      say: ["His king is one step too far away. Push now.", "Keep going.", "Queen."],
+      moves: ["a5a6", "e6d6", "a6a7", "d6c7", "a7a8q"],
+      san: ["a6", "Kd6", "a7", "Kc7", "a8=Q"] },
+  ],
+  g_italian: [
+    { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      goal: "Play the Italian Game.",
+      say: ["King's pawn, two squares.", "Knight out, attacking e5.", "Bishop to c4. That is the Italian."],
+      moves: ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"],
+      san: ["e4", "e5", "Nf3", "Nc6", "Bc4"] },
+  ],
+  g_ruylopez: [
+    { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      goal: "Play the Ruy Lopez.",
+      say: ["King's pawn, two squares.", "Knight out, attacking e5.", "Bishop to b5, leaning on the knight that guards e5."],
+      moves: ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"],
+      san: ["e4", "e5", "Nf3", "Nc6", "Bb5"] },
+    { fen: 'r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4',
+      goal: "He has poked your bishop. Keep the pressure on.",
+      say: ["Drop back to a4. It still eyes the knight."],
+      moves: ["b5a4"],
+      san: ["Ba4"],
+      alt: ["b5c6"] },
+  ],
+  g_sicilian: [
+    { fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+      goal: "Answer with the Sicilian, then take the centre pawn.",
+      say: ["c-pawn two squares. That is the Sicilian.", "Support it with d6.", "Trade your wing pawn for his centre pawn."],
+      moves: ["c7c5", "g1f3", "d7d6", "d2d4", "c5d4"],
+      san: ["c5", "Nf3", "d6", "d4", "cxd4"] },
+  ],
+};
+
+/* ---------------------------------------------------------------
+   CHESS RULES — just enough of the game to run a puzzle honestly.
+   ------------------------------------------------------------
+   A puzzle's answer is scripted, but the board still has to know the
+   rules: which squares a tapped piece may go to, whether a move the
+   script did not expect is nonetheless mate, when a king is in check.
+   So this is a complete legal-move generator — castling, en passant
+   and promotion included — and nothing more: no search, no evaluation.
+   tools/check.mjs replays every puzzle through it on every build.
+
+   A position is { b, turn, castle, ep }: b is 64 squares in FEN order
+   (index 0 is a8, 63 is h1), '' for empty, PNBRQK white, pnbrqk black. */
+const Chess = (() => {
+  const isW = p => p !== '' && p === p.toUpperCase();
+  const side = p => p === '' ? '' : (isW(p) ? 'w' : 'b');
+  const name = i => 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8));
+  const idx = s => (8 - Number(s[1])) * 8 + 'abcdefgh'.indexOf(s[0]);
+  const KN = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+  const KG = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+  const DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  const LINE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  function parse(fen) {
+    const parts = String(fen).trim().split(/\s+/);
+    const b = [];
+    for (const ch of parts[0]) {
+      if (ch === '/') continue;
+      if (/\d/.test(ch)) for (let k = 0; k < Number(ch); k++) b.push('');
+      else b.push(ch);
+    }
+    return {
+      b, turn: parts[1] || 'w',
+      castle: parts[2] && parts[2] !== '-' ? parts[2] : '',
+      ep: parts[3] && parts[3] !== '-' ? idx(parts[3]) : -1
+    };
+  }
+
+  /* Is `sq` attacked by any piece of colour `by`? */
+  function attacked(pos, sq, by) {
+    const b = pos.b, r = Math.floor(sq / 8), c = sq % 8;
+    const at = (rr, cc) => (rr < 0 || rr > 7 || cc < 0 || cc > 7) ? null : b[rr * 8 + cc];
+    const mine = (p, kinds) => p && p !== '' && side(p) === by && kinds.includes(p.toLowerCase());
+    // a white pawn attacks upward, so it sits one row below its target
+    const pr = by === 'w' ? r + 1 : r - 1;
+    if (mine(at(pr, c - 1), 'p') || mine(at(pr, c + 1), 'p')) return true;
+    for (const [dr, dc] of KN) if (mine(at(r + dr, c + dc), 'n')) return true;
+    for (const [dr, dc] of KG) if (mine(at(r + dr, c + dc), 'k')) return true;
+    const ray = (dirs, kinds) => {
+      for (const [dr, dc] of dirs) {
+        let rr = r + dr, cc = c + dc;
+        while (rr >= 0 && rr <= 7 && cc >= 0 && cc <= 7) {
+          const p = b[rr * 8 + cc];
+          if (p !== '') { if (mine(p, kinds)) return true; break; }
+          rr += dr; cc += dc;
+        }
+      }
+      return false;
+    };
+    return ray(DIAG, 'bq') || ray(LINE, 'rq');
+  }
+
+  function kingSq(pos, s) { return pos.b.indexOf(s === 'w' ? 'K' : 'k'); }
+  function inCheck(pos, s) {
+    const k = kingSq(pos, s);
+    return k !== -1 && attacked(pos, k, s === 'w' ? 'b' : 'w');
+  }
+
+  /* Every move the side to move could make, ignoring whether it leaves
+     its own king in check. */
+  function pseudo(pos) {
+    const b = pos.b, us = pos.turn, them = us === 'w' ? 'b' : 'w', out = [];
+    const push = (from, to, extra) => out.push(Object.assign({ from, to }, extra || {}));
+    for (let from = 0; from < 64; from++) {
+      const p = b[from];
+      if (p === '' || side(p) !== us) continue;
+      const r = Math.floor(from / 8), c = from % 8, k = p.toLowerCase();
+      const step = (dirs, slide) => {
+        for (const [dr, dc] of dirs) {
+          let rr = r + dr, cc = c + dc;
+          while (rr >= 0 && rr <= 7 && cc >= 0 && cc <= 7) {
+            const q = b[rr * 8 + cc];
+            if (q === '') push(from, rr * 8 + cc);
+            else { if (side(q) === them) push(from, rr * 8 + cc); break; }
+            if (!slide) break;
+            rr += dr; cc += dc;
+          }
+        }
+      };
+      if (k === 'n') step(KN, false);
+      else if (k === 'b') step(DIAG, true);
+      else if (k === 'r') step(LINE, true);
+      else if (k === 'q') { step(DIAG, true); step(LINE, true); }
+      else if (k === 'k') {
+        step(KG, false);
+        const home = us === 'w' ? 60 : 4;
+        if (from === home && !attacked(pos, home, them)) {
+          const [ks, qs, rook] = us === 'w' ? ['K', 'Q', 'R'] : ['k', 'q', 'r'];
+          if (pos.castle.includes(ks) && b[home + 1] === '' && b[home + 2] === '' && b[home + 3] === rook
+            && !attacked(pos, home + 1, them) && !attacked(pos, home + 2, them)) push(from, home + 2, { castle: 'k' });
+          if (pos.castle.includes(qs) && b[home - 1] === '' && b[home - 2] === '' && b[home - 3] === '' && b[home - 4] === rook
+            && !attacked(pos, home - 1, them) && !attacked(pos, home - 2, them)) push(from, home - 2, { castle: 'q' });
+        }
+      } else {
+        const dir = us === 'w' ? -1 : 1, start = us === 'w' ? 6 : 1, last = us === 'w' ? 0 : 7;
+        const add = (to, extra) => {
+          if (Math.floor(to / 8) === last) for (const pr of 'qrbn') push(from, to, Object.assign({ promo: pr }, extra || {}));
+          else push(from, to, extra);
+        };
+        const one = (r + dir) * 8 + c;
+        if (b[one] === '') {
+          add(one);
+          if (r === start && b[(r + 2 * dir) * 8 + c] === '') push(from, (r + 2 * dir) * 8 + c, { double: true });
+        }
+        for (const dc of [-1, 1]) {
+          const cc = c + dc;
+          if (cc < 0 || cc > 7) continue;
+          const to = (r + dir) * 8 + cc;
+          if (b[to] !== '' && side(b[to]) === them) add(to);
+          else if (to === pos.ep && b[to] === '') push(from, to, { ep: true });
+        }
+      }
+    }
+    return out;
+  }
+
+  function make(pos, m) {
+    const b = pos.b.slice(), p = b[m.from], us = pos.turn;
+    let castle = pos.castle, ep = -1;
+    b[m.to] = m.promo ? (us === 'w' ? m.promo.toUpperCase() : m.promo) : p;
+    b[m.from] = '';
+    if (m.ep) b[m.to + (us === 'w' ? 8 : -8)] = '';
+    if (m.castle === 'k') { b[m.to - 1] = b[m.to + 1]; b[m.to + 1] = ''; }
+    if (m.castle === 'q') { b[m.to + 1] = b[m.to - 2]; b[m.to - 2] = ''; }
+    if (m.double) ep = (m.from + m.to) / 2;
+    // rights go when the king or a rook leaves home, or a rook is taken there
+    const drop = s => { castle = castle.replace(s, ''); };
+    if (p === 'K') { drop('K'); drop('Q'); }
+    if (p === 'k') { drop('k'); drop('q'); }
+    for (const [sq, s] of [[63, 'K'], [56, 'Q'], [7, 'k'], [0, 'q']]) if (m.from === sq || m.to === sq) drop(s);
+    return { b, turn: us === 'w' ? 'b' : 'w', castle, ep };
+  }
+
+  /* Legal moves for the side to move — optionally only those of one square. */
+  function legal(pos, from) {
+    return pseudo(pos).filter(m => (from == null || m.from === from) && !inCheck(make(pos, m), pos.turn));
+  }
+  const isMate = pos => inCheck(pos, pos.turn) && legal(pos).length === 0;
+  const uci = m => name(m.from) + name(m.to) + (m.promo || '');
+  /* The legal move a "e2e4" / "a7a8q" string names, or null. */
+  function find(pos, s) {
+    const from = idx(s.slice(0, 2)), to = idx(s.slice(2, 4)), promo = s[4] || 'q';
+    return legal(pos, from).find(m => m.to === to && (!m.promo || m.promo === promo)) || null;
+  }
+
+  return { parse, attacked, inCheck, legal, make, isMate, uci, find, name, idx, side };
+})();
+
 const CH_CONVERSATIONS = [
   {
     id: 'C1', unit: 'U2', title: "Scholar's Mate",
@@ -4544,7 +5094,7 @@ const COURSES = {
     skillLabels: {
       sound: 'Symbol \u2192 notation', find: 'Notation \u2192 symbol',
       read: 'Write the notation', rule: 'How is it read aloud',
-      recall: 'Write it', build: 'Play the line'
+      recall: 'Write it', build: 'Play the line', solve: 'On the board'
     },
     stageTitle: 'The board and the notation',
     cast: () => ({ chars: CH_CHARACTERS, rigs: CH_RIGS, sigs: CH_CHAR_SIGNATURE }),
@@ -4554,6 +5104,8 @@ const COURSES = {
        "knight f3" aloud to a phone is not a skill worth grading. */
     typed: true, noSpeaking: true, caseSensitive: true,
     pairs: false,          // a move and its name are not a vocabulary pair
+    puzzles: CH_PUZZLES,   // board positions for each concept — see THE BOARD
+    noTranslate: true,     // a move's `en` is an explanation, not a translation of it
     convLabel: 'Games', convOne: 'game', convVerb: 'Play it through'
   },
 
@@ -4566,6 +5118,11 @@ const COURSES = {
       { label: 'Units 4–6 — verbs, numbers, likes', units: ['U4', 'U5', 'U6'] },
       { label: 'Units 7–8 — out in the world, and off the present tense', units: ['U7', 'U8'] }
     ],
+    /* Thumb-typing a word with its accents is the slow part of a Spanish
+       card and not the part worth practising every time. Writing cards are
+       word tiles, as in Korean; one turn in six is still typed, because
+       spelling and accents do have to be produced sometimes. */
+    wordTiles: true,
     writePrompt: 'Write this in Spanish.', sayPrompt: 'Say this in Spanish, out loud.',
     buildPrompt: 'Build this sentence in Spanish.', rulePrompt: 'This is the spelling. How is it actually pronounced?',
     /* Spanish spelling is transparent — "type how it sounds" tested nothing
@@ -7148,7 +7705,8 @@ function addItem(item) {
     }));
     head.forEach(mk);
     u.grammar.forEach(g => addItem(Object.assign({}, g, {
-      id: 'G:' + g.id, kind: 'grammar', stage: 'core', unit: u.id, unitTitle: u.title
+      id: 'G:' + g.id, kind: 'grammar', stage: 'core', unit: u.id, unitTitle: u.title,
+      puzzles: (COURSE.puzzles && COURSE.puzzles[g.id]) || null
     })));
     tail.forEach(mk);
   });
@@ -7230,6 +7788,12 @@ function ladderFor(item) {
   // Nothing in chess is learned by ear. Cards already on the retired rung
   // are dropped by dueCards(), which is why this is safe to remove.
   if (COURSE.noListening) l = l.filter(s => s !== 'listen');
+  // A concept with board positions is solved on the board before its line
+  // is written out: seeing the pattern comes before naming the moves.
+  if (item.kind === 'grammar' && item.puzzles && item.puzzles.length) l.unshift('solve');
+  // Reading a sentence comes before building one: a pattern's first rung is
+  // its example in the language, translated from a word bank.
+  if (item.kind === 'grammar' && !COURSE.noTranslate && understandExamples(item).length) l.unshift('understand');
   if (speakRungFor(item)) l.push('say');
   return l;
 }
@@ -7240,7 +7804,8 @@ const SKILL_LABEL = Object.assign({
   rule: 'How is it pronounced',
   recog: 'Meaning', listen: 'Listening', recall: 'Write it in ' + (COURSE.langName || COURSE.label),
   cloze: 'Fill the gap',
-  build: 'Build the sentence', say: 'Say it out loud', syl: 'Read the block'
+  build: 'Build the sentence', say: 'Say it out loud', syl: 'Read the block', solve: 'Solve it on the board',
+  understand: 'Translate the sentence'
 }, COURSE.skillLabels || {});
 
 /* ---------------------------------------------------------------
@@ -7703,6 +8268,7 @@ const DEFAULTS = {
     volume: 0.5,
     spokenPraise: false,
     speakRung: 'phrases',   // off | phrases | all — where speaking joins the schedule
+    speakMode: 'auto',      // auto | repeat | recall — repeat after the voice while new, from memory once it holds
     autoListen: true,       // check pronunciation automatically when a recording ends
     litDefault: false,      // open a conversation on the literal reading
     hideEnglish: false      // conversation lines start covered, for a listening pass
@@ -7759,6 +8325,7 @@ function normalizeSettings() {
   S.settings.volume = Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : 0.5;
   ['sound', 'spokenPraise', 'autoListen', 'litDefault', 'hideEnglish'].forEach(k => { S.settings[k] = !!S.settings[k]; });
   if (!['off', 'phrases', 'all'].includes(S.settings.speakRung)) S.settings.speakRung = 'phrases';
+  if (!['auto', 'repeat', 'recall'].includes(S.settings.speakMode)) S.settings.speakMode = 'auto';
   if (!S.milestones || typeof S.milestones !== 'object') S.milestones = {};
   if (!S.confusions || typeof S.confusions !== 'object') S.confusions = {};
   Object.keys(S.confusions).forEach(k => {
@@ -7987,6 +8554,7 @@ const FLUENT_MS = {
   mc: 3500,        // read four options and tap
   text: 9000,      // compose the whole word on the keyboard
   build: 9000,     // assemble from tiles
+  board: 8000,     // per move: find it and play it
   say: 6000,       // record, and say it
   _default: 6000
 };
@@ -8353,6 +8921,7 @@ function currentStep() {
     const st = sess.queue[sess.pos];
     if (st.t === 'card' && !S.cards[st.key]) { sess.pos++; continue; }
     if ((st.t === 'pairs' || st.t === 'saydeck') && !preparePractice(st)) { sess.pos++; continue; }
+    if (sess.noSpeak && (st.t === 'saydeck' || (st.t === 'card' && cardSkill(st.key) === 'say'))) { sess.pos++; continue; }
     return st;
   }
   return null;
@@ -8376,6 +8945,7 @@ function advance() {
   sess.build = [];
   sess.hinted = false;
   sess.recited = false;
+  sess.echoShown = false;
   // The last card may have been scrolled to reach its feedback; the next
   // one must not open with its question above the top of the screen.
   window.scrollTo(0, 0);
@@ -8840,6 +9410,16 @@ function makeExercise(key, step) {
     ex.prompt = COURSE.sayPrompt;
     ex.targetEn = true;
     ex.speakAfter = ex.answer;
+    /* While a speaking card is new it is "repeat after the voice": the line
+       plays, you say it back. Producing a sentence cold, from its English,
+       into a microphone was the hardest thing the app asked and it asked it
+       first. Once the card has been said a couple of times it turns into
+       that — from memory. The setting can pin it either way. */
+    const card = S.cards[key];
+    const r = predictedRecall(card, Date.now());
+    const newSay = !card || card.state === 'new' || (card.reps || 0) < 2 || (r != null && r < RELEARN_R);
+    ex.echo = S.settings.speakMode === 'repeat' || (S.settings.speakMode !== 'recall' && newSay);
+    if (ex.echo) ex.speakFirst = ex.answer;
     return ex;
   }
 
@@ -9002,6 +9582,12 @@ function makeExercise(key, step) {
     }
   }
 
+  else if (item.kind === 'grammar' && skill === 'solve') {
+    makeBoardExercise(ex, S.cards[key]);
+  }
+  else if (item.kind === 'grammar' && skill === 'understand') {
+    makeUnderstand(ex, S.cards[key]);
+  }
   else if (item.kind === 'grammar') {
     const card = S.cards[key];
     const r = predictedRecall(card, Date.now());
@@ -9035,7 +9621,7 @@ function makeExercise(key, step) {
     ex.speakAfter = sample.ko;
   }
 
-  if (ex.type === 'text' && ex.koInput) scaffoldTyped(ex, S.cards[key]);
+  if (ex.type === 'text' && (ex.koInput || (COURSE.wordTiles && (skill === 'recall' || skill === 'cloze')))) scaffoldTyped(ex, S.cards[key]);
   return ex;
 }
 
@@ -9140,6 +9726,8 @@ function chunkKo(answer, level) {
     return [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
   }
   if (level === 1) return words;
+  // Only Korean is cut inside a word (stem · ending). Elsewhere the word is the block.
+  if (!/[가-힣]/.test(answer)) return words;
   const out = [];
   words.forEach(w => {
     const n = [...w].length;
@@ -9229,6 +9817,71 @@ function pickGapWord(item) {
    order is the whole task the first time, and decoys arrive as the card
    starts to hold. Scaffolding that fades is what keeps a new pattern from
    being a wall on first contact. */
+/* ---- "Translate this sentence": the pattern, read before it is built ----
+   A sentence in the language, heard and seen, and its English assembled
+   from a word bank. It is the comprehension half of the build card, and it
+   comes first on the ladder: recognising what a pattern means is easier
+   than producing it, and it is the exercise that fills most of a lesson in
+   the format this learner found most effective. Each review takes the next
+   of the pattern's examples, so the card is the pattern and not one line. */
+const cleanEn = en => /^[A-Za-z0-9 ,.'\u2019?!-]+$/.test(en || '') && String(en).trim().split(/\s+/).length <= 9;
+function understandExamples(item) {
+  return (item.examples || []).filter(e => e.ko && cleanEn(e.en));
+}
+const enWords = en => String(en).replace(/[.!?]+/g, '').split(/\s+/).map(w => w.replace(/^[,;:]+|[,;:]+$/g, '')).filter(Boolean);
+const normEn = t => stripPunct(String(t).toLowerCase());
+/* Words that keep their capital anywhere in a sentence — names, places,
+   days. Read off the course's own examples: anything capitalised when it
+   is not the first word. */
+let _properEn = null;
+function properEn() {
+  if (_properEn) return _properEn;
+  _properEn = new Set();
+  Object.values(ITEMS).forEach(it => (it.examples || []).forEach(e => enWords(e.en || '').forEach((w, i) => {
+    if (i > 0 && /^[A-Z]/.test(w) && !/^I(\b|')/.test(w)) _properEn.add(w);
+  })));
+  return _properEn;
+}
+function enTiles(en, item, decoys) {
+  // A capital on the first tile gives the first word away, so it goes —
+  // unless the word would be capitalised anywhere.
+  const tidy = ws => ws.map((w, i) => i === 0 && !/^I(\b|')/.test(w) && !properEn().has(w) ? w.toLowerCase() : w);
+  const real = tidy(enWords(en));
+  const have = new Set(real.map(w => w.toLowerCase()));
+  const cands = [];
+  const collect = e => tidy(enWords(e.en)).forEach(w => {
+    const k = w.toLowerCase();
+    if (!have.has(k) && !cands.some(c => c.toLowerCase() === k)) cands.push(w);
+  });
+  (item.examples || []).filter(e => e.en !== en && cleanEn(e.en)).forEach(collect);
+  const unit = CORE_UNIT_BY_ID[item.unit];
+  if (unit) unit.grammar.forEach(g => { if ('G:' + g.id !== item.id) g.examples.filter(e => cleanEn(e.en)).forEach(collect); });
+  shuffle(cands);
+  return shuffle(real.concat(cands.slice(0, decoys)).map((w, i) => ({ w, i })));
+}
+function makeUnderstand(ex, card) {
+  const list = understandExamples(ex.item);
+  const sample = list[(card ? (card.reps || 0) : 0) % list.length];
+  ex.type = 'build';
+  ex.enBuild = true;
+  ex.prompt = 'Translate this sentence';
+  ex.target = sample.ko;
+  ex.sub = sample.rom || '';
+  ex.answer = sample.en;
+  ex.tiles = enTiles(sample.en, ex.item, !card || card.state === 'new' ? 2 : 4);
+  ex.why = ex.item.name + ' — ' + ex.item.pattern;
+  ex.speakFirst = sample.ko;
+  ex.speakAfter = sample.ko;
+  return ex;
+}
+/* A line with the sound of each word printed over it, where the hand-
+   written romanisation lines up word for word. */
+function rubyLine(text, rom) {
+  const ws = String(text).split(/\s+/), rs = String(rom || '').split(/\s+/);
+  if (!rom || !COURSE.hangul || !S.settings.showRomanization || ws.length !== rs.length) return esc(text);
+  return ws.map((w, i) => `<span class="rw"><i>${esc(rs[i].replace(/[.,!?]+$/, ''))}</i>${esc(w)}</span>`).join(' ');
+}
+
 function buildTiles(sentence, item, decoys) {
   const real = sentence.replace(/[.!?]$/, '').split(/\s+/);
   const distractors = [];
@@ -9787,15 +10440,19 @@ const Voice = {
     try {
       const sr = new SR_CTOR();
       sr.lang = lang;
-      sr.interimResults = false;
+      sr.interimResults = true;      // words as they are heard, for the live line
       sr.maxAlternatives = 3;
       sr.continuous = false;
       sr.onresult = e => {
         const alts = [];
+        let live = '';
         for (let i = 0; i < e.results.length; i++) {
           const r = e.results[i];
-          for (let j = 0; j < r.length; j++) alts.push(r[j].transcript);
+          if (r[0]) live += r[0].transcript;
+          if (r.isFinal) for (let j = 0; j < r.length; j++) alts.push(r[j].transcript);
         }
+        if (this.onlive) { try { this.onlive(live); } catch (err) {} }
+        if (!alts.length) return;      // still listening
         this.heard = alts;
         // The recogniser has decided you finished. Believe it — it is a
         // better judge of the end of a sentence than a loudness threshold.
@@ -9821,6 +10478,7 @@ const Voice = {
   stop() {
     this.recording = false;
     this.onauto = null;
+    this.onlive = null;
     cancelAnimationFrame(this.raf);
     const durationMs = Date.now() - this.startedAt;
 
@@ -9882,7 +10540,7 @@ const Voice = {
     try { if (this.ctx) this.ctx.close(); } catch (e) {}
     try { if (this.media) this.media.getTracks().forEach(t => t.stop()); } catch (e) {}
     cancelAnimationFrame(this.raf);
-    this.recording = false; this.ctx = null; this.media = null; this.onenv = null; this.onauto = null;
+    this.recording = false; this.ctx = null; this.media = null; this.onenv = null; this.onauto = null; this.onlive = null;
   }
 };
 
@@ -10658,6 +11316,7 @@ function renderTeach(item) {
       <div style="font-size:21px;font-weight:650">${esc(item.name)}</div>
       <div class="rom" style="margin-top:6px">${esc(item.pattern)}</div>
       <div class="tip">${esc(item.explain)}</div>
+      ${item.puzzles ? pzDemo(item) : ''}
       ${item.examples.map(e => `<div class="ex"><div class="row"><div class="exko">${esc(e.ko)}</div>
         <button aria-label="Play audio" class="speak" style="width:30px;height:30px" data-speak="${esc(e.ko)}">${SPEAKER_SVG}</button></div>
         ${S.settings.showRomanization ? `<div class="rom" style="font-size:12.5px">${esc(e.rom)}</div>` : ''}
@@ -10763,13 +11422,41 @@ function renderExercise(step) {
     composer.reset();
     sess.build = [];
     exStart = Date.now();
+    // Hearing the line first is repetition, not recall: graded as hard at best.
+    if (liveEx.echo) sess.hinted = true;
+    // A sentence to translate or repeat says itself once as the card opens.
+    if (liveEx.speakFirst && !COURSE.noListening) {
+      const e = liveEx;
+      setTimeout(() => { if (liveEx === e && sess && !sess.reveal && sayRec.phase === 'idle') speak(e.speakFirst); }, 380);
+    }
   }
   const ex = liveEx;
   const item = ex.item;
   const fresh = S.cards[step.key] && S.cards[step.key].freshSkill;
 
   let promptBlock = '';
-  if (ex.audioOnly) {
+  if (ex.type === 'board') {
+    promptBlock = `<div class="q-kind">${esc(SKILL_LABEL[ex.skill])} · ${esc(item.name.split(' — ')[0])}${fresh ? ' · new exercise type' : ''}</div>
+      <div class="q-prompt pz-coach">${esc(pzCoach(ex.pz))}</div>`;
+  } else if (ex.enBuild) {
+    promptBlock = `<div class="q-kind">${esc(SKILL_LABEL[ex.skill])}${fresh ? ' · new exercise type' : ''}</div>
+      <div class="q-prompt">${esc(ex.prompt)}</div>
+      <div class="tr-row">
+        ${COURSE.noListening ? '' : `<button aria-label="Play audio" class="speak" data-speak="${esc(ex.target)}">${SPEAKER_SVG}</button>`}
+        <div class="tr-line${COURSE.hangul ? ' ko' : ''}">${rubyLine(ex.target, ex.sub)}</div>
+      </div>`;
+  } else if (ex.type === 'say' && ex.echo) {
+    const shown = !!(sess.echoShown || sess.reveal);
+    promptBlock = `<div class="q-kind">Listen and repeat${fresh ? ' · new exercise type' : ''}</div>
+      <div class="q-prompt">Repeat after the voice</div>
+      <div class="tr-row">
+        <button aria-label="Play it again" class="speak" data-speak="${esc(ex.answer)}">${SPEAKER_SVG}</button>
+        <div class="echo-line${COURSE.hangul ? ' ko' : ''}${shown ? ' shown' : ''}" id="echoline">${
+          String(ex.answer).split(/\s+/).map(w => `<span class="ew">${esc(w)}</span>`).join(' ')}</div>
+      </div>
+      ${shown && ex.hintRom && COURSE.hangul && S.settings.showRomanization ? `<div class="q-rom" style="margin-top:6px">${esc(ex.hintRom)}</div>` : ''}
+      <div class="echo-meta"><span>${esc(ex.target)}</span>${shown ? '' : '<button class="lk" data-act="echoreveal">Reveal</button>'}</div>`;
+  } else if (ex.audioOnly) {
     promptBlock = `<div class="q-kind">${esc(SKILL_LABEL[ex.skill])}</div>
       <div class="q-prompt">${esc(ex.prompt)}</div>
       <div class="row" style="justify-content:center;padding:8px 0 4px">
@@ -10859,7 +11546,7 @@ function renderExercise(step) {
     const showRom = !!ex.tileRom && (auto || !!sess.romTiles);
     const tile = (t, cls, attr) => `<button class="tile${cls}" ${attr}>${
       showRom ? `<span class="trom">${esc(ex.tileRom[t.w] || '')}</span>` : ''}${esc(t.w)}</button>`;
-    const hearable = !COURSE.noListening;
+    const hearable = !COURSE.noListening && !ex.enBuild;
     answerBlock = `<div class="build-target" id="buildtarget">${chosen.map((t, i) =>
       tile(t, '', `data-unpick="${i}"`)).join('') || `<span class="faint" style="font-size:13px;align-self:center">tap the words in order${hearable ? ' — each one is read out' : ''}</span>`}</div>
       <div class="build-pool">${ex.tiles.map(t =>
@@ -10868,14 +11555,16 @@ function renderExercise(step) {
         <button class="btn primary" data-act="submit" ${chosen.length ? '' : 'disabled'}>Check</button>
         <button class="btn ghost" data-act="giveup">Show me</button>
         ${ex.tileRom && !auto ? `<button class="btn ghost" data-act="romtiles">${sess.romTiles ? 'Hide sounds' : 'Sounds'}</button>` : ''}</div>`}`;
+  } else if (ex.type === 'board') {
+    answerBlock = renderBoardExercise(ex);
   } else if (ex.type === 'say') {
-    answerBlock = renderSayPanel(ex.answer, { inSession: true, done: !!sess.reveal,
+    answerBlock = renderSayCard(ex.answer, { done: !!sess.reveal, echo: !!ex.echo,
       hint: { rom: ex.hintRom || '', used: !!sess.hinted } });
   }
 
   const fb = sess.reveal ? renderFeedback(ex) : '';
 
-  return `<div class="q-card">${promptBlock}</div>${answerBlock}${fb}`;
+  return `<div class="q-card${ex.type === 'board' ? ' pz-card' : ''}">${promptBlock}</div>${answerBlock}${fb}`;
 }
 
 /* ---------- speaking ----------
@@ -11130,8 +11819,9 @@ function renderFeedback(ex) {
   const r = sess.reveal;
   const good = r.result === 'right' || r.result === 'close';
   const item = ex.item;
-  const answerLine = ex.romInput
-    ? `<div class="answer" style="font-family:var(--mono);font-size:19px">${esc(ex.answer)}</div>`
+  const answerLine = ex.enBuild ? `<div class="answer" style="font-size:18px">${esc(ex.answer)}</div>`
+    : ex.romInput || ex.type === 'board'
+    ? `<div class="answer" style="font-family:var(--mono);font-size:${ex.type === 'board' ? 16 : 19}px">${esc(ex.answer)}</div>`
     : `<div class="answer ko">${esc(ex.answer)}</div>`;
 
   const extra = [];
@@ -11139,11 +11829,13 @@ function renderFeedback(ex) {
   if (item.kind === 'hword' || item.kind === 'word') {
     extra.push(`<div class="note">${esc(item.ko)} · ${esc(item.rom)} — ${esc(item.en)}${item.conj ? ' (polite: ' + esc(item.conj) + ')' : ''}</div>`);
   }
+  if (ex.type === 'say' && good && ex.target) extra.push(`<div class="note">You said: ${esc(ex.target)}</div>`);
   if (item.note) extra.push(`<div class="note">${esc(item.note)}</div>`);
   if (ex.why) extra.push(`<div class="why">${esc(ex.why)}</div>`);
   if (item.ex && ex.skill !== 'cloze') extra.push(`<div class="why ko" style="font-size:15px">${esc(item.ex.ko)} <span class="faint" style="font-family:inherit;font-size:12.5px">— ${esc(item.ex.en)}</span></div>`);
 
   const verdict = r.result === 'right' ? 'Correct'
+    : r.solvedAfter ? 'Solved, after a wrong move — so it comes back sooner'
     : r.hinted && r.result === 'close' ? 'Right, with the help — counts as hard, so it comes back sooner'
     : r.recited && r.result === 'close' ? 'Nearly — so it comes back a little sooner'
     : r.recited && r.result === 'wrong' ? 'Not yet — it is back in the rotation'
@@ -11183,12 +11875,12 @@ function renderFeedback(ex) {
         <div class="verdict" style="color:var(--tx-dim);font-weight:500;font-size:12.5px">${verdict}</div>
       </div>
     </div>
-    ${r.result === 'right' && !ex.revealKo ? '' : answerLine}
+    ${r.result === 'right' && !ex.revealKo && ex.type !== 'board' ? '' : answerLine}
     ${extra.join('')}
     <div class="row" style="margin-top:12px">
       ${ex.speakAfter ? `<button aria-label="Play audio" class="speak" data-speak="${esc(ex.speakAfter)}">${SPEAKER_SVG}</button>` : ''}
       <button class="btn primary" data-act="next">Continue <span class="faint" style="font-weight:400;font-size:11.5px">↵</span></button>
-      ${good ? '<span class="faint" style="font-size:12px">Say it out loud once more.</span>' : ''}
+      ${good && ex.type !== 'board' ? '<span class="faint" style="font-size:12px">Say it out loud once more.</span>' : ''}
     </div>
     ${redeem}
     ${adjust}
@@ -12906,12 +13598,13 @@ function renderSettings() {
     <div class="field"><div class="lab">Shaky backlog limit
       <small>How many unsettled items — under three days of stability, or flagged as a weak spot — you tolerate before new material eases off. The reduction is proportional and never drops below one new item a day, so progress slows rather than stopping.</small></div>
       <div class="ctl"><input type="number" min="5" max="200" step="5" value="${S.settings.shakyLimit}" data-set="shakyLimit"></div></div>
-    ${COURSE.hangul ? `<div class="field"><div class="lab">Writing cards
-      <small>How a "write it in Korean" card takes your answer. With tiles, the blocks are the chunks a phrase is said in — a stem, an ending,
+    ${COURSE.hangul || COURSE.wordTiles ? `<div class="field"><div class="lab">Writing cards
+      <small>${COURSE.hangul ? `How a "write it in Korean" card takes your answer. With tiles, the blocks are the chunks a phrase is said in — a stem, an ending,
       a whole word — and they get bigger as the phrase settles. Now and then a turn is said from memory instead, and occasionally spelled syllable by syllable. The keyboard is the full production load;
-      "when it holds" hands it to you only once a word is settled.</small></div>
+      "when it holds" hands it to you only once a word is settled.`
+      : `How a "write it" card takes your answer. With tiles you tap the words, now and then say the answer from memory, and one turn in six still type it, accents included. The keyboard is the full production load; "when it holds" hands it to you only once a word is settled.`}</small></div>
       <div class="ctl"><select data-set="typedInput">
-        ${[['tiles', 'Syllable tiles'], ['auto', 'Keyboard once it holds'], ['keyboard', 'Keyboard always']].map(([v, l]) =>
+        ${[['tiles', COURSE.hangul ? 'Syllable tiles' : 'Word tiles'], ['auto', 'Keyboard once it holds'], ['keyboard', 'Keyboard always']].map(([v, l]) =>
       `<option value="${v}" ${S.settings.typedInput === v ? 'selected' : ''}>${l}</option>`).join('')}
       </select></div></div>` : ''}
     <div class="field"><div class="lab">Skip the Hangul stage
@@ -12932,6 +13625,13 @@ function renderSettings() {
       <div class="ctl"><select data-set="speakRung">
         ${[['phrases', 'Phrases & sentences'], ['all', 'Every word'], ['off', 'Off']].map(([v, l]) =>
       `<option value="${v}" ${S.settings.speakRung === v ? 'selected' : ''}>${l}</option>`).join('')}
+      </select></div></div>
+    <div class="field"><div class="lab">How a speaking card starts
+      <small>Repeat first: while a card is new the voice says the line and you say it back, and once it has stuck you say it from memory.
+      Repeating is easier and is graded as "hard" at best, so those cards come round a little sooner. From memory is the stronger practice and the harder one.</small></div>
+      <div class="ctl"><select data-set="speakMode">
+        ${[['auto', 'Repeat first, then from memory'], ['repeat', 'Always repeat after the voice'], ['recall', 'Always from memory']].map(([v, l]) =>
+      `<option value="${v}" ${S.settings.speakMode === v ? 'selected' : ''}>${l}</option>`).join('')}
       </select></div></div>
     <div class="field"><div class="lab">Check my pronunciation
       <small>${Voice.canListen
@@ -13230,7 +13930,7 @@ document.addEventListener('click', e => {
     return;
   }
 
-  const t = e.target.closest('[data-view],[data-act],[data-pick],[data-jamo],[data-acc],[data-speak],[data-expand],[data-pickt],[data-unpick],[data-toggle],[data-grade],[data-conv],[data-selfgrade],[data-sample],[data-settheme],[data-buytheme],[data-equip],[data-branch],[data-course],[data-node],[data-recite],[data-pair],[data-deckmark],[data-drillone],[data-resetcard]');
+  const t = e.target.closest('[data-view],[data-act],[data-pick],[data-jamo],[data-acc],[data-speak],[data-expand],[data-pickt],[data-unpick],[data-toggle],[data-grade],[data-conv],[data-selfgrade],[data-sample],[data-settheme],[data-buytheme],[data-equip],[data-branch],[data-course],[data-node],[data-recite],[data-pair],[data-deckmark],[data-drillone],[data-resetcard],[data-sq]');
   if (!t) return;
 
   Sfx.resume();
@@ -13262,6 +13962,7 @@ document.addEventListener('click', e => {
   if (t.dataset.pick) { pickMC(t.dataset.pick); return; }
   if (t.dataset.jamo) { composer.input(t.dataset.jamo); if (kbShift) kbShift = false; render(); return; }
   if (t.dataset.pickt != null) { pickTile(parseInt(t.dataset.pickt, 10)); return; }
+  if (t.dataset.sq != null) { pzTap(parseInt(t.dataset.sq, 10)); return; }
   if (t.dataset.pair) { const [side, id] = [t.dataset.pair.slice(0, 2), t.dataset.pair.slice(3)]; pickPair(side, id); return; }
   if (t.dataset.deckmark != null) { deckMark(t.dataset.deckmark === '1'); return; }
   if (t.dataset.unpick != null) { sess.build.splice(parseInt(t.dataset.unpick, 10), 1); render(); return; }
@@ -13286,6 +13987,7 @@ document.addEventListener('click', e => {
   if (act === 'giveup') { giveUp(); return; }
   if (act === 'recite') { reciteCheck(); return; }
   if (act === 'romtiles') { sess.romTiles = !sess.romTiles; render(); return; }
+  if (act === 'pzhint') { pzHint(); return; }
   if (act === 'deckmic') { deckMic(); return; }
   if (act === 'deckflip') { deckFlip(false); return; }
   if (act === 'sayhint') { sess.hinted = true; if (liveEx) speak(liveEx.answer); render(); return; }
@@ -13340,6 +14042,17 @@ document.addEventListener('click', e => {
   if (act === 'sayStop') { sayStop(); return; }
   if (act === 'sayPlay') { Voice.play(sayRec.url); return; }
   if (act === 'sayCompare') { sayCompare(t.dataset.saytarget, t); return; }
+  if (act === 'sayAB') { sayAB(t.dataset.saytarget); return; }
+  if (act === 'echoreveal') { sess.echoShown = true; render(); return; }
+  if (act === 'nospeak') {
+    // Somewhere you cannot talk: speaking cards step aside for this session.
+    // Nothing is graded and they are still due afterwards.
+    if (Voice.recording) Voice.cancel();
+    sess.noSpeak = true;
+    showToast('Speaking is off for this session. Those cards will wait.');
+    advance();
+    return;
+  }
 
   /* installing */
   if (act === 'install') { doInstall(); return; }
@@ -13824,7 +14537,7 @@ function pickTile(i) {
   sess.build.push(tile);
   // A tile says its word as it lands, the way Duolingo's do. One word gives
   // nothing about the order away, and hearing it is half of learning it.
-  if (!COURSE.noListening) speak(tile.w);
+  if (!COURSE.noListening && !ex.enBuild) speak(tile.w);
   if (ex.oneBlock) { submitAnswer(); return; }
   render();
 }
@@ -13836,11 +14549,11 @@ function submitAnswer() {
 
   if (ex.recite) { reciteCheck(); return; }
   if (ex.sylTiles) {
-    raw = (sess.build || []).map(t => t.w).join('');
+    raw = (sess.build || []).map(t => t.w).join(COURSE.hangul ? '' : ' ');
     result = checkText(ex, raw);
   } else if (ex.type === 'build') {
     raw = (sess.build || []).map(t => t.w).join(' ');
-    result = normKo(raw) === normKo(ex.answer) ? 'right' : 'wrong';
+    result = (ex.enBuild ? normEn(raw) === normEn(ex.answer) : normKo(raw) === normKo(ex.answer)) ? 'right' : 'wrong';
   } else if (ex.romInput) {
     raw = (document.getElementById('ansbox') || {}).value || '';
     result = checkText(ex, raw);
@@ -14317,6 +15030,229 @@ function sayCompare(target, btn) {
   speak(target, btn, () => { if (url && sayRec.url === url) setTimeout(() => Voice.play(url), 220); });
 }
 
+/* ---------------------------------------------------------------
+   THE BOARD — puzzles you solve by moving the pieces.
+   ------------------------------------------------------------
+   The chess course used to be notation and prose with no board in it,
+   which is like teaching a language without ever hearing it. A concept
+   that has puzzles gets a `solve` rung, first on its ladder: a position,
+   a line from the coach, and you make the move.
+
+   Three things about how it is built are deliberate.
+   · One concept, several positions. The card is the idea (the fork, the
+     back rank); each review brings a different position with that idea
+     in it, so what gets learned is the pattern and not one diagram.
+   · The coaching fades. The first two showings say what to do, move by
+     move; after that the card states the goal and nothing else.
+   · A wrong move is a miss, and you still finish the puzzle. The second
+     wrong move draws the arrow. Asking for the arrow first caps the
+     grade at "hard", the same rule as every other hint. A move that
+     also wins but is not the point is neither: it is handed back with
+     a note, and nothing is counted against you. */
+const PIECE_SVG = {
+  p: '<circle cx="22.5" cy="13.5" r="6.5"/><path d="M15 35c.5-7.500 3.500-9.500 4.500-14.500h6c1 5 4 7 4.500 14.500z"/><rect x="10" y="34.500" width="25" height="5.500" rx="2"/>',
+  r: '<path d="M11 8h5.500v3.500h3.500V8h5v3.500h3.500V8H34v9.500l-3.500 3v10.500l3.500 3.500H11l3.500-3.500V20.500L11 17.500z"/><rect x="8.500" y="34.500" width="28" height="5.500" rx="2"/>',
+  n: '<path d="M13.500 34.500c.5-8.500 3.500-11.500 8-15.500l-5.500 1.500-3 3.500-3.500-3 6-10 3-5 3 4.500c9 2 13.500 9.500 13 24z"/><rect x="8.500" y="34.500" width="28" height="5.500" rx="2"/>',
+  b: '<circle cx="22.5" cy="6.500" r="2.800"/><path d="M22.5 9.500c6.500 5 8.500 9 8.500 13 0 4-2.500 6-4 8l3.500 4.500h-16l3.500-4.500c-1.500-2-4-4-4-8 0-4 2-8 8.500-13z"/><rect x="8.500" y="34.500" width="28" height="5.500" rx="2"/>',
+  q: '<circle cx="6.500" cy="13" r="2.600"/><circle cx="14.500" cy="8.500" r="2.600"/><circle cx="22.5" cy="7" r="2.600"/><circle cx="30.500" cy="8.500" r="2.600"/><circle cx="38.500" cy="13" r="2.600"/><path d="M7.500 15.500l5 17h20l5-17-7.500 9-1-13-6.500 12-6.500-12-1 13z"/><rect x="8.500" y="33" width="28" height="7" rx="2.500"/>',
+  k: '<path d="M20.800 2.500h3.400v3.800h3.800v3.200h-3.800v4h-3.400v-4H17V6.300h3.800z"/><path d="M22.5 14.500c-4-4.500-13.500-3-13.500 5 0 5 4.500 8.500 5.500 13.500h16c1-5 5.500-8.500 5.500-13.500 0-8-9.500-9.500-13.500-5z"/><rect x="8.500" y="33" width="28" height="7" rx="2.500"/>'
+};
+const pieceSvg = p => `<svg class="pc ${p === p.toUpperCase() ? 'w' : 'b'}" viewBox="0 0 45 45" aria-hidden="true">${PIECE_SVG[p.toLowerCase()]}${
+  p.toLowerCase() === 'b' ? '<path class="cut" d="M22.5 16v8M19 20h7"/>' : p.toLowerCase() === 'n' ? '<circle class="eye" cx="19.500" cy="15.500" r="1.500"/>' : ''}</svg>`;
+const PIECE_NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+
+/* The board as HTML. `o.flip` puts Black at the bottom; `o.live` makes the
+   squares tappable. Arrows are drawn in board units over the grid. */
+function boardHtml(pos, o) {
+  o = o || {};
+  const cells = [];
+  for (let d = 0; d < 64; d++) {
+    const i = o.flip ? 63 - d : d;
+    const r = Math.floor(i / 8), c = i % 8, p = pos.b[i];
+    let cls = 'sq ' + ((r + c) % 2 ? 'dk' : 'lt');
+    if (o.sel === i) cls += ' sel';
+    if (o.last && o.last.includes(i)) cls += ' last';
+    if (o.check === i) cls += ' chk';
+    if (o.shake === i) cls += ' shake';
+    const dot = o.targets && o.targets.includes(i) ? `<i class="dot${p !== '' ? ' cap' : ''}"></i>` : '';
+    const file = Math.floor(d / 8) === 7 ? `<em class="cf">${'abcdefgh'[c]}</em>` : '';
+    const rank = d % 8 === 0 ? `<em class="cr">${8 - r}</em>` : '';
+    let piece = '';
+    if (p !== '') {
+      const mv = o.anim && o.anim.to === i ? ` style="--dx:${o.anim.dx * 100}%;--dy:${o.anim.dy * 100}%"` : '';
+      piece = `<span class="pcw${mv ? ' mv' : ''}"${mv}>${pieceSvg(p)}</span>`;
+    }
+    const label = Chess.name(i) + (p !== '' ? ', ' + (Chess.side(p) === 'w' ? 'white ' : 'black ') + PIECE_NAME[p.toLowerCase()] : '');
+    cells.push(o.live
+      ? `<button class="${cls}" data-sq="${i}" aria-label="${label}">${rank}${file}${piece}${dot}</button>`
+      : `<div class="${cls}">${rank}${file}${piece}</div>`);
+  }
+  const xy = i => { const d = o.flip ? 63 - i : i; return [d % 8 + 0.5, Math.floor(d / 8) + 0.5]; };
+  const arrows = (o.arrows || []).map(([a, b]) => {
+    const [x1, y1] = xy(a), [x2, y2] = xy(b);
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    // stop short of the centre so the arrowhead lands on the square, not past it
+    return `<line x1="${x1 + ux * 0.28}" y1="${y1 + uy * 0.28}" x2="${x2 - ux * 0.34}" y2="${y2 - uy * 0.34}" marker-end="url(#pzah)"/>`;
+  }).join('');
+  return `<div class="board${o.flip ? ' flip' : ''}${o.live ? ' live' : ''}">${cells.join('')}${arrows ? `<svg class="arrows" viewBox="0 0 8 8" aria-hidden="true">
+      <defs><marker id="pzah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.200" markerHeight="3.200" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>${arrows}</svg>` : ''}</div>`;
+}
+
+/* The line as it would be written down — the board and the notation are
+   the same thing, and seeing them side by side is how that sinks in. */
+function pzLine(pzl) {
+  const black = Chess.parse(pzl.fen).turn === 'b';
+  let out = '', n = 1;
+  pzl.san.forEach((s, i) => {
+    const whiteMove = black ? i % 2 === 1 : i % 2 === 0;
+    if (i === 0 && black) out += '1\u2026 ';
+    else if (whiteMove) out += (out ? ' ' : '') + n + '. ';
+    else out += ' ';
+    out += s;
+    if (!whiteMove) n++;
+  });
+  return out.trim();
+}
+
+function makeBoardExercise(ex, card) {
+  const list = ex.item.puzzles;
+  const reps = card ? (card.reps || 0) : 0;
+  const pzl = list[reps % list.length];
+  const pos = Chess.parse(pzl.fen);
+  ex.type = 'board';
+  ex.answer = pzLine(pzl);
+  ex.why = ex.item.name + ' — ' + ex.item.pattern;
+  ex.pz = {
+    pzl, pos, step: 0, sel: null, targets: [], wrongs: 0, last: null, busy: false, done: false,
+    flip: pos.turn === 'b', msg: '', arrow: false, anim: null, shake: null,
+    coached: reps < 2           // the first two showings say what to do; after that, only the goal
+  };
+  return ex;
+}
+
+function pzCoach(z) {
+  return z.coached ? z.pzl.say[Math.min(z.pzl.say.length - 1, Math.floor(z.step / 2))] : z.pzl.goal;
+}
+
+function renderBoardExercise(ex) {
+  const z = ex.pz;
+  const done = !!sess.reveal;
+  const side = z.flip ? 'Black' : 'White';
+  const k = Chess.inCheck(z.pos, z.pos.turn) ? z.pos.b.indexOf(z.pos.turn === 'w' ? 'K' : 'k') : null;
+  const want = z.pzl.moves[z.step];
+  const arrows = (z.arrow || (done && sess.reveal.result === 'shown')) && want && z.step % 2 === 0
+    ? [[Chess.idx(want.slice(0, 2)), Chess.idx(want.slice(2, 4))]] : [];
+  const board = boardHtml(z.pos, {
+    flip: z.flip, live: !done && !z.busy, sel: z.sel, targets: z.targets, last: z.last,
+    check: k, arrows, anim: z.anim, shake: z.shake
+  });
+  z.anim = null; z.shake = null;          // each plays once, on the render where it happened
+  const steps = Math.ceil(z.pzl.moves.length / 2);
+  return `${board}
+    <div class="pz-foot">
+      <span class="pz-side"><i class="${z.flip ? 'b' : 'w'}"></i>You play ${side}${steps > 1 ? ` · move ${Math.min(steps, Math.floor(z.step / 2) + 1)} of ${steps}` : ''}</span>
+      ${z.msg && !done ? `<span class="pz-msg">${esc(z.msg)}</span>` : ''}
+    </div>
+    ${done ? '' : `<div class="row" style="margin-top:10px">
+      <button class="btn ghost" data-act="pzhint" ${z.arrow ? 'disabled' : ''}>Hint</button>
+      <button class="btn ghost" data-act="giveup">Show me</button>
+      ${sess.hinted ? '<span class="faint" style="font-size:12px">arrow shown — grades as hard at best</span>' : ''}
+    </div>`}`;
+}
+
+function pzTap(i) {
+  const ex = liveEx;
+  if (!ex || ex.type !== 'board' || !sess || sess.reveal) return;
+  const z = ex.pz;
+  if (z.busy || z.done || z.step % 2) return;
+  const p = z.pos.b[i];
+  const mine = p !== '' && Chess.side(p) === z.pos.turn;
+  if (z.sel != null && z.targets.includes(i)) {
+    const from = z.sel;
+    const m = Chess.find(z.pos, Chess.name(from) + Chess.name(i) + 'q');
+    if (m) { pzTry(m); return; }
+  }
+  if (mine && i !== z.sel) {
+    z.sel = i;
+    z.targets = Chess.legal(z.pos, i).map(m => m.to).filter((t, n, a) => a.indexOf(t) === n);
+    z.msg = z.targets.length ? '' : 'That piece has no legal move.';
+    Sfx.play('tap');
+  } else { z.sel = null; z.targets = []; }
+  render();
+}
+
+const pzDelta = (z, m) => {
+  const d = i => { const k = z.flip ? 63 - i : i; return [k % 8, Math.floor(k / 8)]; };
+  const [fx, fy] = d(m.from), [tx, ty] = d(m.to);
+  return { to: m.to, dx: fx - tx, dy: fy - ty };
+};
+
+function pzTry(m) {
+  const ex = liveEx, z = ex.pz;
+  const u = Chess.uci(m), want = z.pzl.moves[z.step];
+  const next = Chess.make(z.pos, m);
+  const lastMove = z.step === z.pzl.moves.length - 1;
+  const mates = !!z.pzl.mate && Chess.isMate(next);
+  const alt = z.step === 0 && (z.pzl.alt || []).includes(u);
+  z.sel = null; z.targets = [];
+  if (u === want || alt || mates) {
+    z.pos = next; z.last = [m.from, m.to]; z.anim = pzDelta(z, m); z.msg = ''; z.arrow = false;
+    Sfx.play('pop');
+    if (lastMove || alt || mates) { z.done = true; pzFinish(); return; }
+    z.step++; z.busy = true;
+    render();
+    scheduleFx(() => {
+      if (liveEx !== ex || sess.reveal) return;
+      const r = Chess.find(z.pos, z.pzl.moves[z.step]);
+      if (r) { z.pos = Chess.make(z.pos, r); z.last = [r.from, r.to]; z.anim = pzDelta(z, r); Sfx.play('tap'); }
+      z.step++; z.busy = false;
+      render();
+    }, 620);
+    return;
+  }
+  const soft = ((z.pzl.soft || {})[z.step] || []).includes(u);
+  if (soft) z.msg = 'That works too, but it is not the move this one is about. Look again.';
+  else {
+    z.wrongs++;
+    z.msg = z.wrongs >= 2 ? 'Not that one. Follow the arrow.' : 'Not that one. Look again.';
+    if (z.wrongs >= 2) z.arrow = true;
+    Sfx.play('wrong');
+  }
+  z.shake = m.from;
+  render();
+}
+
+function pzHint() {
+  const ex = liveEx;
+  if (!ex || ex.type !== 'board' || sess.reveal) return;
+  ex.pz.arrow = true;
+  sess.hinted = true;
+  render();
+}
+
+/* Solved. A wrong move on the way is a miss however it ended; the arrow
+   asked for is "hard" at best; clean is clean. */
+function pzFinish() {
+  const ex = liveEx, z = ex.pz;
+  const elapsed = Date.now() - exStart;
+  const result = z.wrongs ? 'wrong' : sess.hinted ? 'close' : 'right';
+  const grade = z.wrongs ? 1 : hintedGrade(elapsed < FLUENT_MS.board * Math.ceil(z.pzl.moves.length / 2) ? 4 : 3);
+  const line = scoreAnswer(ex, result, elapsed, grade);
+  sess.reveal = { result, raw: '', line, hinted: !!sess.hinted && !z.wrongs, solvedAfter: z.wrongs };
+  render();
+}
+
+/* The teaching card's board: the first position of the idea, with the key
+   move drawn on it. A worked example before the first puzzle. */
+function pzDemo(item) {
+  const pzl = item.puzzles && item.puzzles[0];
+  if (!pzl) return '';
+  const pos = Chess.parse(pzl.fen);
+  const m = pzl.moves[0];
+  return `<div class="pz-demo">${boardHtml(pos, { flip: pos.turn === 'b', arrows: [[Chess.idx(m.slice(0, 2)), Chess.idx(m.slice(2, 4))]] })}
+    <div class="faint" style="font-size:12.5px;margin-top:8px;text-align:center">${esc(pzl.say[0])} <span style="font-family:var(--mono)">${esc(pzl.san[0])}</span></div></div>`;
+}
+
 /* ---------- practice rounds: matching pairs and the say-it deck ----------
    Two quick formats from the lesson style the learner said worked best for
    them (Duolingo's): match five words to their meanings, and say a short run
@@ -14571,6 +15507,7 @@ async function sayStart(target) {
   render();
   const n = syllableCount(target) || String(target).split(/\s+/).length * 2;
   try {
+    Voice.onlive = txt => echoLive(txt);
     await Voice.start({
       listen: sayCanScore(),
       maxMs: Math.min(20000, Math.max(6000, 4000 + n * 700)),
@@ -14606,8 +15543,101 @@ async function sayStop() {
     if (best) { sayRec.heard = best.text; sayRec.score = best.score; }
   }
   sayRec.phase = 'done';
+  const inCard = view === 'session' && sess && !sess.reveal && liveEx && liveEx.type === 'say';
+  if (inCard && voiced) sess.echoShown = true;      // you have said it: the line is no longer a secret
   render();
   gradeSayIfScored();
+  // Nothing scored it, so your ear does: your take, then the voice, back to back.
+  if (inCard && voiced && !sess.reveal) sayAB(sayRec.target);
+}
+
+/* Your recording, then the model. A take made after this has heard the
+   answer, and is graded as such. */
+function sayAB(target) {
+  const url = sayRec.url;
+  if (sayRec.target === target) sayRec.modelHeard = true;
+  const a = url ? Voice.play(url) : null;
+  const then = () => { if (sayRec.url === url && sayRec.phase === 'done' && sess && !sess.reveal) speak(target); };
+  if (a) { a.onended = then; a.onerror = then; } else then();
+}
+
+/* Light the words of the line as the recogniser reports hearing them. Done
+   on the element itself: redrawing the card mid-take would reset the mic. */
+function echoLive(heard) {
+  const el = document.getElementById('echoline');
+  if (!el) return;
+  const norm = t => COURSE.hangul ? stripKo(t) : String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '');
+  const h = norm(heard);
+  let from = 0;
+  el.querySelectorAll('.ew').forEach(sp => {
+    const w = norm(sp.textContent).trim();
+    const at = w ? h.indexOf(w, from) : -1;
+    if (at !== -1) { sp.classList.add('on'); from = at + w.length; }
+  });
+}
+
+/* The speaking card inside a session. One wide button, and after a take
+   either the machine passes it or you hear the two back to back and say how
+   it went. Everything else the old panel printed — syllable counts, pace,
+   three paragraphs about recognisers — is gone from here. */
+function renderSayCard(target, opts) {
+  if (opts.done) return '';
+  const mine = sayRec.target === target;
+  const rec = mine && sayRec.phase === 'rec';
+  const arming = mine && sayRec.phase === 'arming';
+  const scoring = mine && sayRec.phase === 'scoring';
+  const has = mine && sayRec.phase === 'done';
+  const busy = arming || scoring;
+  const grade = `<div class="say-grade">
+      <button class="btn primary" data-selfgrade="3">Got it</button>
+      <button class="btn" data-selfgrade="2">Almost</button>
+      <button class="btn ghost" data-selfgrade="1">Not yet</button>
+    </div>`;
+  const foot = extra => `<div class="say-foot">${extra || ''}
+      <button class="lk" data-act="giveup">Show me</button>
+      <button class="lk" data-act="nospeak">Can\u2019t speak now</button></div>`;
+  const hinted = opts.hint && opts.hint.used && !opts.echo;
+  const model = hinted ? `<div class="say-model">
+      <div class="row" style="gap:10px;align-items:flex-start">
+        <div style="flex:1"><div class="${COURSE.hangul ? 'ko' : ''}">${esc(target)}</div>
+          ${opts.hint.rom ? `<div class="q-rom">${esc(opts.hint.rom)}</div>` : ''}</div>
+        <button aria-label="Play audio" class="speak" data-speak="${esc(target)}">${SPEAKER_SVG}</button>
+      </div></div>` : '';
+
+  if (!Voice.canRecord) {
+    return `<div class="saycard">${model}
+      <p class="say-note">This browser will not give a page the microphone. Say it out loud anyway, then say how it went.</p>
+      ${grade}${foot(opts.echo || hinted ? '' : '<button class="lk" data-act="sayhint">Hear it first</button>')}</div>`;
+  }
+
+  const label = arming ? 'One moment\u2026' : rec ? 'Listening \u2014 pause when you are done'
+    : scoring ? (sayCanScore() ? 'Checking\u2026' : 'One moment\u2026') : has ? 'Say it again' : 'Tap and say it';
+  const mic = `<button class="mic wide${rec ? ' rec' : ''}" ${busy ? 'disabled' : ''}
+      data-act="${rec ? 'sayStop' : 'sayStart'}" data-saytarget="${esc(target)}"
+      aria-label="${rec ? 'Stop recording' : 'Start recording'}">${rec ? STOP_SVG : MIC_SVG}<span>${label}</span></button>`;
+
+  let after = '';
+  if (rec) after = `<canvas class="wave" id="wavecanvas" data-beats="0" aria-label="Your voice, as loudness over time"></canvas>`;
+  if (has) {
+    const voiced = speechSpan(sayRec.env).voiced;
+    if (!voiced) after = `<p class="say-note">Nothing reached the microphone. Hold the phone a little closer and say it again. Nothing was graded.</p>`;
+    else {
+      const heard = sayRec.score != null
+        ? `<div class="say-heard">Heard <span class="${COURSE.hangul ? 'ko' : ''}">${diffSyllables(target, sayRec.heard || '').map(d => d.ok ? `<b>${esc(d.ch)}</b>` : `<s>${esc(d.ch)}</s>`).join('')}</span></div>` : '';
+      const note = sayRec.score != null ? 'It mishears learners often. If you said it right, say so.'
+        : !S.settings.autoListen ? 'Yours, then the voice. How did it compare?'
+        : Voice.srDead ? 'This device cannot check speech in this app, so your ear is the judge. Yours plays, then the voice.'
+        : 'It did not catch that one. Yours plays, then the voice \u2014 you be the judge.';
+      after = `<canvas class="wave" id="wavecanvas" data-beats="0" aria-label="Your recording"></canvas>
+        ${heard}<p class="say-note">${note}</p>${grade}
+        <div class="say-foot"><button class="lk" data-act="sayAB" data-saytarget="${esc(target)}">${PLAY_SVG} Play both again</button></div>`;
+    }
+  }
+  return `<div class="saycard">${model}
+    ${sayRec.err ? `<div class="notice" style="margin-bottom:12px">${esc(sayRec.err)}</div>` : ''}
+    ${mic}${after}
+    ${rec || busy ? '' : foot(opts.echo || hinted || has ? '' : '<button class="lk" data-act="sayhint">Hear it first</button>')}
+  </div>`;
 }
 
 /* A machine score is only allowed to grade the card when there IS one.
