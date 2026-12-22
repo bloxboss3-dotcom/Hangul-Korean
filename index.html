@@ -496,6 +496,7 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .board .arrows line { stroke: var(--good); stroke-width: .17; stroke-linecap: round; opacity: .92; }
 .board .arrows marker path { fill: var(--good); }
 .q-card.pz-card { min-height: 0; padding: 13px 16px 14px; }
+.pn-face .pn-pc { width: 62%; height: 62%; fill: currentColor; stroke: none; }
 .q-card.pz-card .pz-coach { font-size: 18px; font-weight: 650; color: var(--tx); line-height: 1.35; }
 .pz-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between;
   width: min(100%, 440px); margin: 10px auto 0; font-size: 12.500px; color: var(--tx-dim); }
@@ -1007,6 +1008,8 @@ input[type=range] { width: 160px; accent-color: var(--accent); }
 .btn.primary { --lip-c: color-mix(in srgb, var(--accent2) 50%, #04140e); box-shadow: 0 var(--lip) 0 var(--lip-c); }
 .btn.ghost { --lip-c: var(--line); }
 .btn.sm { --lip: 3px; }
+.btn.two { flex-direction: column; gap: 0; }
+.btn .btn-sub { display: block; font-size: 12.500px; font-weight: 500; opacity: .78; margin-top: 2px; letter-spacing: 0; text-transform: none; }
 .btn:active:not(:disabled), .opt:active:not(:disabled), .tile:active {
   transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--lip-c);
 }
@@ -4361,6 +4364,18 @@ const CH_UNITS_A = [
     goal: 'Recognise the five motifs that decide most games below master level.',
     grammar: [
       {
+        id: 'g_mate1', name: "Mate in one",
+        pattern: '',
+        explain: "Checkmate is a check with no answer: the king cannot step away, nothing can block, and the checking piece cannot be taken. Before any other move, look at every check you have. One of them may end the game.",
+        examples: []
+      },
+      {
+        id: 'g_hanging', name: "Take what is free",
+        pattern: '',
+        explain: "A piece that nothing guards is hanging, and the simplest way to win a game is to take it. Count attackers and defenders on every capture: if you attack a piece more times than it is defended, it is yours.",
+        examples: []
+      },
+      {
         id: 'g_fork', name: 'The fork — one piece, two targets',
         pattern: 'a knight on the right square hits both',
         explain: 'They can only save one. Knights fork best because nothing they attack can attack them back, and a knight check that also hits the queen is the most common way a game ends abruptly.',
@@ -4381,7 +4396,7 @@ const CH_UNITS_A = [
         ]
       },
       {
-        id: 'g_skewer', name: 'Skewer and discovered attack',
+        id: 'g_skewer', name: 'The skewer',
         pattern: 'a pin backwards · move one piece, a second one attacks',
         explain: 'A skewer is a pin with the values reversed: the valuable piece is in front and has to move, so you take what was behind it. A discovered attack moves one piece out of the way so the piece behind it does the work, and the moving piece can be doing something of its own at the same time.',
         examples: [
@@ -4389,6 +4404,18 @@ const CH_UNITS_A = [
           { ko: 'Nxe5', rom: 'knight takes e5', en: 'Discovered attack: the knight moves and a bishop behind it hits the queen.' },
           { ko: 'Qh5', rom: 'queen h5', en: 'Two threats at once is the whole idea.' }
         ]
+      },
+      {
+        id: 'g_discover', name: "Discovered attack",
+        pattern: '',
+        explain: "When one of your pieces stands in front of another, moving the front one opens the line for the one behind. If the piece that moves makes a threat of its own, your opponent has two problems and only one move.",
+        examples: []
+      },
+      {
+        id: 'g_doublecheck', name: "Double check",
+        pattern: '',
+        explain: "A discovered check where the piece that moves gives check as well. Two checks at once cannot be blocked or captured away, so the king has to move, and that usually costs it everything.",
+        examples: []
       },
       {
         id: 'g_backrank', name: 'The back rank',
@@ -4409,6 +4436,12 @@ const CH_UNITS_A = [
           { ko: 'Qg8+', rom: 'queen g8 check', en: 'The sacrifice that forces the rook to g8.' },
           { ko: 'Nh6+', rom: 'knight h6 check', en: 'A double check: the queen behind the knight checks too.' }
         ]
+      },
+      {
+        id: 'g_mate2', name: "Mate in two",
+        pattern: '',
+        explain: "Your first move has to leave only replies that all lose to the same finish. Look at checks first, then at moves that take away the last squares the king has.",
+        examples: []
       }
     ],
     vocab: [
@@ -4461,6 +4494,18 @@ const CH_UNITS_B = [
           { ko: 'd4', rom: 'd-four', en: 'The pawn only advances once the road is clear.' },
           { ko: 'd8=Q', rom: 'd8 equals queen', en: 'Promotion — written with an equals sign and the piece.' }
         ]
+      },
+      {
+        id: 'g_rookend', name: "Rook endings",
+        pattern: '',
+        explain: "Rook endings are the ones you will actually reach. An active rook wins them: behind a passed pawn, on the seventh rank, or cutting the other king off from the action.",
+        examples: []
+      },
+      {
+        id: 'g_queenend', name: "Queen endings",
+        pattern: '',
+        explain: "A queen alone can check for ever, or fork a king and anything left loose. Look for the check that picks something up, and keep your own king out of the same trouble.",
+        examples: []
       }
     ],
     vocab: [
@@ -4521,6 +4566,146 @@ const CH_UNITS_B = [
       { ko: 'fianchetto', rom: 'fianchetto', en: 'a bishop developed to g2 or b2, on the long diagonal', pos: 'term' },
       { ko: 'transposition', rom: 'transposition', en: 'reaching a known position by a different order of moves', pos: 'term' }
     ]
+  },
+  {
+    id: 'U5', title: "Combinations: making a tactic work",
+    goal: "Win material when the tactic is not sitting there yet and has to be set up.",
+    grammar: [
+      {
+        id: 'g_deflect', name: "Deflection",
+        pattern: '',
+        explain: "A defender can only do one job. Attack it, or offer it something it has to take, and whatever it was guarding falls.",
+        examples: []
+      },
+      {
+        id: 'g_attract', name: "Attraction",
+        pattern: '',
+        explain: "Lure a piece, usually the king or queen, onto the square where your tactic works. The bait is often a sacrifice it cannot refuse.",
+        examples: []
+      },
+      {
+        id: 'g_remove', name: "Remove the defender",
+        pattern: '',
+        explain: "If one piece is all that holds a position together, take it. Whatever recaptures is not doing the old job.",
+        examples: []
+      },
+      {
+        id: 'g_trapped', name: "The trapped piece",
+        pattern: '',
+        explain: "A piece with no safe square is as good as won. Take away its last retreat, then attack it.",
+        examples: []
+      },
+      {
+        id: 'g_inbetween', name: "The in-between move",
+        pattern: '',
+        explain: "Before the obvious recapture, look for a check or a bigger threat. If your opponent has to answer it, you make the expected move afterwards on better terms.",
+        examples: []
+      },
+      {
+        id: 'g_xray', name: "The x-ray",
+        pattern: '',
+        explain: "A rook, bishop or queen still controls a line through the piece standing on it. Count that hidden attacker or defender, because it decides who wins the exchange.",
+        examples: []
+      },
+      {
+        id: 'g_clearance', name: "Clearance",
+        pattern: '',
+        explain: "Sometimes your own piece is in the way of the winning move. Move it with a threat, and the square or line it leaves behind is the point.",
+        examples: []
+      },
+      {
+        id: 'g_interfere', name: "Interference",
+        pattern: '',
+        explain: "Put a piece on the line between two of your opponent’s pieces and they stop protecting each other.",
+        examples: []
+      },
+      {
+        id: 'g_sacrifice', name: "The sacrifice",
+        pattern: '',
+        explain: "Giving up material is right when what follows is forced and worth more. Work the line out to the end before you let go of the piece.",
+        examples: []
+      },
+      {
+        id: 'g_quiet', name: "The quiet move",
+        pattern: '',
+        explain: "Not every winning move is a check or a capture. A calm move that sets up a threat with no answer is the hardest kind to see, so look for it when the loud moves fail.",
+        examples: []
+      },
+      {
+        id: 'g_zugzwang', name: "Zugzwang",
+        pattern: '',
+        explain: "Your opponent would be fine if they could pass, but every move they have makes things worse. Find the move that leaves them in that spot.",
+        examples: []
+      },
+      {
+        id: 'g_exposed', name: "The exposed king",
+        pattern: '',
+        explain: "A king with no pawns or pieces around it cannot survive checks from several directions. Keep checking, and bring one more attacker.",
+        examples: []
+      },
+      {
+        id: 'g_passed', name: "The far-advanced pawn",
+        pattern: '',
+        explain: "A pawn one or two steps from promotion is worth a piece, because stopping it ties something down. Use tactics to push it home.",
+        examples: []
+      }
+    ],
+    vocab: []
+  },
+  {
+    id: 'U6', title: "Mating patterns",
+    goal: "Recognise the standard ways a king gets mated, and finish them without hesitating.",
+    grammar: [
+      {
+        id: 'g_mate3', name: "Mate in three",
+        pattern: '',
+        explain: "Three forcing moves. Start from the checks, picture the position after each reply, and only play the first move once you can see the last.",
+        examples: []
+      },
+      {
+        id: 'g_arabian', name: "The Arabian mate",
+        pattern: '',
+        explain: "A rook and a knight trap a king in the corner: the knight guards the rook and the escape square at the same time.",
+        examples: []
+      },
+      {
+        id: 'g_anastasia', name: "Anastasia’s mate",
+        pattern: '',
+        explain: "A knight takes away the king’s squares on one side, and a rook or queen mates along the edge on the other.",
+        examples: []
+      },
+      {
+        id: 'g_boden', name: "Boden’s mate",
+        pattern: '',
+        explain: "Two bishops on crossing diagonals mate a king hemmed in by its own pieces. A queen sacrifice often opens the second diagonal.",
+        examples: []
+      },
+      {
+        id: 'g_hook', name: "The hook mate",
+        pattern: '',
+        explain: "A rook mates right next to the king, guarded by a knight that a pawn guards in turn.",
+        examples: []
+      },
+      {
+        id: 'g_dovetail', name: "The dovetail mate",
+        pattern: '',
+        explain: "A queen mates a king that stands diagonally next to it. The two squares it could run to are blocked by its own pieces.",
+        examples: []
+      },
+      {
+        id: 'g_twobishops', name: "The double bishop mate",
+        pattern: '',
+        explain: "Two bishops side by side on neighbouring diagonals mate a cornered king.",
+        examples: []
+      },
+      {
+        id: 'g_kingside', name: "Attack on the castled king",
+        pattern: '',
+        explain: "A castled king is safe only while its pawns stand. Open a file or a diagonal toward it, bring more attackers than there are defenders, and break through.",
+        examples: []
+      }
+    ],
+    vocab: []
   }
 ];
 
@@ -4532,6 +4717,54 @@ const CH_UNITS_B = [
    move really is best and which other moves also win). `moves` alternate
    yours and the reply; `alt` are other right answers to a one-move puzzle;
    `soft` are moves that also win but miss the point, by move number. */
+/* Which pool of data/chess-puzzles.json holds a concept's positions, and the
+   line the coach says over them. The pools come from the Lichess puzzle
+   database (CC0): tools/chess-pool.py picks 216 per idea, spread evenly from
+   beginner to strong club level, and tools/check.mjs replays every one. */
+const CH_POOL = {
+  g_develop: ["opening", "Your opponent broke an opening rule. Punish it."],
+  g_scholar: ["attackingF2F7", "Attack the weak square beside the king."],
+  g_scholar_def: ["defensiveMove", "You are under attack. Find the defence."],
+  g_mate1: ["mateIn1", "Mate in one."],
+  g_hanging: ["hangingPiece", "Something is not defended. Win it."],
+  g_fork: ["fork", "Find the fork."],
+  g_pin: ["pin", "Use the pin."],
+  g_skewer: ["skewer", "Find the skewer."],
+  g_discover: ["discoveredAttack", "Move one piece so the one behind it strikes."],
+  g_doublecheck: ["doubleCheck", "Give a double check."],
+  g_backrank: ["backRankMate", "Mate on the back rank."],
+  g_smother: ["smotheredMate", "Smother the king."],
+  g_mate2: ["mateIn2", "Mate in two."],
+  g_opposition: ["pawnEndgame", "Win the pawn ending."],
+  g_promote: ["promotion", "Get a pawn through."],
+  g_rookend: ["rookEndgame", "Find the winning move in the rook ending."],
+  g_queenend: ["queenEndgame", "Find the winning move in the queen ending."],
+  g_italian: ["italian", "A tactic from the Italian Game. Find it."],
+  g_ruylopez: ["ruylopez", "A tactic from the Ruy Lopez. Find it."],
+  g_sicilian: ["sicilian", "A tactic from the Sicilian. Find it."],
+  g_deflect: ["deflection", "Drag the defender away."],
+  g_attract: ["attraction", "Lure a piece onto the wrong square."],
+  g_remove: ["capturingDefender", "Take the piece that is defending."],
+  g_trapped: ["trappedPiece", "Trap a piece and win it."],
+  g_inbetween: ["intermezzo", "Find the in-between move."],
+  g_xray: ["xRayAttack", "Look through the piece in the way."],
+  g_clearance: ["clearance", "Clear the line."],
+  g_interfere: ["interference", "Cut the line between the defenders."],
+  g_sacrifice: ["sacrifice", "Give something up to win more."],
+  g_quiet: ["quietMove", "No check, no capture. Find the quiet winner."],
+  g_zugzwang: ["zugzwang", "Leave your opponent without a good move."],
+  g_exposed: ["exposedKing", "Hunt the exposed king."],
+  g_passed: ["advancedPawn", "Use the far-advanced pawn."],
+  g_mate3: ["mateIn3", "Mate in three."],
+  g_arabian: ["arabianMate", "Mate with rook and knight in the corner."],
+  g_anastasia: ["anastasiaMate", "Trap the king against the edge."],
+  g_boden: ["bodenMate", "Mate with the two bishops."],
+  g_hook: ["hookMate", "Rook, knight and pawn: mate."],
+  g_dovetail: ["dovetailMate", "Mate with the queen beside the king."],
+  g_twobishops: ["doubleBishopMate", "Mate with the bishops side by side."],
+  g_kingside: ["kingsideAttack", "Break through to the castled king."],
+};
+
 const CH_PUZZLES = {
   g_centre: [
     { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
@@ -4672,6 +4905,8 @@ const CH_PUZZLES = {
       say: ["Check the king along the diagonal his queen is sitting on.", "Take the queen."],
       moves: ["d1b3", "d5e5", "b3g8"],
       san: ["Bb3+", "Ke5", "Bxg8"] },
+  ],
+  g_discover: [
     { fen: '4k3/8/8/1q6/4N3/2P5/8/4R1K1 w - - 0 1',
       goal: "Discovered attack: move one piece, a second one strikes.",
       say: ["Move the knight with check. The rook behind it checks too.", "Now take the queen."],
@@ -5061,7 +5296,8 @@ const COURSES = {
     bands: [
       { label: 'Pieces and notation', stage: 'hangul' },
       { label: 'Openings and tactics', units: ['U1', 'U2'] },
-      { label: 'Endgames and repertoire', units: ['U3', 'U4'] }
+      { label: 'Endgames and repertoire', units: ['U3', 'U4'] },
+      { label: 'Combinations and mating patterns', units: ['U5', 'U6'] }
     ],
     writePrompt: 'Write the notation.', sayPrompt: 'Say it out loud.',
     buildPrompt: 'Build the line, move by move.', buildOnePrompt: 'Which move does this?',
@@ -5104,7 +5340,8 @@ const COURSES = {
        "knight f3" aloud to a phone is not a skill worth grading. */
     typed: true, noSpeaking: true, caseSensitive: true,
     pairs: false,          // a move and its name are not a vocabulary pair
-    puzzles: CH_PUZZLES,   // board positions for each concept — see THE BOARD
+    puzzles: CH_PUZZLES,   // hand-made, coached positions for a concept — see THE BOARD
+    pools: CH_POOL,        // and the deep pool behind each one
     noTranslate: true,     // a move's `en` is an explanation, not a translation of it
     convLabel: 'Games', convOne: 'game', convVerb: 'Play it through'
   },
@@ -7706,7 +7943,9 @@ function addItem(item) {
     head.forEach(mk);
     u.grammar.forEach(g => addItem(Object.assign({}, g, {
       id: 'G:' + g.id, kind: 'grammar', stage: 'core', unit: u.id, unitTitle: u.title,
-      puzzles: (COURSE.puzzles && COURSE.puzzles[g.id]) || null
+      puzzles: (COURSE.puzzles && COURSE.puzzles[g.id]) || null,
+      pool: (COURSE.pools && COURSE.pools[g.id] && COURSE.pools[g.id][0]) || null,
+      poolGoal: (COURSE.pools && COURSE.pools[g.id] && COURSE.pools[g.id][1]) || ''
     })));
     tail.forEach(mk);
   });
@@ -7785,7 +8024,7 @@ function speakRungFor(item) {
    whatever history it had. The ladder itself is untouched on purpose —
    dueCards() deletes cards whose rung has left the ladder. */
 function boardOnly() { return !!(COURSE.puzzles && S && S.settings && S.settings.boardOnly !== false); }
-const onBoard = id => !!(ITEMS[id] && ITEMS[id].puzzles && ITEMS[id].puzzles.length);
+const onBoard = id => !!(ITEMS[id] && ((ITEMS[id].puzzles && ITEMS[id].puzzles.length) || ITEMS[id].pool));
 const heldOffBoard = key => boardOnly() && String(key).split('|')[1] !== 'solve';
 
 function ladderFor(item) {
@@ -7802,7 +8041,9 @@ function ladderFor(item) {
   if (COURSE.noListening) l = l.filter(s => s !== 'listen');
   // A concept with board positions is solved on the board before its line
   // is written out: seeing the pattern comes before naming the moves.
-  if (item.kind === 'grammar' && item.puzzles && item.puzzles.length) l.unshift('solve');
+  if (item.kind === 'grammar' && ((item.puzzles && item.puzzles.length) || item.pool)) l.unshift('solve');
+  // An idea taught only on the board has no notation line to play.
+  if (item.kind === 'grammar' && !(item.examples || []).length) l = l.filter(s => s !== 'build');
   // Reading a sentence comes before building one: a pattern's first rung is
   // its example in the language, translated from a word bank.
   if (item.kind === 'grammar' && !COURSE.noTranslate && understandExamples(item).length) l.unshift('understand');
@@ -8841,6 +9082,7 @@ function roundOf(p) {
 }
 
 function startSession() {
+  if (boardOnly() && COURSE.pools) { startLesson(); return; }
   const p = plan();
   const round = roundOf(p);
   p.due = round.due; p.newIds = round.newIds;
@@ -8942,6 +9184,11 @@ function currentStep() {
     if (st.t === 'card' && !S.cards[st.key]) { sess.pos++; continue; }
     if ((st.t === 'pairs' || st.t === 'saydeck') && !preparePractice(st)) { sess.pos++; continue; }
     if (sess.noSpeak && (st.t === 'saydeck' || (st.t === 'card' && cardSkill(st.key) === 'say'))) { sess.pos++; continue; }
+    if (st.t === 'card' && cardSkill(st.key) === 'solve') {
+      const it = ITEMS[st.key.split('|')[0]];
+      if (it && !(it.puzzles || []).length && !pzPool(it).length) { sess.pos++; continue; }
+    }
+    if (st.t === 'pz' && st.pi != null && !pzPool(ITEMS[st.id])[st.pi]) { sess.pos++; continue; }
     return st;
   }
   return null;
@@ -9125,6 +9372,10 @@ function finishSession(reason) {
   sess.remaining = remaining;
   if (sess.blitz) endBlitz(false);     // an unfinished event pays nothing, costs nothing
   const abandoned = sess.reason === 'abandoned';
+  if (sess.lesson && !abandoned) {
+    const ps = pzState();
+    ps.done[sess.lesson.id] = Math.max(ps.done[sess.lesson.id] || 0, sess.lesson.k);
+  }
   const acc = sess.answered ? sess.correct / sess.answered : 0;
   sess.perfect = !abandoned && sess.answered >= 8 && sess.correct === sess.answered;
   sess.doneFx = abandoned ? null : sess.perfect ? 'perfect' : acc >= 0.9 ? 'great' : 'ok';
@@ -10948,6 +11199,7 @@ function shell(body) {
 
 /* ---------- Today ---------- */
 function renderToday() {
+  const bo = boardOnly() && !!COURSE.pools;
   const p = plan();
   const st = stats();
   const total = p.due.length + p.newIds.length;
@@ -10965,10 +11217,11 @@ function renderToday() {
     <h2>${first ? (boardOnly() ? 'Start on the board' : COURSE.openTitle) : 'Today'}</h2>
     <p class="sub">${first
       ? (boardOnly() ? 'Every idea here is a position you solve by moving the pieces: the opening, the tactics that win material, the mates worth knowing and a few endgames. A coach line tells you what to look for, and says less each time.' : COURSE.openBlurb)
+      : bo ? 'One idea at a time, eight positions a lesson, and each lesson of an idea is harder than the last.'
       : total === 0
         ? 'Nothing is due. That is the schedule working, not a failure — come back tomorrow rather than grinding ahead.'
         : 'Reviews come first, new material is threaded through them.'}</p>
-    <div class="plan">
+    <div class="plan"${bo ? ' style="display:none"' : ''}>
       <span class="chip accent">Due <b>${p.due.length}</b>${p.dueTotal > p.due.length ? ` <span class="faint">of ${p.dueTotal}</span>` : ''}</span>
       ${p.fromYesterday ? `<span class="chip">From yesterday <b>${p.fromYesterday}</b></span>` : ''}
       ${p.flaggedDue ? `<span class="chip" style="border-color:var(--warn)">Weak spots <b>${p.flaggedDue}</b></span>` : ''}
@@ -10988,12 +11241,18 @@ function renderToday() {
       ${p.allow.shaky} items are still shaky — under three days of stability, or flagged as a weak spot — against a comfortable ceiling of ${p.allow.limit}.
       Solidifying those is worth more than piling on more, so the pace eases off by itself and picks back up as the backlog clears.${weakCards().length ? ' Drilling your weak spots is the fastest way through it.' : ''}
     </div>` : ''}
-    <button class="btn primary big" data-act="start" ${total === 0 ? 'disabled' : ''}>
+    ${bo ? (() => {
+      const nl = pzNextLesson();
+      const mixedReady = Object.keys(pzState().done).length > 0;
+      return `<button class="btn primary big two" data-act="start">
+        ${nl ? `${Object.keys(pzState().done).length || S.introduced[nl.id] ? 'Next lesson' : 'Begin lesson 1'}<span class="btn-sub">${esc(pzShort(ITEMS[nl.id]))} · lesson ${nl.k} of ${pzLessonCount(ITEMS[nl.id])}</span>` : 'Mixed puzzles'}
+      </button>
+      ${nl ? `<button class="btn big two" style="margin-top:10px;width:100%" data-act="drill" data-kind="puzzles" ${mixedReady ? '' : 'disabled'}>Mixed puzzles<span class="btn-sub">${mixedReady ? 'from every idea you have met, at your level' : 'opens after your first lesson'}</span></button>` : ''}
+      <div class="faint" style="font-size:12px;margin-top:8px;text-align:center">${pzCourseLine()}${pzDbState === 'failed' ? ' · the puzzle set has not downloaded yet' : ''}</div>`;
+    })() : `<button class="btn primary big" data-act="start" ${total === 0 ? 'disabled' : ''}>
       ${total === 0 ? 'All clear for today' : (first ? 'Begin lesson 1' : `Study ${roundN} card${roundN === 1 ? '' : 's'}`)}
-    </button>
-    ${COURSE.puzzles ? `<button class="btn big" style="margin-top:10px;width:100%" data-act="drill" data-kind="puzzles">Solve puzzles</button>
-      <div class="faint" style="font-size:12px;margin-top:7px;text-align:center">${pzProgressLine()}</div>` : ''}
-    ${round.waiting > 0 ? `<div class="faint" style="font-size:12px;margin-top:7px;text-align:center">A round of ${roundN}. ${round.waiting} more ${round.waiting === 1 ? 'is' : 'are'} waiting — do another round after, or leave them for tomorrow.</div>` : ''}
+    </button>`}
+    ${!bo && round.waiting > 0 ? `<div class="faint" style="font-size:12px;margin-top:7px;text-align:center">A round of ${roundN}. ${round.waiting} more ${round.waiting === 1 ? 'is' : 'are'} waiting — do another round after, or leave them for tomorrow.</div>` : ''}
     ${/* Practice you choose, as opposed to practice the schedule chose.
           This row used to be hidden entirely unless you had a weak spot or a
           confusion, which meant the foundations check disappeared exactly for
@@ -11001,7 +11260,7 @@ function renderToday() {
           one that was missing: the newest material is the least settled and
           is often not due yet, so without asking for it by name you could not
           reach it at all. */''}
-    ${recentItems(20).length >= 3 || flaggedN || pairsN || stage0Started() ? `<div style="margin-top:12px">
+    ${!bo && (recentItems(20).length >= 3 || flaggedN || pairsN || stage0Started()) ? `<div style="margin-top:12px">
       <div class="faint" style="font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px">Practise something specific</div>
       <div class="row wrap">
         ${recentItems(20).length >= 3 ? `<button class="btn" data-act="drill" data-kind="recent">Recent — ${esc(spanLabel(recentItems(20)))}</button>` : ''}
@@ -11017,12 +11276,21 @@ function renderToday() {
     ${total === 0 && p.remainingInCourse > 0 ? `<div style="margin-top:10px"><button class="btn ghost" data-act="extra">Learn ${Math.min(5, p.remainingInCourse)} extra new items anyway</button></div>` : ''}
   </div>
 
-  <div class="grid four" style="margin-top:14px">
+  ${bo ? (() => {
+    const plan = pzPlan(), dn = plan.filter(pzLessonDone).length, ps = pzState();
+    const ideas = eligibleSequence(), met = ideas.filter(id => (ps.done[id] || 0) >= 1 || S.introduced[id]).length;
+    return `<div class="grid four" style="margin-top:14px">
+    <div class="stat"><div class="n">${dn}<span class="faint" style="font-size:.5em"> / ${plan.length}</span></div><div class="l">Lessons done</div><div class="h">Five to an idea, each one harder</div></div>
+    <div class="stat"><div class="n">${ps.n}</div><div class="l">Positions solved</div><div class="h">Out of ${pzDbState === 'ready' ? Object.values(PZDB).reduce((a, v) => a + v.length, 0).toLocaleString() : 'about 9,000'}</div></div>
+    <div class="stat"><div class="n">${ps.n ? pzLevel() : '—'}</div><div class="l">Level</div><div class="h">The highest your puzzles have reached</div></div>
+    <div class="stat"><div class="n">${met}<span class="faint" style="font-size:.5em"> / ${ideas.length}</span></div><div class="l">Ideas met</div><div class="h">${fmtMin(st.totalMs)} total</div></div>
+  </div>`;
+  })() : `<div class="grid four" style="margin-top:14px">
     <div class="stat"><div class="n">${st.wordsKnown}</div><div class="l">${esc(COURSE.itemWord || 'Words')} holding</div><div class="h">Recall is above the 3-day mark</div></div>
     <div class="stat"><div class="n">${st.speakable}</div><div class="l">Fast enough to speak</div><div class="h">Comes back without digging for it</div></div>
     <div class="stat"><div class="n">${st.reviewsAll ? pct(st.measuredR) : '—'}</div><div class="l">Real retention</div><div class="h">Measured, not predicted</div></div>
     <div class="stat"><div class="n">${st.introduced}/${st.courseTotal}</div><div class="l">Course seen</div><div class="h">${fmtMin(st.totalMs)} total</div></div>
-  </div>
+  </div>`}
 
   <div class="card" style="margin-top:14px">
     <div class="row" style="justify-content:space-between;align-items:baseline">
@@ -11045,6 +11313,24 @@ function progressBars() {
   // Each course names its own bands, and an empty one is not drawn — a chess
   // course showing "Hangul — reading  0/25" was the giveaway that this was
   // hardcoded.
+  if (boardOnly() && COURSE.pools) {
+    // On the board the measure is lessons finished, unit by unit.
+    const ps = pzState();
+    return ALL_CORE_UNITS.map(u => {
+      const ids = eligibleSequence().filter(id => ITEMS[id].unit === u.id);
+      if (!ids.length) return '';
+      const total = ids.reduce((a, id) => a + pzLessonCount(ITEMS[id]), 0);
+      const done = ids.reduce((a, id) => a + Math.min(pzLessonCount(ITEMS[id]), ps.done[id] || 0), 0);
+      const p1 = total ? done / total : 0;
+      return `<div style="margin-bottom:13px">
+        <div class="row" style="justify-content:space-between;margin-bottom:5px">
+          <span style="font-size:13.5px">${esc(u.title)}</span>
+          <span class="faint" style="font-size:12px;flex:none;margin-left:10px">${done} / ${total} lessons</span>
+        </div>
+        <div class="bar"><i class="${p1 > .8 ? 'good' : ''}" style="width:${Math.round(p1 * 100)}%"></i></div>
+      </div>`;
+    }).join('');
+  }
   const groups = COURSE.bands
     .map(g => ({
       label: g.label,
@@ -11147,7 +11433,27 @@ function pathSections() {
       n.state = n.ids.includes(frontier) ? 'next' : n.mastered ? 'done' : nSeen ? 'active' : 'locked';
     });
     const number = stage === 'hangul' ? idx + 1 : idx + 1 - HANGUL_UNITS.length;
-    sections.push({ unit: u, stage, nodes, state, seen, held, total: all.length, number });
+    const sec = { unit: u, stage, nodes, state, seen, held, total: all.length, number };
+    if (bo && COURSE.pools) {
+      /* On the board the stop is an idea with its lessons, and the ring is
+         how many are finished: one card "holding" says little about a pool
+         of two hundred positions. */
+      const ps = pzState(), nl = pzNextLesson();
+      let lessons = 0, finished = 0;
+      for (let q = nodes.length - 1; q >= 0; q--) if (nodes[q].kind === 'review') nodes.splice(q, 1);
+      nodes.forEach(n => {
+        if (n.kind !== 'grammar') return;
+        n.label = pzShort(ITEMS[n.ids[0]]); n.board = true;
+        const id = n.ids[0], it = ITEMS[id], tot = pzLessonCount(it), dn = Math.min(tot, ps.done[id] || 0);
+        lessons += tot; finished += dn;
+        n.p = dn / tot; n.mastered = dn >= tot;
+        n.sub = dn >= tot ? (tot === 1 ? 'done' : `all ${tot} lessons done`) : tot === 1 ? 'one lesson' : `lesson ${dn + 1} of ${tot}`;
+        n.state = nl && nl.id === id ? 'next' : dn >= tot ? 'done' : (dn || S.introduced[id]) ? 'active' : 'open';
+      });
+      sec.lessons = lessons; sec.finished = finished;
+      sec.state = nl && ITEMS[nl.id].unit === u.id ? 'next' : finished >= lessons ? 'done' : 'active';
+    }
+    sections.push(sec);
   };
   HANGUL_UNITS.forEach(u => build(u, 'hangul'));
   ALL_CORE_UNITS.forEach(u => build(u, 'core'));
@@ -11179,7 +11485,8 @@ function renderPath() {
     }
     const u = sec.unit;
     const open = sec.state !== 'done' || expanded['p' + u.id];
-    const sub = sec.state === 'locked' ? `${sec.total} items · the schedule gets here on its own`
+    const sub = sec.lessons ? `${sec.finished} / ${sec.lessons} lessons done`
+      : sec.state === 'locked' ? `${sec.total} items · the schedule gets here on its own`
       : sec.state === 'done' ? `all ${sec.total} holding${sec.nodes.some(n => n.kind !== 'review' && n.kind !== 'talk' && !n.mastered) ? ' · deeper rungs still settling' : ''}`
         : `${sec.held} / ${sec.total} holding${sec.seen > sec.held ? ` · ${sec.seen - sec.held} in progress` : ''}${sec.seen < sec.total ? ` · ${sec.total - sec.seen} to come` : ''}`;
     html += `<section class="pu" id="pu-${esc(u.id)}">
@@ -11194,10 +11501,11 @@ function renderPath() {
       </div>
       ${open ? `<div class="pu-nodes">${sec.nodes.map(n => {
       const x = wave[k++ % wave.length];
-      const face = n.kind === 'letters' && n.glyph ? `<span class="ko">${esc(n.glyph)}</span>`
+      const face = n.board ? `<svg class="pn-pc" viewBox="0 0 45 45" aria-hidden="true">${PIECE_SVG[n.mastered ? 'q' : 'n']}</svg>`
+        : n.kind === 'letters' && n.glyph ? `<span class="ko">${esc(n.glyph)}</span>`
         : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${PATH_ICON[n.kind] || PATH_ICON.words}</svg>`;
       const tip = n.state === 'next' ? `<span class="pn-tip">${anyStarted ? 'Continue' : 'Start here'}</span>` : '';
-      return `<div class="pn ${n.state}" style="--x:${x}">
+      return `<div class="pn ${n.state === 'open' ? 'active' : n.state}" style="--x:${x}">
           <button class="pn-b" data-node="${esc(n.id)}" aria-label="${esc(n.label)} — ${esc(n.sub || '')}">
             <span class="pn-ring" style="--p:${(n.p || 0).toFixed(3)}"></span>
             <span class="pn-face">${face}</span>${tip}
@@ -11210,8 +11518,10 @@ function renderPath() {
 
   return `<div class="path">
     <div class="card"><h2>The path</h2>
-      <p class="sub" style="margin:0">Every stop is a real piece of the course, and its ring is how much of it is holding in memory right now — nothing here can be farmed.
-      Tap a stop you have started to practise just that; tap the pulsing one to carry on where the schedule is.</p></div>
+      <p class="sub" style="margin:0">${boardOnly() && COURSE.pools
+      ? 'Every stop is an idea with its lessons, and its ring fills as you finish them. Tap any stop to take its next lesson; the pulsing one is where the course is.'
+      : `Every stop is a real piece of the course, and its ring is how much of it is holding in memory right now — nothing here can be farmed.
+      Tap a stop you have started to practise just that; tap the pulsing one to carry on where the schedule is.`}</p></div>
     ${html}
   </div>`;
 }
@@ -11223,6 +11533,7 @@ function pathTap(nodeId) {
     if (n.state === 'locked') { showToast('This conversation opens once most of its unit has been introduced.'); return; }
     openConvo(n.conv.id); return;
   }
+  if (boardOnly() && COURSE.pools && n.kind === 'grammar') { startLesson(n.state === 'next' ? null : n.ids[0]); return; }
   if (n.state === 'next') { startSession(); return; }
   if (n.state === 'locked') {
     const ahead = eligibleSequence().filter(id => !S.introduced[id]).findIndex(id => n.ids.includes(id));
@@ -11342,7 +11653,7 @@ function renderTeach(item) {
       <div style="font-size:21px;font-weight:650">${esc(item.name)}</div>
       ${boardOnly() ? '' : `<div class="rom" style="margin-top:6px">${esc(item.pattern)}</div>`}
       <div class="tip">${esc(item.explain)}</div>
-      ${item.puzzles ? pzDemo(item) : ''}
+      ${item.puzzles || item.pool ? pzDemo(item) : ''}
       ${boardOnly() ? '' : item.examples.map(e => `<div class="ex"><div class="row"><div class="exko">${esc(e.ko)}</div>
         <button aria-label="Play audio" class="speak" style="width:30px;height:30px" data-speak="${esc(e.ko)}">${SPEAKER_SVG}</button></div>
         ${S.settings.showRomanization ? `<div class="rom" style="font-size:12.5px">${esc(e.rom)}</div>` : ''}
@@ -11462,7 +11773,9 @@ function renderExercise(step) {
 
   let promptBlock = '';
   if (ex.type === 'board') {
-    promptBlock = `<div class="q-kind">${esc(SKILL_LABEL[ex.skill])} · ${esc(item.name.split(' — ')[0])}${fresh ? ' · new exercise type' : ''}</div>
+    const z0 = ex.pz, st0 = ex.pzStep;
+    const where = z0.mixed && !z0.named && !sess.reveal ? 'Mixed puzzle' : esc(pzShort(item));
+    promptBlock = `<div class="q-kind">${esc(SKILL_LABEL[ex.skill])} · ${where}${st0 && st0.of ? ` · ${st0.pos + 1} of ${st0.of}` : ''}${st0 && st0.again ? ' · one you missed' : ''}${fresh ? ' · new exercise type' : ''}</div>
       <div class="q-prompt pz-coach">${esc(pzCoach(ex.pz))}</div>`;
   } else if (ex.enBuild) {
     promptBlock = `<div class="q-kind">${esc(SKILL_LABEL[ex.skill])}${fresh ? ' · new exercise type' : ''}</div>
@@ -14290,6 +14603,7 @@ function partnerFor(itemId) {
    confused with, and only then asks for production.
    ------------------------------------------------------------ */
 function startDrill(kind, arg) {
+  if (kind === 'lesson') { startLesson(arg); return; }
   unlockSkills();
   const steps = [];
   let title = '';
@@ -14420,21 +14734,7 @@ function startDrill(kind, arg) {
     keys.slice(0, 14).forEach(key => steps.push({ t: 'card', key }));
   }
 
-  /* Puzzles on demand: the next six positions of the course, in order.
-     Practice, like the single-block Hangul drill — nothing is graded and
-     nothing is told to the scheduler; the scheduled `solve` cards do that.
-     It picks up where the last run stopped and wraps at the end. */
-  else if (kind === 'puzzles') {
-    const all = pzAll();
-    if (!all.length) return;
-    const start = (S.pzNext || 0) % all.length;
-    const n = Math.min(6, all.length);
-    for (let i = 0; i < n; i++) {
-      const at = (start + i) % all.length, z = all[at];
-      steps.push({ t: 'pz', key: 'PZ:' + z.id + ':' + z.n, id: z.id, n: z.n, at, of: all.length });
-    }
-    title = `Puzzles ${start + 1}\u2013${Math.min(all.length, start + n)} of ${all.length}`;
-  }
+  else if (kind === 'puzzles') { startPuzzleRun(); return; }
 
   else if (kind === 'one' && arguments.length > 1) { /* handled by drillOne */ }
 
@@ -15149,7 +15449,7 @@ function boardHtml(pos, o) {
 function pzLine(pzl) {
   const black = Chess.parse(pzl.fen).turn === 'b';
   let out = '', n = 1;
-  pzl.san.forEach((s, i) => {
+  (pzl.san || pzl.moves).forEach((s, i) => {
     const whiteMove = black ? i % 2 === 1 : i % 2 === 0;
     if (i === 0 && black) out += '1\u2026 ';
     else if (whiteMove) out += (out ? ' ' : '') + n + '. ';
@@ -15160,44 +15460,229 @@ function pzLine(pzl) {
   return out.trim();
 }
 
-/* Every position in the course, in course order. */
-function pzAll() {
-  const out = [];
-  SEQUENCE.forEach(id => (ITEMS[id].puzzles || []).forEach((_, n) => out.push({ id, n })));
-  return out;
+/* ---------------------------------------------------------------
+   THE COURSE ON THE BOARD — lessons, and a pool deep enough for them
+   ------------------------------------------------------------
+   The first board course was 41 hand-made positions, and its learner
+   finished it in a day. A real one is the size of the course they were
+   comparing it to: about two hundred lessons. So every idea has a pool
+   of 216 positions from the Lichess puzzle database (9,000 in all, in
+   data/chess-puzzles.json, fetched once and kept by the service worker),
+   sorted from beginner to strong club level and cut into five lessons.
+
+   · A lesson is one idea, eight positions, easier ones first. The first
+     lesson of an idea opens with its teaching card and its hand-made,
+     coached positions. In the early lessons the coach names the piece
+     for the first few; later it only names the idea; the last ones say
+     nothing more. Instruction that fades, as in the lessons this was
+     modelled on.
+   · The order is a spiral, not a staircase: lesson 2 of the first unit
+     arrives alongside lesson 1 of the second, so an idea keeps coming
+     back harder while new ones are still arriving.
+   · Mixed puzzles are the part that never runs out. They are drawn from
+     every idea already met, at a rating a little under the learner's own
+     (about four in five should come out right), and the idea is not
+     named: recognising which one it is, is the skill. A missed position
+     returns in a later run.
+   · Nothing is lost by missing. The estimate of the learner's level
+     moves both ways, because it has to in order to pick fair puzzles,
+     but what is shown is the highest level reached and counts that only
+     go up. */
+let PZDB = null, pzDbState = 'idle';
+function pzLoadDb() {
+  if (!COURSE.pools || pzDbState === 'loading' || pzDbState === 'ready') return;
+  pzDbState = 'loading';
+  fetch('./data/chess-puzzles.json')
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(j => { PZDB = j.pools || {}; pzDbState = 'ready'; if (view === 'today' || view === 'path') render(); })
+    .catch(() => { pzDbState = 'failed'; if (view === 'today') render(); });
 }
-function pzProgressLine() {
-  const total = pzAll().length, done = Object.keys(S.pzSeen || {}).length;
-  return done ? `${Math.min(done, total)} of ${total} positions solved. Free practice, six at a time.`
-    : `${total} positions, six at a time. Free practice: it never changes your schedule.`;
+const pzPool = item => (PZDB && item && item.pool && PZDB[item.pool]) || [];
+function pzRow(item, i) {
+  const f = pzPool(item)[i].split('|');
+  return { fen: f[0] + ' 0 1', pre: f[1], moves: f[2].split(' '), rating: +f[3], mate: f[4] === '1', id: f[5], i };
 }
-/* A puzzle from the practice run: no card behind it. Coached the first
-   time this position is met, goal only after that. */
-function makeFreePuzzle(step) {
-  const base = step.key.replace(/:again$/, '');
-  const card = S.cards[ck(step.id, 'solve')];
-  const ex = { key: step.key, item: ITEMS[step.id], skill: 'solve', kind: 'grammar', free: true, pzStep: step };
-  return makeBoardExercise(ex, null, step.n, !(S.pzSeen || {})[base] && !(card && (card.reps || 0) >= 2));
+const PZ_LESSONS = 5, PZ_PER_LESSON = 8;
+function pzState() {
+  if (!S.pz || typeof S.pz !== 'object') S.pz = {};
+  const z = S.pz;
+  if (!(z.r >= 400)) z.r = 600;
+  if (!(z.peak >= z.r)) z.peak = z.r;
+  z.n = z.n || 0; z.done = z.done || {}; z.seen = z.seen || {}; z.miss = Array.isArray(z.miss) ? z.miss : [];
+  return z;
+}
+const pzLevel = () => Math.max(1, Math.round((pzState().peak - 400) / 100));
+const pzLessonCount = item => item.pool ? PZ_LESSONS : 1;
+const pzShort = item => item.name.split(' — ')[0].split(',')[0];
+
+/* Every lesson of the course in the order it is taken. A unit's first
+   lessons come when the unit is reached; each later lesson of an idea
+   comes one unit further on. */
+function pzPlan() {
+  const units = ALL_CORE_UNITS.map(u => u.id), out = [];
+  eligibleSequence().forEach((id, n) => {
+    const it = ITEMS[id], u = units.indexOf(it.unit);
+    for (let k = 1; k <= pzLessonCount(it); k++) out.push({ id, k, stage: u + k - 1, u, n });
+  });
+  return out.sort((a, b) => a.stage - b.stage || a.u - b.u || a.n - b.n);
+}
+const pzLessonDone = l => (pzState().done[l.id] || 0) >= l.k;
+const pzNextLesson = () => pzPlan().find(l => !pzLessonDone(l)) || null;
+function pzCourseLine() {
+  const plan = pzPlan(), done = plan.filter(pzLessonDone).length, st = pzState();
+  return `${done} of ${plan.length} lessons done` + (st.n ? ` · ${st.n} position${st.n === 1 ? '' : 's'} solved · level ${pzLevel()}` : '');
 }
 
-function makeBoardExercise(ex, card, n, coached) {
-  const list = ex.item.puzzles;
+/* The position in a pool nearest a rating that has not been seen yet. */
+function pzNear(item, target) {
+  const pool = pzPool(item), seen = pzState().seen;
+  if (!pool.length) return null;
+  let lo = 0, hi = pool.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (+pool[mid].split('|')[3] < target) lo = mid + 1; else hi = mid; }
+  for (let d = 0; d < pool.length; d++) {
+    for (const i of [lo - d, lo + d]) {
+      if (i >= 0 && i < pool.length && !seen[pool[i].split('|')[5]]) return pzRow(item, i);
+    }
+  }
+  return pzRow(item, Math.max(0, Math.min(pool.length - 1, lo + Math.floor(Math.random() * 21) - 10)));
+}
+
+function pzLessonSteps(id, k) {
+  const item = ITEMS[id], steps = [];
+  const inline = item.puzzles || [], fresh = !S.introduced[id];
+  if (k === 1) {
+    if (fresh) steps.push({ t: 'teach', id });
+    // the teaching card hands over to the idea's own card, which shows the first hand-made position
+    inline.forEach((_, n) => { if (!(fresh && n === 0)) steps.push({ t: 'pz', key: 'PZ:' + id + ':' + n, id, n }); });
+  }
+  const pool = pzPool(item);
+  if (pool.length) {
+    const lo = Math.floor((k - 1) * pool.length / PZ_LESSONS), hi = Math.floor(k * pool.length / PZ_LESSONS);
+    const want = Math.max(3, PZ_PER_LESSON - steps.filter(st => st.t === 'pz').length);
+    const all = [];
+    for (let i = lo; i < hi; i++) all.push(i);
+    const seen = pzState().seen;
+    const unseen = all.filter(i => !seen[pool[i].split('|')[5]]);
+    shuffle(unseen.length >= want ? unseen : all).slice(0, want).sort((a, b) => a - b)
+      .forEach(i => steps.push({ t: 'pz', key: 'PZ:' + id + ':p' + i, id, pi: i }));
+  }
+  const pz = steps.filter(st => st.t === 'pz');
+  pz.forEach((st, j) => { st.pos = j; st.of = pz.length; st.lesson = k; });
+  return steps;
+}
+
+/* Start a lesson: the next one in the course, or the next one of a given
+   idea. Due reviews of ideas already learned go first, as in any session. */
+function startLesson(only) {
+  if (!COURSE.pools) return;
+  unlockSkills();
+  const plan = pzPlan();
+  let next = only ? plan.find(l => l.id === only && !pzLessonDone(l)) : plan.find(l => !pzLessonDone(l));
+  if (!next && only && ITEMS[only]) { startPuzzleRun(only); return; }      // every lesson done: free practice in that idea
+  if (!next) { startPuzzleRun(); return; }
+  const item = ITEMS[next.id];
+  const needsDb = item.pool && (next.k > 1 || !(item.puzzles || []).length);
+  if (needsDb && pzDbState !== 'ready') {
+    showToast(pzDbState === 'failed' ? 'The puzzle set has not downloaded yet. Connect once and try again.' : 'Still loading the puzzles. One moment.');
+    if (pzDbState === 'failed') pzLoadDb();
+    return;
+  }
+  const reviews = only ? [] : dueCards(Date.now()).filter(key => S.cards[key].state !== 'new' && key.split('|')[0] !== next.id)
+    .slice(0, 4).map(key => ({ t: 'card', key }));
+  const steps = reviews.concat(pzLessonSteps(next.id, next.k));
+  pzBegin(steps, 'lesson', `${pzShort(item)} · lesson ${next.k} of ${pzLessonCount(item)}`);
+  sess.lesson = { id: next.id, k: next.k };
+  render();
+}
+
+/* Mixed puzzles (or, given an idea, free practice in it): eight positions
+   at the learner's level. */
+function startPuzzleRun(only) {
+  if (!COURSE.pools) return;
+  if (pzDbState !== 'ready') {
+    showToast(pzDbState === 'failed' ? 'The puzzle set has not downloaded yet. Connect once and try again.' : 'Still loading the puzzles. One moment.');
+    if (pzDbState === 'failed') pzLoadDb();
+    return;
+  }
+  const st = pzState();
+  const items = (only ? [only] : eligibleSequence().filter(id => (st.done[id] || 0) >= 1)).map(id => ITEMS[id]).filter(it => it && pzPool(it).length);
+  if (!items.length) { showToast('Finish a lesson first. Mixed puzzles are drawn from the ideas you have met.'); return; }
+  const steps = [], used = new Set();
+  const add = (item, row, extra) => {
+    if (!row || used.has(row.id)) return;
+    used.add(row.id);
+    steps.push(Object.assign({ t: 'pz', key: 'PZ:' + item.id + ':p' + row.i, id: item.id, pi: row.i, mixed: !only }, extra || {}));
+  };
+  // positions missed before come back first, a couple at a time
+  if (!only) st.miss.slice(0, 2).forEach(m => { const it = ITEMS[m.g]; if (it && pzPool(it)[m.i]) add(it, pzRow(it, m.i), { again: true }); });
+  for (let guard = 0; steps.length < PZ_PER_LESSON && guard < 60; guard++) {
+    const item = items[Math.floor(Math.random() * items.length)];
+    add(item, pzNear(item, st.r - 220 + Math.floor(Math.random() * 161) - 80));
+  }
+  steps.forEach((s2, j) => { s2.pos = j; s2.of = steps.length; });
+  pzBegin(steps, 'puzzles', only ? pzShort(ITEMS[only]) + ' · practice' : 'Mixed puzzles · level ' + pzLevel());
+  render();
+}
+
+function pzBegin(steps, kind, title) {
+  cancelFx();
+  resetTransient();
+  sess = {
+    queue: steps, pos: 0, combo: 0, bestCombo: 0, lastTier: 0,
+    justMissed: false, pendingFx: null, celebrations: [],
+    started: Date.now(), answered: 0, correct: 0, againKeys: new Set(),
+    newSeen: 0, plannedNew: 0, plannedReviews: steps.length,
+    reveal: null, budgetMs: Infinity, overtime: true,
+    drill: kind, drillTitle: title
+  };
+  view = 'session';
+}
+
+/* A position from a lesson or a run: no card behind it. */
+function makeFreePuzzle(step) {
+  const item = ITEMS[step.id];
+  const ex = { key: step.key, item, skill: 'solve', kind: 'grammar', free: true, pzStep: step };
+  if (step.pi != null) {
+    // the coach names the piece for the first three of an early lesson, then only the idea
+    return makeBoardExercise(ex, null, pzRow(item, step.pi), {
+      mixed: !!step.mixed, pieceHint: !step.mixed && (step.lesson || 9) <= 2 && (step.pos || 0) < 3
+    });
+  }
+  const base = step.key.replace(/:again$/, '');
+  return makeBoardExercise(ex, null, item.puzzles[step.n], { coached: !(S.pzSeen || {})[base] });
+}
+
+function makeBoardExercise(ex, card, pzl, opts) {
+  opts = opts || {};
+  const item = ex.item, inline = item.puzzles || [];
   const reps = card ? (card.reps || 0) : 0;
-  const pzl = list[n != null ? n : reps % list.length];
+  if (!pzl) {
+    // the idea's own scheduled card: its hand-made positions first, then the pool at the learner's level
+    pzl = (reps < inline.length || !pzPool(item).length) ? inline[reps % Math.max(1, inline.length)] : pzNear(item, pzState().r - 220);
+  }
   const pos = Chess.parse(pzl.fen);
+  const first = pzl.moves[0];
   ex.type = 'board';
   ex.answer = pzLine(pzl);
-  ex.why = boardOnly() ? ex.item.name : ex.item.name + ' — ' + ex.item.pattern;
+  ex.why = boardOnly() ? pzShort(item) : item.name + (item.pattern ? ' — ' + item.pattern : '');
   ex.pz = {
-    pzl, pos, step: 0, sel: null, targets: [], wrongs: 0, last: null, busy: false, done: false,
+    pzl, pos, step: 0, sel: null, targets: [], wrongs: 0, busy: false, done: false,
+    last: pzl.pre ? [Chess.idx(pzl.pre.slice(0, 2)), Chess.idx(pzl.pre.slice(2, 4))] : null,
     flip: pos.turn === 'b', msg: '', arrow: false, anim: null, shake: null,
-    coached: coached != null ? coached : reps < 2    // the first two showings say what to do; after that, only the goal
+    // hand-made positions say what to do for their first two showings; after that, only the goal
+    coached: !!pzl.say && (opts.coached != null ? opts.coached : reps < 2),
+    mixed: !!opts.mixed, named: false,
+    goal: pzl.goal || item.poolGoal || 'Find the best move.',
+    piece: opts.pieceHint ? PIECE_NAME[(pos.b[Chess.idx(first.slice(0, 2))] || 'p').toLowerCase()] : ''
   };
   return ex;
 }
 
 function pzCoach(z) {
-  return z.coached ? z.pzl.say[Math.min(z.pzl.say.length - 1, Math.floor(z.step / 2))] : z.pzl.goal;
+  if (z.coached) return z.pzl.say[Math.min(z.pzl.say.length - 1, Math.floor(z.step / 2))];
+  if (z.step >= 2) return z.pzl.mate ? 'Finish it.' : 'Keep going.';
+  if (z.mixed && !z.named) return 'Your move. Find the best one.';
+  return z.goal + (z.piece ? ' Use your ' + z.piece + '.' : '');
 }
 
 function renderBoardExercise(ex) {
@@ -15220,9 +15705,9 @@ function renderBoardExercise(ex) {
       ${z.msg && !done ? `<span class="pz-msg">${esc(z.msg)}</span>` : ''}
     </div>
     ${done ? '' : `<div class="row" style="margin-top:10px">
-      <button class="btn ghost" data-act="pzhint" ${z.arrow ? 'disabled' : ''}>Hint</button>
+      <button class="btn ghost" data-act="pzhint" ${z.arrow ? 'disabled' : ''}>${z.mixed && !z.named ? 'Name the idea' : 'Hint'}</button>
       <button class="btn ghost" data-act="giveup">Show me</button>
-      ${sess.hinted ? '<span class="faint" style="font-size:12px">arrow shown — grades as hard at best</span>' : ''}
+      ${sess.hinted && !ex.free ? '<span class="faint" style="font-size:12px">hint used — grades as hard at best</span>' : ''}
     </div>`}`;
 }
 
@@ -15291,7 +15776,9 @@ function pzTry(m) {
 function pzHint() {
   const ex = liveEx;
   if (!ex || ex.type !== 'board' || sess.reveal) return;
-  ex.pz.arrow = true;
+  const z = ex.pz;
+  if (z.mixed && !z.named) z.named = true;
+  else z.arrow = true;
   sess.hinted = true;
   render();
 }
@@ -15305,28 +15792,39 @@ function pzFinish() {
   const grade = z.wrongs ? 1 : hintedGrade(elapsed < FLUENT_MS.board * Math.ceil(z.pzl.moves.length / 2) ? 4 : 3);
   const line = scoreAnswer(ex, result, elapsed, grade);
   sess.reveal = { result, raw: '', line, hinted: !!sess.hinted && !z.wrongs, solvedAfter: z.wrongs };
-  if (ex.free && ex.pzStep) {
-    // Practice run: remember where it got to, and bring a missed position
-    // round once more a few puzzles later.
-    const st = ex.pzStep, base = st.key.replace(/:again$/, '');
-    S.pzSeen = S.pzSeen || {};
-    S.pzSeen[base] = (S.pzSeen[base] || 0) + 1;
-    if (st.at != null) S.pzNext = (st.at + 1) % st.of;
-    if (z.wrongs && !st.retry) insertAt(3, Object.assign({}, st, { key: base + ':again', retry: true }));
-    save();
+  if (z.pzl.id) {
+    // a pool position: it is rated, so it moves the estimate of the learner's level
+    const ps = pzState();
+    const expect = 1 / (1 + Math.pow(10, (z.pzl.rating - ps.r) / 400));
+    const got = z.wrongs ? 0 : sess.hinted ? 0.5 : 1;
+    ps.r = Math.max(400, Math.min(2800, ps.r + (ps.n < 30 ? 40 : 24) * (got - expect)));
+    if (ps.r > ps.peak) ps.peak = ps.r;
+    if (!ps.seen[z.pzl.id]) { ps.seen[z.pzl.id] = 1; ps.n++; }
+    const keys = Object.keys(ps.seen);
+    if (keys.length > 6000) keys.slice(0, 1500).forEach(k2 => delete ps.seen[k2]);   // old ones may come round again
+    if (z.wrongs) { if (!ps.miss.some(m => m.id === z.pzl.id)) ps.miss.push({ g: ex.item.id, i: z.pzl.i, id: z.pzl.id }); ps.miss = ps.miss.slice(-40); }
+    // solved cleanly on a later day's showing clears it; the retry a minute later does not
+    else if (!(ex.pzStep && ex.pzStep.retry)) ps.miss = ps.miss.filter(m => m.id !== z.pzl.id);
   }
+  if (ex.free && ex.pzStep) {
+    const st = ex.pzStep, base = st.key.replace(/:again$/, '');
+    if (!z.pzl.id) { S.pzSeen = S.pzSeen || {}; S.pzSeen[base] = (S.pzSeen[base] || 0) + 1; }
+    // a missed position comes round once more a few puzzles later
+    if (z.wrongs && !st.retry) insertAt(3, Object.assign({}, st, { key: base + ':again', retry: true }));
+  }
+  save();
   render();
 }
 
 /* The teaching card's board: the first position of the idea, with the key
    move drawn on it. A worked example before the first puzzle. */
 function pzDemo(item) {
-  const pzl = item.puzzles && item.puzzles[0];
+  const pzl = (item.puzzles && item.puzzles[0]) || (pzPool(item).length ? Object.assign(pzRow(item, 0), { say: [item.poolGoal] }) : null);
   if (!pzl) return '';
   const pos = Chess.parse(pzl.fen);
   const m = pzl.moves[0];
   return `<div class="pz-demo">${boardHtml(pos, { flip: pos.turn === 'b', arrows: [[Chess.idx(m.slice(0, 2)), Chess.idx(m.slice(2, 4))]] })}
-    <div class="faint" style="font-size:12.5px;margin-top:8px;text-align:center">${esc(pzl.say[0])}${boardOnly() ? '' : ` <span style="font-family:var(--mono)">${esc(pzl.san[0])}</span>`}</div></div>`;
+    <div class="faint" style="font-size:12.5px;margin-top:8px;text-align:center">${esc(pzl.say[0])}${boardOnly() || !pzl.san ? '' : ` <span style="font-family:var(--mono)">${esc(pzl.san[0])}</span>`}</div></div>`;
 }
 
 /* ---------- practice rounds: matching pairs and the say-it deck ----------
@@ -15887,6 +16385,7 @@ Store.init().then(() => { if (Store.risk() || Store.backupOverdue()) render(); }
 pruneConfusions();      // drop pairs that have gone quiet and are holding
 applyHash();
 LineAudio.load();
+pzLoadDb();
 try {
   render();
 } catch (e) {
