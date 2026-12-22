@@ -198,6 +198,43 @@ bug: a Korean assumption left in shared code.
   short enough to be one block from the start says it twice
   (`TILE_CYCLE_SHORT`). Fill-the-gap cards get chunks and the occasional
   syllable turn, never the say turn.
+- **A pattern is read before it is built** (`understand`, first rung of a
+  grammar item in Korean and Spanish). "Translate this sentence": the line
+  is shown and spoken, with the sound of each word over it, and its English
+  is assembled from a word bank (`makeUnderstand`, `enTiles`). Each review
+  takes the next of the pattern's examples. `build` opens once it holds.
+  Chess has `noTranslate`: a move's `en` is an explanation, not a
+  translation. Only examples whose English is plain (`cleanEn`) are used.
+- **A speaking card starts as "repeat after the voice"** (`ex.echo`,
+  `speakMode`: `auto` | `repeat` | `recall`). While the card is new the
+  line plays, hidden behind blanks with a Reveal link, and you say it back;
+  where a recogniser works the words light up as they are heard
+  (`echoLive`, interim results). Hearing it first is repetition, so it
+  grades as hard at best (`sess.hinted`), the same rule as every hint.
+  After two reviews it becomes the old card: from the English, from memory.
+  After a take nothing scored, your recording plays and then the voice
+  (`sayAB`) and you choose Got it / Almost / Not yet. The in-session card
+  is `renderSayCard`; it prints no syllable counts, pace or recogniser
+  essays. "Can't speak now" (`sess.noSpeak`) steps speaking cards and the
+  say deck aside for the session without grading them.
+- **Spanish writing cards are word tiles** (`COURSE.wordTiles`), by the same
+  `typedInput` setting and `TILE_CYCLE` as Korean: tiles, a say-from-memory
+  turn, and one turn in six still typed so accents get produced. Outside
+  Korean a block is a whole word (`chunkKo` only cuts Hangul).
+- **Chess is learned on a board** (`solve`, first rung of a concept with
+  `CH_PUZZLES`). The card is the concept; each review brings the next of
+  its positions, so the pattern is learned and not one diagram. The coach
+  line says what to do for the first two showings (`say`), then only the
+  goal. A wrong move is a miss and you still finish; the second wrong move
+  draws the arrow; asking for the arrow caps the grade at hard; a move that
+  also wins but is not the point (`soft`) is handed back with a note and
+  costs nothing; any mating move ends a mate puzzle. The solved line is
+  shown in notation, because the board and the notation are one skill.
+  Positions are authored and verified by `tools/chess-puzzles.py`
+  (python-chess for legality, Stockfish for "is the scripted move really
+  best, and what else wins"), and `tools/check.mjs` replays every puzzle
+  through the app's own rules code (`Chess`), which itself was tested
+  against python-chess on 42,000 positions. Never hand-edit a FEN.
 - **Sessions come in rounds** (`roundSize`, default 30, `roundOf`). A round
   is the top slice of the due pile in priority order plus a few new items;
   the rest waits. "Everything due" restores the old single pile.
@@ -324,6 +361,14 @@ Off-screen particles get culled, and hiding the tab clears the field — a
 backgrounded phone must not come back to confetti frozen in mid-air.
 
 ## Known platform ceiling
+
+**Speech recognition on an iPhone.** Safari tabs have `webkitSpeechRecognition`;
+an app opened from the home screen is usually refused it, or starts and never
+returns a result (WebKit bugs 225298, 321436). `Voice.srDead` retires it for
+the session and the speaking card falls back to hear-both-and-judge. Do not
+promise automatic pronunciation checking on the installed iPhone app, and do
+not fake a verdict from loudness. A bundled on-device recogniser would be the
+only real fix and is tens of megabytes.
 
 iOS Safari exposes only the voices that shipped with the system to
 `speechSynthesis`. Downloadable Enhanced/Premium Korean voices work in

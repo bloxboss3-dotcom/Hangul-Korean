@@ -383,6 +383,49 @@ if (existsSync(root + 'audio/manifest.json') && sandbox.KO_CONVERSATIONS) {
   }
 }
 
+/* ---- the chess puzzles replay through the app's own rules ----
+   The board trusts two things: the legal-move code and the puzzle table.
+   Every puzzle is replayed here move by move with that code. A move that
+   is not legal, a line that claims mate and is not, an alternative that
+   cannot be played — any of them would be a puzzle that cannot be solved
+   on a phone, so any of them fails the build. */
+{
+  const eng = body.match(/const Chess = \(\(\) => \{[\s\S]*?\n\}\)\(\);/);
+  const tbl = body.match(/const CH_PUZZLES = \{[\s\S]*?\n\};/);
+  const chUnits = ['CH_UNITS_A', 'CH_UNITS_B'].map(n => body.match(new RegExp(`const ${n} = (\\[[\\s\\S]*?\\n\\];)`)));
+  if (!eng || !tbl || chUnits.some(x => !x)) bad('chess rules, puzzle table or chess units not found');
+  else {
+    const ctx = {};
+    vm.runInNewContext(eng[0] + tbl[0] + ';this.Chess = Chess; this.CH_PUZZLES = CH_PUZZLES;'
+      + `this.CH = (${chUnits[0][1].replace(/;$/, '')}).concat(${chUnits[1][1].replace(/;$/, '')});`, ctx);
+    const { Chess, CH_PUZZLES, CH } = ctx;
+    const concepts = new Set(CH.flatMap(u => u.grammar.map(g => g.id)));
+    let n = 0, problems = 0;
+    const flunk = m => { problems++; bad(m); };
+    for (const [gid, list] of Object.entries(CH_PUZZLES)) {
+      if (!concepts.has(gid)) flunk(`puzzles for "${gid}", which is not a chess concept`);
+      list.forEach((z, i) => {
+        const tag = `${gid} #${i + 1}`;
+        n++;
+        let pos = Chess.parse(z.fen);
+        if (z.moves.length % 2 !== 1) flunk(`${tag}: a line must end on your move`);
+        if (z.say.length !== (z.moves.length + 1) / 2) flunk(`${tag}: one coach line per move of yours`);
+        if (z.san.length !== z.moves.length) flunk(`${tag}: notation and moves differ in length`);
+        if (z.alt && z.moves.length > 1) flunk(`${tag}: alternatives are only for one-move puzzles`);
+        (z.alt || []).forEach(a => { if (!Chess.find(pos, a)) flunk(`${tag}: alternative ${a} is not legal`); });
+        for (let k = 0; k < z.moves.length; k++) {
+          ((z.soft || {})[k] || []).forEach(a => { if (!Chess.find(pos, a)) flunk(`${tag}: soft move ${a} is not legal at move ${k}`); });
+          const m = Chess.find(pos, z.moves[k]);
+          if (!m) { flunk(`${tag}: ${z.san[k]} (${z.moves[k]}) is not legal`); return; }
+          pos = Chess.make(pos, m);
+        }
+        if (!!z.mate !== Chess.isMate(pos)) flunk(`${tag}: ${z.mate ? 'says mate but is not' : 'ends in mate but is not marked'}`);
+      });
+    }
+    if (!problems) ok(`${n} chess puzzles replay legally through the app's rules`);
+  }
+}
+
 /* ---- 4. the PWA plumbing is present ---- */
 for (const f of ['manifest.webmanifest', 'sw.js', 'offline.html', 'icons/icon-192.png', 'icons/icon-512.png']) {
   if (existsSync(root + f)) ok(f + ' present');
