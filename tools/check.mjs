@@ -423,6 +423,41 @@ if (existsSync(root + 'audio/manifest.json') && sandbox.KO_CONVERSATIONS) {
       });
     }
     if (!problems) ok(`${n} chess puzzles replay legally through the app's rules`);
+
+    /* The pools: nine thousand positions from the Lichess database, in a
+       file the app fetches. Each idea that names a pool must find it there,
+       each row must replay legally, end in mate exactly when it says so, and
+       sit in rating order, since lessons are cut from a pool by position. */
+    const poolTbl = body.match(/const CH_POOL = \{[\s\S]*?\n\};/);
+    if (!existsSync(root + 'data/chess-puzzles.json') || !poolTbl) bad('data/chess-puzzles.json or CH_POOL is missing');
+    else {
+      const db = JSON.parse(readFileSync(root + 'data/chess-puzzles.json', 'utf8')).pools;
+      const pctx = {};
+      vm.runInNewContext(poolTbl[0] + ';this.CH_POOL = CH_POOL;', pctx);
+      let rows = 0, wrong = 0;
+      const flunk2 = m => { if (wrong++ < 12) bad(m); };
+      for (const [gid, [key]] of Object.entries(pctx.CH_POOL)) {
+        if (!concepts.has(gid)) flunk2(`pool mapped to "${gid}", which is not a chess concept`);
+        if (!db[key] || db[key].length < 40) { flunk2(`pool "${key}" for ${gid} is missing or too small to cut into lessons`); continue; }
+        let last = 0;
+        db[key].forEach((row, i) => {
+          const f = row.split('|'); rows++;
+          if (f.length !== 6) return flunk2(`${key} row ${i}: malformed`);
+          if (+f[3] < last) flunk2(`${key} row ${i}: not in rating order`);
+          last = +f[3];
+          let pos = Chess.parse(f[0] + ' 0 1');
+          const line = f[2].split(' ');
+          if (line.length % 2 !== 1) flunk2(`${key} ${f[5]}: a line must end on your move`);
+          for (const u of line) {
+            const m = Chess.find(pos, u);
+            if (!m) return flunk2(`${key} ${f[5]}: ${u} is not legal`);
+            pos = Chess.make(pos, m);
+          }
+          if (Chess.isMate(pos) !== (f[4] === '1')) flunk2(`${key} ${f[5]}: mate flag is wrong`);
+        });
+      }
+      if (!wrong) ok(`${rows} pool positions for ${Object.keys(pctx.CH_POOL).length} ideas replay legally`);
+    }
   }
 }
 

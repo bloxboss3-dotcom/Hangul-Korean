@@ -54,7 +54,7 @@ pz('g_pin', 'Bb5 Qxb5 Nxb5', 'Pin the queen to the king, and win it.', ['Put the
 
 pz('g_skewer', 'Rd1+ Ke5 Rxd8', 'Skewer the king.', ['Check along the file. The rook behind the king is the real target.', 'The king stepped aside. Take the rook.'], fen='3r4/8/8/8/3k4/8/8/R5K1 w - - 0 1')
 pz('g_skewer', 'Bb3+ Ke5 Bxg8', 'Skewer on the diagonal.', ['Check the king along the diagonal his queen is sitting on.', 'Take the queen.'], fen='6q1/8/p7/3k4/8/P7/6PP/3B3K w - - 0 1')
-pz('g_skewer', 'Nd6+ Kd7 Nxb5', 'Discovered attack: move one piece, a second one strikes.', ['Move the knight with check. The rook behind it checks too.', 'Now take the queen.'], fen='4k3/8/8/1q6/4N3/2P5/8/4R1K1 w - - 0 1')
+pz('g_discover', 'Nd6+ Kd7 Nxb5', 'Discovered attack: move one piece, a second one strikes.', ['Move the knight with check. The rook behind it checks too.', 'Now take the queen.'], fen='4k3/8/8/1q6/4N3/2P5/8/4R1K1 w - - 0 1')
 
 pz('g_backrank', 'Re8#', 'Mate on the back rank.', ['His king has no air. Put the rook on the last rank.'], fen='6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1')
 pz('g_backrank', 'Qxd8+ Rxd8 Rxd8#', 'Break through on the back rank.', ['Give up the queen to pull the defender away.', 'Now the rook finishes it.'], fen='r2r2k1/5ppp/8/8/8/8/3Q1PPP/3R2K1 w - - 0 1')

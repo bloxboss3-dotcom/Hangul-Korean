@@ -235,20 +235,52 @@ bug: a Korean assumption left in shared code.
   best, and what else wins"), and `tools/check.mjs` replays every puzzle
   through the app's own rules code (`Chess`), which itself was tested
   against python-chess on 42,000 positions. Never hand-edit a FEN.
+  These are the hand-made, coached positions (`CH_PUZZLES`); the bulk of
+  the course is the pool described below.
 - **Chess is board only by default** (`boardOnly`, a Settings switch, on).
   The user asked for it in so many words: no symbol-to-letter cards, no
   typed notation, no vocabulary, "just board stuff". With it on, only
-  concepts that have puzzles are introduced (`eligibleSequence`), only
-  `solve` cards are served or created (`dueCards`, `unlockSkills`,
-  `heldOffBoard`), the Talk tab and the notation games are gone, the path
-  shows board units only, and teach and feedback cards drop their notation
-  lines. Nothing is deleted: the ladder is unchanged on purpose (a rung
-  removed from `ladderFor` gets its cards deleted by `dueCards`), so
-  switching it off brings the notation course back with its history.
-  "Solve puzzles" on Today (`startDrill('puzzles')`, `{t:'pz'}` steps,
-  `makeFreePuzzle`) runs the next six positions of the course in order as
-  free practice: no card, no grade, a missed one returns once. Do not
-  reintroduce notation cards into the default chess course.
+  concepts with positions are introduced (`eligibleSequence`, `onBoard`),
+  only `solve` cards are served or created (`dueCards`, `unlockSkills`,
+  `heldOffBoard`), the Talk tab and the notation games are gone, and teach
+  and feedback cards drop their notation lines. Nothing is deleted: the
+  ladder is unchanged on purpose (a rung removed from `ladderFor` gets its
+  cards deleted by `dueCards`), so switching it off brings the notation
+  course back with its history. Do not reintroduce notation cards into the
+  default chess course.
+- **The chess course is about two hundred lessons, not forty positions.**
+  The first board course was 41 hand-made positions and the user finished
+  it in a day. Their recordings of the course they were comparing it to
+  show seven sections and roughly 200 units of about ten puzzles each. So:
+  - 44 ideas in six units (`CH_UNITS_A/B`), each mapped by `CH_POOL` to a
+    pool of 216 positions in `data/chess-puzzles.json` (8,856 in all, from
+    the Lichess puzzle database, CC0, fetched at boot by `pzLoadDb` and
+    kept by the service worker). `tools/chess-pool.py` builds the file;
+    `tools/check.mjs` replays every row through the app's rules code. The
+    deploy workflow must copy `data/`.
+  - A lesson (`startLesson`, `pzLessonSteps`) is one idea, eight positions,
+    easier first. A pool is cut into five lessons by rating. Lesson 1 opens
+    with the teaching card and the hand-made coached positions. The coach
+    names the piece for the first three positions of lessons 1 and 2
+    (`pieceHint`), then only the idea. Finishing a lesson counts it
+    (`S.pz.done`); walking out does not.
+  - The order is a spiral (`pzPlan`): lesson k of a unit arrives with
+    lesson 1 of the unit k-1 further on, so an idea returns harder while
+    new ones are still arriving.
+  - Mixed puzzles (`startPuzzleRun`) never run out: eight positions from
+    every idea met, at about 220 points under the learner's estimated
+    rating (roughly four in five right), idea not named unless asked
+    ("Name the idea" is the first hint, the arrow the second). A missed
+    position returns in a later run (`S.pz.miss`).
+  - The rating estimate (`S.pz.r`, Elo against each position's Lichess
+    rating) moves both ways because it has to; what is shown is the peak
+    as a level (`pzLevel`) and counts that only rise. No loss framing.
+  - On this course the path's ring is lessons finished, not "holding", and
+    any stop can be tapped to take its next lesson. Both are deliberate
+    exceptions to the path rules above, for chess only.
+  - Lessons and mixed puzzles are practice: no card, no grade. The idea's
+    own `solve` card is still scheduled and shows a pool position at the
+    learner's level once its hand-made ones are used.
 - **Sessions come in rounds** (`roundSize`, default 30, `roundOf`). A round
   is the top slice of the due pile in priority order plus a few new items;
   the rest waits. "Everything due" restores the old single pile.
