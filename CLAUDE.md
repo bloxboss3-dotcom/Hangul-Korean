@@ -235,6 +235,20 @@ bug: a Korean assumption left in shared code.
   best, and what else wins"), and `tools/check.mjs` replays every puzzle
   through the app's own rules code (`Chess`), which itself was tested
   against python-chess on 42,000 positions. Never hand-edit a FEN.
+- **Chess is board only by default** (`boardOnly`, a Settings switch, on).
+  The user asked for it in so many words: no symbol-to-letter cards, no
+  typed notation, no vocabulary, "just board stuff". With it on, only
+  concepts that have puzzles are introduced (`eligibleSequence`), only
+  `solve` cards are served or created (`dueCards`, `unlockSkills`,
+  `heldOffBoard`), the Talk tab and the notation games are gone, the path
+  shows board units only, and teach and feedback cards drop their notation
+  lines. Nothing is deleted: the ladder is unchanged on purpose (a rung
+  removed from `ladderFor` gets its cards deleted by `dueCards`), so
+  switching it off brings the notation course back with its history.
+  "Solve puzzles" on Today (`startDrill('puzzles')`, `{t:'pz'}` steps,
+  `makeFreePuzzle`) runs the next six positions of the course in order as
+  free practice: no card, no grade, a missed one returns once. Do not
+  reintroduce notation cards into the default chess course.
 - **Sessions come in rounds** (`roundSize`, default 30, `roundOf`). A round
   is the top slice of the due pile in priority order plus a few new items;
   the rest waits. "Everything due" restores the old single pile.

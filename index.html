@@ -7427,7 +7427,7 @@ function weakCards() {
   return Object.keys(S.cards)
     .filter(k => {
       const item = ITEMS[k.split('|')[0]];
-      return item && ladderFor(item).includes(cardSkill(k)) && S.cards[k].flagged;
+      return item && ladderFor(item).includes(cardSkill(k)) && S.cards[k].flagged && !heldOffBoard(k);
     })
     .sort((a, b) => {
       const ha = cardHistory(S.cards[a]), hb = cardHistory(S.cards[b]);
@@ -7451,7 +7451,7 @@ function wobblyCards() {
   return Object.keys(S.cards).filter(k => {
     const c = S.cards[k];
     const item = ITEMS[k.split('|')[0]];
-    if (!item || !ladderFor(item).includes(cardSkill(k))) return false;
+    if (!item || !ladderFor(item).includes(cardSkill(k)) || heldOffBoard(k)) return false;
     if (c.flagged || c.state === 'new') return false;
     const h = cardHistory(c);
     if (h.recent !== null && h.recent < 0.75) return true;
@@ -7471,7 +7471,7 @@ function shakyCount() {
     const c = S.cards[k];
     const id = k.split('|')[0];
     const item = ITEMS[id];
-    if (!item || !ladderFor(item).includes(cardSkill(k))) return;
+    if (!item || !ladderFor(item).includes(cardSkill(k)) || heldOffBoard(k)) return;
     if (c.state === 'new') return;
     if (c.flagged || (c.S || 0) < 3) set.add(id);
   });
@@ -7775,6 +7775,18 @@ function speakRungFor(item) {
   if (mode === 'all') return item.kind === 'word' || item.kind === 'hword';
   return item.kind === 'word' && (item.pos === 'phrase' || !!item.ex);
 }
+
+/* ---- Board only (chess, on by default) ----
+   The learner asked for the board and nothing else: no symbol-to-letter
+   cards, no typed notation, no vocabulary. So the chess course is its
+   puzzles. Everything else is held back, not deleted: items without a
+   position are not introduced, cards on any rung but `solve` are not
+   served, and the notation course is one switch away in Settings with
+   whatever history it had. The ladder itself is untouched on purpose —
+   dueCards() deletes cards whose rung has left the ladder. */
+function boardOnly() { return !!(COURSE.puzzles && S && S.settings && S.settings.boardOnly !== false); }
+const onBoard = id => !!(ITEMS[id] && ITEMS[id].puzzles && ITEMS[id].puzzles.length);
+const heldOffBoard = key => boardOnly() && String(key).split('|')[1] !== 'solve';
 
 function ladderFor(item) {
   let l = LADDER[item.kind].slice();
@@ -8246,6 +8258,7 @@ const DEFAULTS = {
     // 0 means no rounds: the whole pile at once, as it used to be.
     roundSize: 30,
     practiceRounds: true,  // the matching-pairs round and the say-it deck inside a session
+    boardOnly: true,       // chess: puzzles on the board and nothing else
     showRomanization: true,
     // How a "write it in Korean" card takes its answer. `tiles`: the
     // syllables of the word plus decoys, tapped in order, always. `auto`:
@@ -8318,6 +8331,7 @@ function normalizeSettings() {
   if (S.settings.theme !== 'light') S.settings.theme = 'dark';
   ['showRomanization', 'skipHangul'].forEach(k => { S.settings[k] = !!S.settings[k]; });
   S.settings.practiceRounds = S.settings.practiceRounds !== false;
+  S.settings.boardOnly = S.settings.boardOnly !== false;
   if (!['tiles', 'auto', 'keyboard'].includes(S.settings.typedInput)) S.settings.typedInput = 'tiles';
   if (typeof S.settings.ttsVoice !== 'string') S.settings.ttsVoice = '';
   if (!['full', 'subtle', 'off'].includes(S.settings.fxLevel)) S.settings.fxLevel = 'full';
@@ -8587,11 +8601,14 @@ function isHoldingWell(card) { return isHolding(card) && (card.S || 0) >= HOLD_W
 
 /* Open the next rung of an item's ladder once the current one holds. */
 function unlockSkills() {
+  const bo = boardOnly();
   Object.keys(S.introduced).forEach(itemId => {
     const item = ITEMS[itemId];
     if (!item) return;
+    if (bo && !onBoard(itemId)) return;
     const ladder = ladderFor(item);
     for (let i = 0; i < ladder.length; i++) {
+      if (bo && ladder[i] !== 'solve') break;
       const key = ck(itemId, ladder[i]);
       if (S.cards[key]) continue;
       const prev = i === 0 ? null : S.cards[ck(itemId, ladder[i - 1])];
@@ -8606,8 +8623,10 @@ function unlockSkills() {
 }
 
 function eligibleSequence() {
+  const bo = boardOnly();
   const seq = SEQUENCE.filter(id => {
     const it = ITEMS[id];
+    if (bo && !onBoard(id)) return false;
     if (S.settings.skipHangul && it.stage === 'hangul') return false;
     return true;
   });
@@ -8632,6 +8651,7 @@ function dueCards(now) {
     const c = S.cards[k];
     const item = ITEMS[k.split('|')[0]];
     if (!item) return;
+    if (heldOffBoard(k)) return;
     if (noRules && item.kind === 'rule') return;
     // A card whose skill is no longer on the item's ladder (curriculum change,
     // older backup) can never generate an exercise — retire it rather than
@@ -9325,6 +9345,7 @@ function sylDrillSteps() {
 
 function makeExercise(key, step) {
   if (step && step.t === 'syl') return makeSylExercise(step);
+  if (step && step.t === 'pz') return makeFreePuzzle(step);
   const item = cardItem(key);
   const skill = cardSkill(key);
   const ex = { key, item, skill, kind: item.kind };
@@ -10899,6 +10920,7 @@ function shell(body) {
   ['collection', 'Collection'], ['progress', 'Progress'], ['browse', 'Course'], ['method', 'Method'], ['settings', 'Settings']];
   const navHere = view === 'convo' ? 'talk' : view;
   const bottom = [['today', 'Today'], ['path', 'Path'], ['talk', 'Talk'], ['weak', 'Weak', weakN], ['progress', 'Progress'], ['settings', 'Settings']];
+  if (boardOnly()) [tabs, bottom].forEach(list => { const i = list.findIndex(t => t[0] === 'talk'); if (i !== -1) list.splice(i, 1); });
   return `
   <header class="top">
     <button class="brand" data-act="courses" aria-haspopup="true" aria-expanded="false"
@@ -10940,9 +10962,9 @@ function renderToday() {
 
   return `
   <div class="card hero">
-    <h2>${first ? COURSE.openTitle : 'Today'}</h2>
+    <h2>${first ? (boardOnly() ? 'Start on the board' : COURSE.openTitle) : 'Today'}</h2>
     <p class="sub">${first
-      ? COURSE.openBlurb
+      ? (boardOnly() ? 'Every idea here is a position you solve by moving the pieces: the opening, the tactics that win material, the mates worth knowing and a few endgames. A coach line tells you what to look for, and says less each time.' : COURSE.openBlurb)
       : total === 0
         ? 'Nothing is due. That is the schedule working, not a failure — come back tomorrow rather than grinding ahead.'
         : 'Reviews come first, new material is threaded through them.'}</p>
@@ -10969,6 +10991,8 @@ function renderToday() {
     <button class="btn primary big" data-act="start" ${total === 0 ? 'disabled' : ''}>
       ${total === 0 ? 'All clear for today' : (first ? 'Begin lesson 1' : `Study ${roundN} card${roundN === 1 ? '' : 's'}`)}
     </button>
+    ${COURSE.puzzles ? `<button class="btn big" style="margin-top:10px;width:100%" data-act="drill" data-kind="puzzles">Solve puzzles</button>
+      <div class="faint" style="font-size:12px;margin-top:7px;text-align:center">${pzProgressLine()}</div>` : ''}
     ${round.waiting > 0 ? `<div class="faint" style="font-size:12px;margin-top:7px;text-align:center">A round of ${roundN}. ${round.waiting} more ${round.waiting === 1 ? 'is' : 'are'} waiting — do another round after, or leave them for tomorrow.</div>` : ''}
     ${/* Practice you choose, as opposed to practice the schedule chose.
           This row used to be hidden entirely unless you had a weak spot or a
@@ -10984,7 +11008,7 @@ function renderToday() {
         ${flaggedN ? `<button class="btn" data-act="drill" data-kind="weak">Drill ${Math.min(8, flaggedN)} weak spot${flaggedN === 1 ? '' : 's'}</button>` : ''}
         ${pairsN ? `<button class="btn ghost" data-act="drill" data-kind="confusions">Break ${pairsN} confusion${pairsN === 1 ? '' : 's'}</button>` : ''}
         ${stage0Started() ? `<button class="btn" data-act="drill" data-kind="stage0">${esc(stageDrillLabel())}</button>` : ''}
-        <button class="btn ghost" data-act="drill" data-kind="foundations">Foundations check</button>
+        ${boardOnly() ? '' : '<button class="btn ghost" data-act="drill" data-kind="foundations">Foundations check</button>'}
         <button class="btn ghost" data-view="browse">Pick a unit ›</button>
       </div>
       <div class="faint" style="font-size:12px;margin-top:7px">These grade like any other session — if the newest material is shakier
@@ -11082,8 +11106,10 @@ function pathSections() {
 
   const sections = [];
   const noRules = rulesDeferred();
+  const bo = boardOnly();
   const build = (u, stage) => {
-    const all = SEQUENCE.filter(id => ITEMS[id].unit === u.id && !(noRules && ITEMS[id].kind === 'rule'));
+    const all = SEQUENCE.filter(id => ITEMS[id].unit === u.id && !(noRules && ITEMS[id].kind === 'rule') && !(bo && !onBoard(id)));
+    if (bo && !all.length) return;          // a unit with nothing on the board is not on this map
     const nodes = [];
     const slice = (kind, label, ids, glyph) => {
       if (!ids.length) return;
@@ -11098,7 +11124,7 @@ function pathSections() {
       slice('words', 'Words', all.filter(id => ITEMS[id].kind === 'word'));
       (u.grammar || []).forEach(g => slice('grammar', g.name.split('(')[0].replace(/\s+$/, ''), ['G:' + g.id].filter(id => ITEMS[id])));
     }
-    const convs = CONVERSATIONS.filter(c => c.unit === u.id);
+    const convs = bo ? [] : CONVERSATIONS.filter(c => c.unit === u.id);
     convs.forEach(c => nodes.push({ id: u.id + ':talk:' + c.id, kind: 'talk', label: c.en || c.title, conv: c, ids: [] }));
     if (all.length) nodes.push({ id: u.id + ':review', kind: 'review', label: 'Review the unit', ids: all, unit: u.id });
 
@@ -11139,7 +11165,7 @@ function renderPath() {
   const sections = pathSections();
   let k = 0;                                   // winds the road across sections
   const wave = [0, 1, 1.6, 1, 0, -1, -1.6, -1];
-  const stageTitle = st => st === 'hangul' ? `Stage 0 · ${esc(COURSE.stageTitle)}` : 'Stage 1 · Build sentences';
+  const stageTitle = st => st === 'hangul' ? `Stage 0 · ${esc(COURSE.stageTitle)}` : boardOnly() ? 'On the board' : 'Stage 1 · Build sentences';
   let lastStage = null, html = '';
   const anyStarted = sections.some(sec => sec.seen > 0);
 
@@ -11312,12 +11338,12 @@ function renderTeach(item) {
   }
   if (item.kind === 'grammar') {
     return `<div class="card teach">
-      <div class="q-kind">New pattern · Unit ${esc(item.unit.slice(1))}</div>
+      <div class="q-kind">${boardOnly() ? 'New idea' : 'New pattern · Unit ' + esc(item.unit.slice(1))}</div>
       <div style="font-size:21px;font-weight:650">${esc(item.name)}</div>
-      <div class="rom" style="margin-top:6px">${esc(item.pattern)}</div>
+      ${boardOnly() ? '' : `<div class="rom" style="margin-top:6px">${esc(item.pattern)}</div>`}
       <div class="tip">${esc(item.explain)}</div>
       ${item.puzzles ? pzDemo(item) : ''}
-      ${item.examples.map(e => `<div class="ex"><div class="row"><div class="exko">${esc(e.ko)}</div>
+      ${boardOnly() ? '' : item.examples.map(e => `<div class="ex"><div class="row"><div class="exko">${esc(e.ko)}</div>
         <button aria-label="Play audio" class="speak" style="width:30px;height:30px" data-speak="${esc(e.ko)}">${SPEAKER_SVG}</button></div>
         ${S.settings.showRomanization ? `<div class="rom" style="font-size:12.5px">${esc(e.rom)}</div>` : ''}
         <div class="exen">${esc(e.en)}</div></div>`).join('')}
@@ -11405,8 +11431,8 @@ function reteachFooter() {
 
 function teachFooter() {
   return `<div style="margin-top:18px" class="row">
-    <button class="btn primary" data-act="learned">Got it — test me</button>
-    <span class="faint" style="font-size:12px">Say it aloud once before you continue. Producing the sound builds a stronger trace than reading it.</span>
+    <button class="btn primary" data-act="learned">${boardOnly() ? 'Got it \u2014 my move' : 'Got it — test me'}</button>
+    ${COURSE.noSpeaking ? '' : '<span class="faint" style="font-size:12px">Say it aloud once before you continue. Producing the sound builds a stronger trace than reading it.</span>'}
   </div>`;
 }
 
@@ -11875,7 +11901,7 @@ function renderFeedback(ex) {
         <div class="verdict" style="color:var(--tx-dim);font-weight:500;font-size:12.5px">${verdict}</div>
       </div>
     </div>
-    ${r.result === 'right' && !ex.revealKo && ex.type !== 'board' ? '' : answerLine}
+    ${(r.result === 'right' && !ex.revealKo && ex.type !== 'board') || (ex.type === 'board' && boardOnly()) ? '' : answerLine}
     ${extra.join('')}
     <div class="row" style="margin-top:12px">
       ${ex.speakAfter ? `<button aria-label="Play audio" class="speak" data-speak="${esc(ex.speakAfter)}">${SPEAKER_SVG}</button>` : ''}
@@ -13607,6 +13633,9 @@ function renderSettings() {
         ${[['tiles', COURSE.hangul ? 'Syllable tiles' : 'Word tiles'], ['auto', 'Keyboard once it holds'], ['keyboard', 'Keyboard always']].map(([v, l]) =>
       `<option value="${v}" ${S.settings.typedInput === v ? 'selected' : ''}>${l}</option>`).join('')}
       </select></div></div>` : ''}
+    ${COURSE.puzzles ? `<div class="field"><div class="lab">Board only
+      <small>Just the puzzles: every idea is a position you solve by moving the pieces. Turn this off to add the notation course back: reading and writing moves, the vocabulary and the annotated games. Nothing you learned there is deleted either way.</small></div>
+      <div class="ctl"><button class="switch ${boardOnly() ? 'on' : ''}" data-toggle="boardOnly"><i></i></button></div></div>` : ''}
     <div class="field"><div class="lab">Skip the Hangul stage
       <small>Only if you can already read Korean script comfortably.</small></div>
       <div class="ctl"><button class="switch ${S.settings.skipHangul ? 'on' : ''}" data-toggle="skipHangul"><i></i></button></div></div>
@@ -14210,10 +14239,10 @@ const firstRungKey = id => ITEMS[id] ? ck(id, ladderFor(ITEMS[id])[0]) : null;
    parts of this item you have really started", which is what a drill over a
    chosen slice of the course wants — not just the bottom rung. */
 const stageDrillLabel = () => COURSE.stageDrill || 'Just the basics';
-const stage0Started = () => Object.keys(S.introduced).some(id => ITEMS[id] && ITEMS[id].stage === 'hangul');
+const stage0Started = () => !boardOnly() && Object.keys(S.introduced).some(id => ITEMS[id] && ITEMS[id].stage === 'hangul');
 
 const startedKeys = id => ITEMS[id]
-  ? ladderFor(ITEMS[id]).map(sk => ck(id, sk)).filter(k => S.cards[k])
+  ? ladderFor(ITEMS[id]).map(sk => ck(id, sk)).filter(k => S.cards[k] && !heldOffBoard(k))
   : [];
 
 /* Where "recent" stops and "foundations" begins. The two checks read the same
@@ -14225,8 +14254,9 @@ const FOUNDATION_AGE_DAYS = 4;
 /* Items you met most recently, newest first. The mirror image of the
    foundations check, which reads the same list from the other end. */
 function recentItems(n) {
+  const bo = boardOnly();
   return Object.keys(S.introduced)
-    .filter(id => ITEMS[id])
+    .filter(id => ITEMS[id] && !(bo && !onBoard(id)))
     .sort((a, b) => S.introduced[b] - S.introduced[a])
     .slice(0, n);
 }
@@ -14388,6 +14418,22 @@ function startDrill(kind, arg) {
     title = node.label.slice(0, 42);
     shuffle(keys);
     keys.slice(0, 14).forEach(key => steps.push({ t: 'card', key }));
+  }
+
+  /* Puzzles on demand: the next six positions of the course, in order.
+     Practice, like the single-block Hangul drill — nothing is graded and
+     nothing is told to the scheduler; the scheduled `solve` cards do that.
+     It picks up where the last run stopped and wraps at the end. */
+  else if (kind === 'puzzles') {
+    const all = pzAll();
+    if (!all.length) return;
+    const start = (S.pzNext || 0) % all.length;
+    const n = Math.min(6, all.length);
+    for (let i = 0; i < n; i++) {
+      const at = (start + i) % all.length, z = all[at];
+      steps.push({ t: 'pz', key: 'PZ:' + z.id + ':' + z.n, id: z.id, n: z.n, at, of: all.length });
+    }
+    title = `Puzzles ${start + 1}\u2013${Math.min(all.length, start + n)} of ${all.length}`;
   }
 
   else if (kind === 'one' && arguments.length > 1) { /* handled by drillOne */ }
@@ -15114,18 +15160,38 @@ function pzLine(pzl) {
   return out.trim();
 }
 
-function makeBoardExercise(ex, card) {
+/* Every position in the course, in course order. */
+function pzAll() {
+  const out = [];
+  SEQUENCE.forEach(id => (ITEMS[id].puzzles || []).forEach((_, n) => out.push({ id, n })));
+  return out;
+}
+function pzProgressLine() {
+  const total = pzAll().length, done = Object.keys(S.pzSeen || {}).length;
+  return done ? `${Math.min(done, total)} of ${total} positions solved. Free practice, six at a time.`
+    : `${total} positions, six at a time. Free practice: it never changes your schedule.`;
+}
+/* A puzzle from the practice run: no card behind it. Coached the first
+   time this position is met, goal only after that. */
+function makeFreePuzzle(step) {
+  const base = step.key.replace(/:again$/, '');
+  const card = S.cards[ck(step.id, 'solve')];
+  const ex = { key: step.key, item: ITEMS[step.id], skill: 'solve', kind: 'grammar', free: true, pzStep: step };
+  return makeBoardExercise(ex, null, step.n, !(S.pzSeen || {})[base] && !(card && (card.reps || 0) >= 2));
+}
+
+function makeBoardExercise(ex, card, n, coached) {
   const list = ex.item.puzzles;
   const reps = card ? (card.reps || 0) : 0;
-  const pzl = list[reps % list.length];
+  const pzl = list[n != null ? n : reps % list.length];
   const pos = Chess.parse(pzl.fen);
   ex.type = 'board';
   ex.answer = pzLine(pzl);
-  ex.why = ex.item.name + ' — ' + ex.item.pattern;
+  ex.why = boardOnly() ? ex.item.name : ex.item.name + ' — ' + ex.item.pattern;
   ex.pz = {
     pzl, pos, step: 0, sel: null, targets: [], wrongs: 0, last: null, busy: false, done: false,
     flip: pos.turn === 'b', msg: '', arrow: false, anim: null, shake: null,
-    coached: reps < 2           // the first two showings say what to do; after that, only the goal
+    coached: coached != null ? coached : reps < 2    // the first two showings say what to do; after that, only the goal
   };
   return ex;
 }
@@ -15239,6 +15305,16 @@ function pzFinish() {
   const grade = z.wrongs ? 1 : hintedGrade(elapsed < FLUENT_MS.board * Math.ceil(z.pzl.moves.length / 2) ? 4 : 3);
   const line = scoreAnswer(ex, result, elapsed, grade);
   sess.reveal = { result, raw: '', line, hinted: !!sess.hinted && !z.wrongs, solvedAfter: z.wrongs };
+  if (ex.free && ex.pzStep) {
+    // Practice run: remember where it got to, and bring a missed position
+    // round once more a few puzzles later.
+    const st = ex.pzStep, base = st.key.replace(/:again$/, '');
+    S.pzSeen = S.pzSeen || {};
+    S.pzSeen[base] = (S.pzSeen[base] || 0) + 1;
+    if (st.at != null) S.pzNext = (st.at + 1) % st.of;
+    if (z.wrongs && !st.retry) insertAt(3, Object.assign({}, st, { key: base + ':again', retry: true }));
+    save();
+  }
   render();
 }
 
@@ -15250,7 +15326,7 @@ function pzDemo(item) {
   const pos = Chess.parse(pzl.fen);
   const m = pzl.moves[0];
   return `<div class="pz-demo">${boardHtml(pos, { flip: pos.turn === 'b', arrows: [[Chess.idx(m.slice(0, 2)), Chess.idx(m.slice(2, 4))]] })}
-    <div class="faint" style="font-size:12.5px;margin-top:8px;text-align:center">${esc(pzl.say[0])} <span style="font-family:var(--mono)">${esc(pzl.san[0])}</span></div></div>`;
+    <div class="faint" style="font-size:12.5px;margin-top:8px;text-align:center">${esc(pzl.say[0])}${boardOnly() ? '' : ` <span style="font-family:var(--mono)">${esc(pzl.san[0])}</span>`}</div></div>`;
 }
 
 /* ---------- practice rounds: matching pairs and the say-it deck ----------
