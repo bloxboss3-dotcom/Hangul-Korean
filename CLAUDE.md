@@ -306,7 +306,7 @@ bug: a Korean assumption left in shared code.
     the anchors through a chain of bot-against-bot results), and the app
     says so. Do not call them chess.com or Lichess ratings.
   - **The rating goes down as well as up, and that is deliberate.** It is
-    Elo against the bots (`playRate`, K 48 → 32 → 24), and the user asked
+    Elo against the bots (`playRate`, K 64 → 40 → 24), and the user asked
     for a rating; one that cannot fall is not one. This is the one place
     a number in the app can drop. What softens it: the **rank is the
     highest rating reached and never falls** (`rankOf(S.play.peak)`:
@@ -323,12 +323,25 @@ bug: a Korean assumption left in shared code.
     anything. A move that turns out fine is let off. Do not skip the
     second look: comparing two separate searches one move apart is noisy
     and it accused good moves.
-  - **What the review says is read off the engine's line by rule**
-    (`explainMove`, `lineTrade`, `moveMotifs`): what gets taken, what was
-    left attacked, a mate allowed or missed, a fork or pin by name. Where
-    it cannot tell why, it says only "Better was X." It must never say
-    something that might be false to sound more helpful. There is no
-    language model in it and there should not be a fake one.
+  - **What the review says is only what can be checked on the board**
+    (`explainMove`). Three kinds of sentence and nothing else: a forced
+    mate the engine has proved ("Qxf7# was checkmate"); something that
+    can be counted on one square (`seeMove`, a static exchange: "Rxd6
+    simply takes a knight", "You put your rook where it can be taken");
+    and a shape with its pieces named (`moveMotifs`: "Ne4+ forks the king
+    and the queen"), and only when the piece making it cannot simply be
+    taken or traded off. Otherwise it says how the chances changed and
+    "Better was X", and stops. The first version read material off the
+    engine's ten-ply line ("wins a rook for a pawn") and was overstated
+    about one time in ten when checked against Stockfish 16, which is
+    why it was thrown out: **never credit a move with what happens many
+    moves later.** There is no language model in it and there should not
+    be a fake one.
+  - **Re-verify after touching any of it:** `node
+    tools/chess-review-qa.cjs out.json 24` plays whole games in the real
+    page and dumps every verdict, sentence and puzzle; `python3
+    tools/chess-review-check.py out.json` checks them against native
+    Stockfish at depth. REVIEW_QA_NUMBERS
   - **Your mistakes come back as puzzles** (`S.play.fix`, `fixFrom`,
     `step.own`): the position before the costly move, "You played X here.
     Find the better move." The answer and its accepted alternatives come
@@ -344,7 +357,8 @@ bug: a Korean assumption left in shared code.
     `PLAY-CORE-BEGIN` and `PLAY-CORE-END` with no DOM and no engine in
     it, so `tools/check.mjs` and `tools/chess-bots.mjs` load exactly what
     the app runs. `Chess.san`, `fen` and the draw rules were checked
-    against python-chess on 99,652 positions.
+    against python-chess on 99,652 positions, and `seeMove` against an
+    independent exchange counter on 66,416 moves, with no differences.
   - **Cannot be tested here:** a real iPhone. The engine needs iOS 16 or
     later (WebAssembly in a worker); Chromium is the only browser in the
     sandbox. A device that cannot load it gets a plain message and a

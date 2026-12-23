@@ -491,7 +491,7 @@ else bad('index.html never registers the service worker');
   else {
     const c = { Math, console };
     try {
-      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, lineTrade, moveMotifs, secondLook, fixFrom, CH_POOL });', c);
+      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, seeMove, moveMotifs, motifWords, secondLook, fixFrom, CH_POOL });', c);
       const before = fail.length, t = (cond, msg) => { if (!cond) bad('play: ' + msg); };
       // the ladder
       t(c.BOTS.length >= 6, 'fewer than six bots');
@@ -544,7 +544,7 @@ else bad('index.html never registers the service worker');
       t(J.acc > 60 && J.acc < 80, 'accuracy of three best moves and one blunder should be about 75, got ' + J.acc.toFixed(1));
       const x = c.explainMove(G, evs, p6);
       t(x.tags[0] === 'mate1' && x.tags.includes('hang'), 'the themes should be a missed mate in one and a piece left to be taken: ' + x.tags.join(','));
-      t(/Qxf7# was checkmate/.test(x.better) && /queen on h5/.test(x.why) && /Nxh5/.test(x.why), 'the explanation should name the mate and the queen: ' + x.why + ' ' + x.better);
+      t(x.better === 'Qxf7# was checkmate.' && x.why === 'Your queen on h5 was already under attack, and this move leaves it there: Nxh5.', 'the explanation should name the mate and the queen: ' + x.why + ' ' + x.better);
       const J2 = c.judgeGame(G, evs, 'b');
       t(J2.n.blunder === 0 && J2.moments.length === 0, 'Black made no mistake in that game');
       // the second look: it can let a move off, it can never invent a mistake out of nothing
@@ -552,7 +552,8 @@ else bad('index.html never registers the service worker');
       t(sl('mistake', [{ move: 'd2d3', cp: 30 }, { move: 'a2a3', cp: 10 }]) === 'best', 'a move the wider look puts first is the best move');
       t(sl('mistake', [{ move: 'g1f3', cp: 40 }, { move: 'd2d3', cp: 25 }]) === 'good', 'a move within a hair of the best is let off');
       t(sl('mistake', [{ move: 'g1f3', cp: 300 }, { move: 'd2d3', cp: 20 }]) === 'blunder', 'a move far behind the best, side by side, is a blunder');
-      t(sl('mistake', [{ move: 'g1f3', cp: 300 }, { move: 'a2a3', cp: 290 }]) === 'mistake', 'a move not among the best keeps its first verdict');
+      t(sl('mistake', [{ move: 'g1f3', cp: 300 }, { move: 'a2a3', cp: 290 }]) === 'mistake', 'a move that could not be compared keeps its first verdict');
+      t(sl('blunder', [{ move: 'g1f3', cp: 300 }, { move: 'a2a3', cp: 290 }, { move: 'b2b3', cp: 280 }, { move: 'd2d3', cp: 260 }]) === 'good', 'searched on its own and found nearly as good, a move is let off whatever the first read said');
       t(sl('mistake', []) === 'mistake' && sl('blunder', null) === 'blunder', 'no second look, no change');
       t(sl('good', [{ move: 'h5f7', mate: 1 }, { move: 'd2d3', cp: 900 }]) === 'miss', 'a mate in one passed over while still winning is a missed win');
       t(sl('blunder', [{ move: 'h5f7', mate: 1 }, { move: 'd2d3', cp: -600 }]) === 'blunder', 'a mate in one passed over into a lost position stays a blunder');
@@ -564,13 +565,27 @@ else bad('index.html never registers the service worker');
       const fx2 = c.fixFrom(G, { i: 2, u: 'f1c4', kind: 'mistake' }, [{ move: 'g1f3', cp: 40, pv: ['g1f3', 'b8c6'] }, { move: 'b1c3', cp: 30, pv: ['b1c3'] }, { move: 'h2h4', cp: -80, pv: ['h2h4'] }]);
       t(fx2 && fx2.moves.join() === 'g1f3' && fx2.alt.join() === 'b1c3' && !fx2.mate, 'a move nearly as good as the best is accepted too, a poor one is not: ' + JSON.stringify(fx2));
       t(c.fixFrom(G, P6, [{ move: 'a1a8', cp: 50, pv: ['a1a8'] }]) === null, 'a puzzle is not made from a move that is not legal');
-      // trades are counted to where they go quiet, and a recapture is not forgotten
-      const tr = c.lineTrade(c.Chess.parse('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 1'), ['c6d4', 'f3d4', 'e5d4']);
-      t(tr.net === 0 && !tr.won.length && !tr.lost.length, 'an even trade should come out even: ' + JSON.stringify(tr));
-      const tr2 = c.lineTrade(c.Chess.parse('rnb1kbnr/pppp1ppp/8/4p1q1/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1'), ['f3g5']);
-      t(tr2.net === 9 && tr2.won.join('') === 'q', 'taking an unguarded queen should win a queen: ' + JSON.stringify(tr2));
-      const fk = c.Chess.parse('r3k3/8/8/8/8/2N5/8/4K3 w - - 0 1');
-      t(c.moveMotifs(fk, c.Chess.find(fk, 'c3b5')).length === 0 && c.moveMotifs(c.Chess.parse('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1'), c.Chess.find(c.Chess.parse('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1'), 'b5c7')).includes('fork'), 'a knight check that also hits the rook is a fork');
+      t(c.fixFrom(G, P6, [{ move: 'h5f7', cp: -900, pv: ['h5f7'] }]) === null, 'a position lost whatever is played is not a puzzle');
+      const fx3 = c.fixFrom(G, P6, [{ move: 'h5f7', cp: 900, pv: ['h5f7'] }, { move: 'c4f7', cp: 500, pv: ['c4f7'] }]);
+      t(fx3 && fx3.alt.length === 0, 'when far ahead, a move four pawns worse is not "as good": ' + JSON.stringify(fx3));
+      // counting on one square: what a capture wins there, and whether a piece that moves is simply lost
+      const see = (fen, u) => { const q = c.Chess.parse(fen); return c.seeMove(q, c.Chess.find(q, u)); };
+      t(see('rnb1kbnr/pppp1ppp/8/4p1q1/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1', 'f3g5') === 9, 'a queen nothing defends is worth nine to take');
+      t(see('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1', 'f3e5') === -2, 'a knight that takes a defended pawn loses two');
+      t(see('4k3/8/8/3r4/8/4N3/8/3RK3 w - - 0 1', 'e3d5') === 5 && see('4k3/3r4/8/3r4/8/4N3/8/4K3 w - - 0 1', 'e3d5') === 2, 'a rook for a knight is two; a rook with nothing behind it is five');
+      t(see('4k3/8/8/8/8/2n5/8/R3K3 w - - 0 1', 'a1a3') === 0 && see('4k3/8/8/1p6/8/2n5/8/R3K3 w - - 0 1', 'a1a4') === -5, 'a quiet move to a safe square is nothing; to an attacked one, the piece');
+      t(see('4k3/8/8/8/3p4/4P3/8/4K3 w - - 0 1', 'e3d4') === 1 && see('3rk3/8/8/8/3p4/4P3/8/4K3 w - - 0 1', 'e3d4') === 0, 'a pawn trade is even; a free pawn is one');
+      // shapes on the board, with the pieces named
+      const mot = (fen, u) => { const q = c.Chess.parse(fen); return c.moveMotifs(q, c.Chess.find(q, u)); };
+      const words = (fen, u, your) => mot(fen, u).map(x => c.motifWords(x, your)).join('; ');
+      t(words('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5c7') === 'forks the king and the rook', 'a knight check that also hits the rook is a fork: ' + words('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5c7'));
+      t(mot('r3k3/8/8/8/8/2N5/8/4K3 w - - 0 1', 'c3b5').length === 0, 'a knight move that attacks nothing is not a tactic');
+      t(mot('r2qk3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5c7').length === 0, 'a fork by a knight the queen simply takes is not a fork');
+      t(mot('4k2r/6b1/3p4/4n3/8/8/1B6/4K3 w - - 0 1', 'b2e5').length === 0, 'a bishop that takes a knight and is taken back by a pawn pins nothing');
+      t(words('4k2r/6b1/8/4n3/8/8/1B6/3RK3 w - - 0 1', 'b2e5') === '' && words('4k2r/6b1/8/8/8/8/1B6/4K3 w - - 0 1', 'b2e5') === '', 'nor one the pinned bishop can simply trade off');
+      t(words('4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1', 'f1b5', true) === 'pins your knight to your king', 'a bishop that lines a knight up with the king pins it: ' + words('4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1', 'f1b5', true));
+      t(words('4q3/8/8/4k3/8/8/8/R5K1 w - - 0 1', 'a1e1') === 'skewers the king and the queen', 'a rook check with the queen behind the king is a skewer: ' + words('4q3/8/8/4k3/8/8/8/R5K1 w - - 0 1', 'a1e1'));
+      t(words('3qk3/8/8/8/8/3N4/8/3RK3 w - - 0 1', 'd3f4') === 'uncovers an attack on the queen', 'a knight that steps off the rook\'s file uncovers an attack: ' + words('3qk3/8/8/8/8/3N4/8/3RK3 w - - 0 1', 'd3f4'));
       if (fail.length === before) ok(`play: ${c.BOTS.length} bots from ${c.BOTS[0].r} to ${c.BOTS[c.BOTS.length - 1].r}, ${c.RANKS.length} ranks, ${Object.keys(c.PLAY_TAGS).length} review themes; the review rules hold on a known game`);
     } catch (e) { bad('the play code does not run on its own — ' + e.message); }
   }

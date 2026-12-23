@@ -16111,19 +16111,19 @@ const scoreWin = sc => !sc ? 50 : sc.mate != null ? (sc.mate > 0 ? 100 : 0) : wi
    loosely it follows what it sees (0 = always the best move it found),
    `width` how many candidate moves it weighs. `r` is the measured rating. */
 const BOTS = [
-  { id: 'b1', name: 'Pip', r: 40, depth: 1, tau: 320, width: 60, face: 'p', line: 'Knows how the pieces move, and not much more.' },
-  { id: 'b2', name: 'Bea', r: 190, depth: 1, tau: 220, width: 60, face: 'p', line: 'Takes what is free, sometimes. Leaves pieces hanging.' },
-  { id: 'b3', name: 'Juno', r: 350, depth: 2, tau: 170, width: 60, face: 'p', line: 'Sees one move ahead and still drops pieces.' },
-  { id: 'b4', name: 'Otto', r: 510, depth: 2, tau: 115, width: 60, face: 'n', line: 'Notices most captures. Misses most threats.' },
-  { id: 'b5', name: 'Mika', r: 660, depth: 3, tau: 135, width: 60, face: 'n', line: 'Spots simple tactics. Careless when it is quiet.' },
-  { id: 'b6', name: 'Tess', r: 800, depth: 3, tau: 95, width: 60, face: 'n', line: 'Punishes a loose piece. Still gives one back.' },
-  { id: 'b7', name: 'Hugo', r: 950, depth: 4, tau: 100, width: 60, face: 'b', line: 'Looks two moves ahead. Blunders under pressure.' },
-  { id: 'b8', name: 'Nell', r: 1100, depth: 4, tau: 70, width: 60, face: 'b', line: 'Solid for a few moves at a time.' },
-  { id: 'b9', name: 'Sol', r: 1300, depth: 5, tau: 70, width: 60, face: 'r', line: 'Finds two-move tactics. Drifts in quiet positions.' },
-  { id: 'b10', name: 'Ravi', r: 1480, depth: 5, tau: 45, width: 40, face: 'r', line: 'Rarely hangs a piece.' },
-  { id: 'b11', name: 'Cleo', r: 1650, depth: 6, tau: 55, width: 40, face: 'q', line: 'A steady club player.' },
-  { id: 'b12', name: 'Ivo', r: 1830, depth: 6, tau: 40, width: 20, face: 'q', line: 'Strong. Mistakes are small and rare.' },
-  { id: 'b13', name: 'Vera', r: 2020, depth: 6, tau: 28, width: 12, face: 'k', line: 'Very strong. Wins won games.' }
+  { id: 'b1', name: 'Pip', r: 200, depth: 2, tau: 150, width: 60, face: 'p', line: 'Knows how the pieces move. Leaves them hanging.' },
+  { id: 'b2', name: 'Bea', r: 350, depth: 2, tau: 132, width: 60, face: 'p', line: 'Takes what is free, sometimes. Misses most threats.' },
+  { id: 'b3', name: 'Juno', r: 500, depth: 2, tau: 116, width: 60, face: 'p', line: 'Sees one move ahead and still drops pieces.' },
+  { id: 'b4', name: 'Otto', r: 650, depth: 3, tau: 102, width: 60, face: 'n', line: 'Notices most captures. Careless when it is quiet.' },
+  { id: 'b5', name: 'Mika', r: 800, depth: 3, tau: 90, width: 60, face: 'n', line: 'Spots simple tactics. Still gives a piece back.' },
+  { id: 'b6', name: 'Tess', r: 950, depth: 3, tau: 80, width: 60, face: 'n', line: 'Punishes a loose piece. Blunders under pressure.' },
+  { id: 'b7', name: 'Hugo', r: 1100, depth: 4, tau: 70, width: 60, face: 'b', line: 'Looks two moves ahead. Solid for a while at a time.' },
+  { id: 'b8', name: 'Nell', r: 1250, depth: 4, tau: 62, width: 60, face: 'b', line: 'Finds two-move tactics. Drifts in quiet positions.' },
+  { id: 'b9', name: 'Sol', r: 1400, depth: 4, tau: 55, width: 40, face: 'r', line: 'Rarely hangs a piece.' },
+  { id: 'b10', name: 'Ravi', r: 1550, depth: 5, tau: 48, width: 40, face: 'r', line: 'A steady club player.' },
+  { id: 'b11', name: 'Cleo', r: 1700, depth: 5, tau: 43, width: 30, face: 'q', line: 'Strong. Mistakes are small.' },
+  { id: 'b12', name: 'Ivo', r: 1850, depth: 6, tau: 38, width: 20, face: 'q', line: 'Strong, and patient with it.' },
+  { id: 'b13', name: 'Vera', r: 2000, depth: 6, tau: 33, width: 16, face: 'k', line: 'Very strong. Wins won games.' }
 ];
 const botById = id => BOTS.find(b => b.id === id) || BOTS[0];
 /* The bot a player of this rating should meet next: the nearest one. */
@@ -16154,8 +16154,10 @@ function botPick(lines, bot, rnd, ply) {
   return lines[0].move;
 }
 
-/* Elo. Quick to move while there are few games to go on. */
-const playK = n => n < 10 ? 48 : n < 30 ? 32 : 24;
+/* Elo. Quick to move while there are few games to go on: a first guess
+   that was wrong by a few hundred points should be put right in a handful
+   of games, not twenty. */
+const playK = n => n < 5 ? 64 : n < 20 ? 40 : 24;
 function playRate(r, botR, score, n) {
   const expect = 1 / (1 + Math.pow(10, (botR - r) / 400));
   return Math.max(100, r + playK(n) * (score - expect));
@@ -16207,74 +16209,69 @@ function attackersOf(pos, sq, by) {
 const pieceVal = p => PLAY_VAL[p.toLowerCase()];
 const PLAY_PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
-/* Follow an engine line and say what changed hands by the time it goes
-   quiet: `won` is what the side to move took, `lost` what it gave up. A
-   line that stops in the middle of an exchange is cut back to before it,
-   so a queen "won" that is taken back next move is not counted. */
-function lineTrade(pos, ucis) {
-  const us = pos.turn, steps = [];
-  let cur = pos;
-  for (const u of (ucis || []).slice(0, 10)) {
-    const m = Chess.find(cur, u);
-    if (!m) break;
-    steps.push({ by: cur.turn, taken: m.ep ? 'p' : cur.b[m.to].toLowerCase(), promo: m.promo || '', to: m.to });
-    cur = Chess.make(cur, m);
+/* What a move comes to on the square it lands on: each side takes back
+   with its cheapest piece for as long as that pays (a static exchange).
+   Positive is what a capture wins there; negative means the piece that
+   moved is simply lost. Pins and everything off that one square are
+   ignored on purpose. This is a statement about the square that anyone
+   can check by counting, which is why the review's words are built on
+   it and not on the engine's long line: read off ten plies of a wild
+   position, "wins a knight" was wrong one time in ten. */
+function seeMove(pos, m) {
+  const b = pos.b.slice(), sq = m.to, val = p => p.toLowerCase() === 'k' ? 100 : PLAY_VAL[p.toLowerCase()];
+  const gain = [m.ep ? 1 : b[sq] === '' ? 0 : val(b[sq])];
+  if (m.ep) b[(m.from >> 3) * 8 + (sq & 7)] = '';
+  b[sq] = m.promo ? (pos.turn === 'w' ? m.promo.toUpperCase() : m.promo) : b[m.from];
+  b[m.from] = '';
+  if (m.promo) gain[0] += PLAY_VAL[m.promo] - 1;
+  let side = playOther(pos.turn);
+  for (let d = 1; d < 32; d++) {
+    const at = attackersOf({ b }, sq, side);
+    if (!at.length) break;
+    const from = at.reduce((x, y) => val(b[y]) < val(b[x]) ? y : x);
+    if (b[from].toLowerCase() === 'k') {              // a king cannot take a piece that is defended
+      const b2 = b.slice(); b2[sq] = b[from]; b2[from] = '';
+      if (attackersOf({ b: b2 }, sq, playOther(side)).length) break;
+    }
+    gain[d] = val(b[sq]) - gain[d - 1];
+    b[sq] = b[from]; b[from] = '';
+    side = playOther(side);
   }
-  const last = steps[steps.length - 1];
-  if (last && last.taken && !Chess.isMate(cur)) {
-    // the line ends on a capture: if taking back is plainly on, count it
-    const s = last.to, back = attackersOf(cur, s, cur.turn), guarded = attackersOf(cur, s, last.by).length > 0;
-    const cheapest = Math.min.apply(null, back.map(a => cur.b[a].toLowerCase() === 'k' ? 100 : pieceVal(cur.b[a])));
-    if (back.length && (!guarded || cheapest <= pieceVal(cur.b[s]))) steps.push({ by: cur.turn, taken: cur.b[s].toLowerCase(), promo: '', to: s });
-  }
-  const won = [], lost = [];
-  steps.forEach(s => {
-    if (s.taken) (s.by === us ? won : lost).push(s.taken);
-    if (s.promo) { (s.by === us ? won : lost).push(s.promo); (s.by === us ? lost : won).push('p'); }
-  });
-  // like for like cancels (a knight for a bishop counts as even)
-  const cls = k => k === 'b' ? 'n' : k;
-  for (let i = won.length - 1; i >= 0; i--) {
-    const j = lost.findIndex(k => cls(k) === cls(won[i]));
-    if (j !== -1) { lost.splice(j, 1); won.splice(i, 1); }
-  }
-  const sum = a => a.reduce((t, k) => t + PLAY_VAL[k], 0);
-  return { won, lost, net: sum(won) - sum(lost), plies: steps.length };
+  for (let d = gain.length - 1; d > 0; d--) gain[d - 1] = -Math.max(-gain[d - 1], gain[d]);
+  return gain[0];
 }
-function listPieces(a, mine) {
-  const order = 'qrbnp', c = {};
-  a.forEach(k => { c[k] = (c[k] || 0) + 1; });
-  const parts = order.split('').filter(k => c[k]).map(k => c[k] === 1
-    ? (k === 'q' ? (mine ? 'your queen' : 'the queen') : (/^[aeiou]/.test(PLAY_PIECE[k]) ? 'an ' : 'a ') + PLAY_PIECE[k])
-    : ['', '', 'two', 'three', 'four'][Math.min(4, c[k])] + ' ' + PLAY_PIECE[k] + 's');
-  return parts.length <= 1 ? parts.join('') : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
-}
-/* "a knight", "the exchange", "a rook for a bishop": what `net` is made of. */
-function tradeWords(t, mine) {
-  if (!t.won.length) return '';
-  if (!t.lost.length) return t.won.length > 3 ? 'a lot of material' : listPieces(t.won, mine);
-  if (t.won.length === 1 && t.lost.length === 1 && t.won[0] === 'r' && 'bn'.includes(t.lost[0])) return 'the exchange (a rook for a ' + PLAY_PIECE[t.lost[0]] + ')';
-  return listPieces(t.won, mine) + ' for ' + listPieces(t.lost, !mine);
-}
+const aPiece = (k, your) => (your ? 'your ' : k === 'q' || k === 'k' ? 'the ' : 'a ') + PLAY_PIECE[k];
 
-/* What a move is, tactically, from the mover's side: the names the
-   lessons use. Geometry only; the caller decides whether the engine's
-   line bears it out. */
+/* What a move is, tactically, from the mover's side, in the names the
+   lessons use, with the pieces involved: [{ k: 'fork', a, b }, ...].
+   Geometry only, and only when the piece that moved cannot simply be
+   taken or traded off where it lands: a fork by a knight that is
+   captured next move is not one. */
 function moveMotifs(pos, m) {
-  const us = pos.turn, them = playOther(us), after = Chess.make(pos, m), tags = [];
+  const us = pos.turn, them = playOther(us), after = Chess.make(pos, m), out = [];
   const moved = after.b[m.to], mv = pieceVal(moved), kind = moved.toLowerCase();
+  const rank = i => { const k = after.b[i].toLowerCase(); return k === 'k' ? 99 : PLAY_VAL[k]; };
+  const kindAt = i => after.b[i].toLowerCase();
   const worth = (i, by) => {
-    const p = after.b[i], k = p.toLowerCase();
+    const k = kindAt(i);
     if (k === 'k') return true;
     if (k === 'p') return false;
-    return pieceVal(p) > by || attackersOf(after, i, them).length === 0;
+    return pieceVal(after.b[i]) > by || attackersOf(after, i, them).length === 0;
   };
+  /* The piece has to still be standing there next move for any of this
+     to be real: not lost where it lands, and not simply traded off
+     either. A bishop that "pins" from a square where a pawn takes it
+     back pins nothing. */
+  const sound = seeMove(pos, m) >= 0 && !attackersOf(after, m.to, them).some(a => seeMove(after, { from: a, to: m.to }) >= 0);
   // a fork: one piece, two things worth having
-  const hit = [];
-  for (let i = 0; i < 64; i++) if (after.b[i] !== '' && Chess.side(after.b[i]) === them && attacksSq(after, m.to, i) && worth(i, mv)) hit.push(i);
-  if (hit.length >= 2 && kind !== 'k') tags.push('fork');
+  if (sound && kind !== 'k') {
+    const hit = [];
+    for (let i = 0; i < 64; i++) if (after.b[i] !== '' && Chess.side(after.b[i]) === them && attacksSq(after, m.to, i) && worth(i, mv)) hit.push(i);
+    hit.sort((x, y) => rank(y) - rank(x));
+    if (hit.length >= 2) out.push({ k: 'fork', a: kindAt(hit[0]), b: kindAt(hit[1]) });
+  }
   // pin and skewer: two enemy pieces in a row on a line this piece now holds
-  if ('brq'.includes(kind)) {
+  if (sound && 'brq'.includes(kind)) {
     const dirs = (kind === 'b' ? [] : [[-1, 0], [1, 0], [0, -1], [0, 1]]).concat(kind === 'r' ? [] : [[-1, -1], [-1, 1], [1, -1], [1, 1]]);
     for (const [dr, dc] of dirs) {
       const seen = [];
@@ -16282,31 +16279,33 @@ function moveMotifs(pos, m) {
         const p = after.b[r * 8 + c];
         if (p === '') continue;
         if (Chess.side(p) !== them) break;
-        seen.push(p.toLowerCase());
+        seen.push(r * 8 + c);
       }
-      if (seen.length < 2 || seen[0] === 'p') continue;
-      const a = seen[0] === 'k' ? 99 : PLAY_VAL[seen[0]], b = seen[1] === 'k' ? 99 : PLAY_VAL[seen[1]];
-      if (b > a && a < mv + 6) { if (!tags.includes('pin')) tags.push('pin'); }
-      else if (a > b && seen[1] !== 'p' && a > mv) { if (!tags.includes('skewer')) tags.push('skewer'); }
+      if (seen.length < 2 || kindAt(seen[0]) === 'p') continue;
+      const fa = rank(seen[0]), fb = rank(seen[1]);
+      if (fb > fa && (kindAt(seen[1]) === 'k' || fb > mv) && !out.some(x => x.k === 'pin')) out.push({ k: 'pin', a: kindAt(seen[0]), b: kindAt(seen[1]) });
+      else if (fa > fb && kindAt(seen[1]) !== 'p' && fa > mv && !out.some(x => x.k === 'skewer')) out.push({ k: 'skewer', a: kindAt(seen[0]), b: kindAt(seen[1]) });
     }
   }
   // discovered attack: a line piece behind the mover now hits something it did not
-  for (let s = 0; s < 64 && !tags.includes('discover'); s++) {
-    const p = after.b[s];
-    if (p === '' || Chess.side(p) !== us || s === m.to || !'brq'.includes(p.toLowerCase())) continue;
+  for (let s2 = 0; s2 < 64 && !out.some(x => x.k === 'discover'); s2++) {
+    const p = after.b[s2];
+    if (p === '' || Chess.side(p) !== us || s2 === m.to || !'brq'.includes(p.toLowerCase())) continue;
     for (let t = 0; t < 64; t++) {
       if (after.b[t] === '' || Chess.side(after.b[t]) !== them) continue;
-      if (attacksSq(after, s, t) && !attacksSq(pos, s, t) && worth(t, pieceVal(p))) { tags.push('discover'); break; }
+      if (attacksSq(after, s2, t) && !attacksSq(pos, s2, t) && worth(t, pieceVal(p))) { out.push({ k: 'discover', a: kindAt(t) }); break; }
     }
   }
-  // a capture of something loose, or of something worth more than the taker
-  const victim = m.ep ? 'p' : pos.b[m.to];
-  if (victim !== '') {
-    const guarded = attackersOf(after, m.to, them).length > 0;
-    if (!guarded || PLAY_VAL[victim.toLowerCase()] > pieceVal(pos.b[m.from])) tags.push('free');
-  }
-  if (m.promo) tags.push('promote');
-  return tags;
+  return out;
+}
+/* "forks the king and the rook" / "pins your knight to your queen". */
+function motifWords(x, your) {
+  const the = k => (your ? 'your ' : 'the ') + PLAY_PIECE[k];
+  const two = (a, b) => a === b ? (your ? 'your' : 'the') + ' two ' + PLAY_PIECE[a] + 's' : the(a) + ' and ' + the(b);
+  return x.k === 'fork' ? 'forks ' + two(x.a, x.b)
+    : x.k === 'pin' ? 'pins ' + the(x.a) + ' to ' + the(x.b)
+    : x.k === 'skewer' ? 'skewers ' + two(x.a, x.b)
+    : x.k === 'discover' ? 'uncovers an attack on ' + the(x.a) : '';
 }
 /* A king mated on its own back rank behind its own pawns. */
 function isBackRank(pos) {
@@ -16409,7 +16408,15 @@ function judgeGame(G, evs, color) {
 }
 
 /* Put one costly move into words. Returns { why, better, tags, mate }:
-   what went wrong, what was there instead, and the names to train. */
+   what went wrong, what was there instead, and the names to train.
+   Every sentence is one of three kinds, and nothing else is said:
+     · a forced mate the engine has proved;
+     · something that can be counted on one square (a piece that can be
+       taken for nothing, a capture that wins a rook for a knight);
+     · a shape on the board (a fork, a pin, a skewer, a discovery) with
+       the pieces named.
+   Where none applies it says how the chances changed and what was
+   better, and stops. */
 function explainMove(G, evs, p) {
   const i = p.i, P = G.pos[i], A = G.pos[i + 1], m = G.ms[i], us = P.turn, them = playOther(us);
   const e0 = evs[i] || {}, e1 = evs[i + 1] || null;
@@ -16419,7 +16426,7 @@ function explainMove(G, evs, p) {
   const endOf = (pos, ucis) => { let c = pos; for (const u of ucis || []) { const mm = Chess.find(c, u); if (!mm) break; c = Chess.make(c, mm); } return c; };
 
   /* what the move played allowed */
-  let allowed = '';
+  let allowed = '', left = null;
   if (i + 1 === G.ms.length && !e1 && Chess.legal(A).length === 0 && !Chess.inCheck(A, A.turn)) {
     out.why = 'This is stalemate: your opponent has no legal move and is not in check, so the game is a draw.';
     allowed = 'stalemate';
@@ -16432,59 +16439,76 @@ function explainMove(G, evs, p) {
   } else if (e1 && e1.best) {
     const refM = Chess.find(A, e1.best);
     if (refM) {
-      // six plies: what is lost has to be lost soon to be this move's doing
-      const refSan = Chess.san(A, refM), t = lineTrade(A, (e1.pv && e1.pv.length ? e1.pv : [e1.best]).slice(0, 6));
-      const victim = refM.ep ? 'p' : A.b[refM.to], what = tradeWords(t, true);
-      if (t.net >= 1 && victim !== '') {
-        const name = PLAY_PIECE[victim.toLowerCase()], sq = Chess.name(refM.to);
-        if (refM.to === m.to) out.why = `You put your ${name} where it can be taken: ${refSan}.`;
-        else if (attackersOf(P, refM.to, them).length) out.why = `Your ${name} on ${sq} was already under attack, and this move leaves it there: ${refSan}.`;
+      const refSan = Chess.san(A, refM), victim = refM.ep ? (us === 'w' ? 'P' : 'p') : A.b[refM.to];
+      if (victim !== '' && seeMove(A, refM) >= 1) {
+        const k = victim.toLowerCase(), name = PLAY_PIECE[k], sq = Chess.name(refM.to);
+        // was the same capture already winning before this move?
+        const before = !refM.ep && refM.to !== m.to && P.b[refM.from] === A.b[refM.from] && P.b[refM.to] === victim && attacksSq(P, refM.from, refM.to)
+          && seeMove({ b: P.b, turn: them }, { from: refM.from, to: refM.to }) >= 1;
+        if (refM.ep) out.why = `After this your pawn can be taken en passant: ${refSan}.`;
+        else if (refM.to === m.to) out.why = `You put your ${name} where it can be taken: ${refSan}.`;
+        else if (before) out.why = `Your ${name} on ${sq} was already under attack, and this move leaves it there: ${refSan}.`;
         else out.why = `After this your ${name} on ${sq} can be taken: ${refSan}.`;
-        if (what && (t.lost.length || PLAY_VAL[victim.toLowerCase()] < t.net)) out.why += ` In the end you lose ${what}.`;
+        if (!refM.ep && pieceVal(victim) <= pieceVal(A.b[refM.from]) && attackersOf(A, refM.to, us).length === 0) out.why += ' Nothing defends it.';
         add('hang'); allowed = 'take';
-      } else if (t.net >= 1 && what) {
-        const mo = moveMotifs(A, refM);
-        const kind = ['fork', 'pin', 'skewer', 'discover'].find(k => mo.includes(k));
-        const named = { fork: 'which attacks two of your pieces at once', pin: 'a pin', skewer: 'a skewer', discover: 'a discovered attack' }[kind];
-        out.why = named ? `This allows ${refSan}, ${named}. You lose ${what}.` : `After ${refSan} you lose ${what}.`;
-        if (kind) add(kind);
-        allowed = 'tactic';
+        if (before) left = { sq: refM.to, name, by: refM.from };
+      } else if (refM.promo) {
+        out.why = `This lets a pawn through to promote: ${refSan}.`; allowed = 'promo';
+      } else {
+        const mo = moveMotifs(A, refM)[0];
+        if (mo) { out.why = `This allows ${refSan}, which ${motifWords(mo, true)}.`; add(mo.k); allowed = 'tactic'; }
       }
     }
   }
 
   /* what was there instead */
+  let concrete = false;
   if (bestM) {
     if (e0.mate > 0) {
-      out.mate = e0.mate;
+      out.mate = e0.mate; concrete = true;
       out.better = e0.mate === 1 ? `${bestSan} was checkmate.` : `${bestSan} starts a forced checkmate in ${e0.mate}.`;
       if (e0.mate <= 3) { tags.unshift('mate' + e0.mate); if (isBackRank(endOf(P, e0.pv)) && !tags.includes('backrank')) tags.splice(1, 0, 'backrank'); }
     } else {
-      /* "Wins a knight" is only said of a gain that comes soon: within six
-         plies of a capture or a named tactic, four of a quiet move. A line
-         ten plies long in a wild position ends with all sorts of things
-         off the board, and crediting them to its first move is a guess. */
-      const mo = moveMotifs(P, bestM), kind = ['fork', 'skewer', 'pin', 'discover'].find(k => mo.includes(k));
-      const sharp = !!kind || (bestM.ep ? 'p' : P.b[bestM.to]) !== '' || !!bestM.promo;
-      const t = lineTrade(P, (e0.pv && e0.pv.length ? e0.pv : [e0.best]).slice(0, sharp ? 6 : 4)), what = tradeWords(t, false);
-      if (t.net >= 1 && what) {
-        const how = { fork: ' with a fork', skewer: ' with a skewer', pin: ' through a pin', discover: ' with a discovered attack' }[kind] || '';
-        const takes = (bestM.ep ? 'p' : P.b[bestM.to]) !== '' && mo.includes('free') && !how && t.plies <= 2 && !t.lost.length;
-        out.better = takes ? `${bestSan} simply takes ${what}.` : `${bestSan} wins ${what}${how}.`;
-        if (!allowed) { if (kind) add(kind); else if (mo.includes('promote')) add('promote'); else if (mo.includes('free')) add('free'); }
-      } else out.better = allowed === 'mate' ? `${bestSan} would have held.` : `Better was ${bestSan}.`;
+      const victim = bestM.ep ? 'p' : P.b[bestM.to].toLowerCase(), g = victim ? seeMove(P, bestM) : 0;
+      const mo = moveMotifs(P, bestM)[0], taker = P.b[bestM.from].toLowerCase();
+      let cap = '';
+      if (victim && g >= 1) {
+        const v = PLAY_VAL[victim], c = PLAY_VAL[taker] || 0;
+        cap = g >= v ? 'simply takes ' + aPiece(victim)
+          : g === v - c ? (victim === 'r' && 'bn'.includes(taker) ? 'wins the exchange (a rook for a ' + PLAY_PIECE[taker] + ')' : 'wins ' + aPiece(victim) + ' for a ' + PLAY_PIECE[taker])
+          : 'wins material on ' + Chess.name(bestM.to);
+      }
+      const shape = mo ? motifWords(mo, false) : '';
+      if (cap || shape) { out.better = `${bestSan} ${[cap, shape].filter(Boolean).join(' and ')}.`; concrete = true; }
+      else if (bestM.promo) { out.better = `${bestSan} makes a ${PLAY_PIECE[bestM.promo]}.`; concrete = true; }
+      else {
+        /* A quiet better move. Two things about it can still be checked:
+           whether it deals with the piece that was left to be taken, and,
+           early on, whether it is simply a piece coming out. */
+        const B = Chess.make(P, bestM), at = left ? (bestM.from === left.sq ? bestM.to : left.sq) : -1;
+        const safe = left && !attackersOf(B, at, them).some(a => seeMove(B, { from: a, to: at }) >= 1);
+        const home = us === 'w' ? 7 : 0;
+        if (safe) out.better = bestM.from === left.sq ? `${bestSan} moves your ${left.name} out of danger.`
+          : bestM.to === left.by ? `${bestSan} takes the piece attacking your ${left.name}.` : `${bestSan} answers the threat to your ${left.name}.`;
+        else if (bestSan.startsWith('O-O')) out.better = `Better was ${bestSan}, castling.`;
+        else if (i < 16 && 'nb'.includes(taker) && (bestM.from >> 3) === home) out.better = `Better was ${bestSan}, bringing a piece out.`;
+        else out.better = `Better was ${bestSan}.`;
+      }
+      if (!allowed) { if (cap && g >= 3) add('free'); if (mo) add(mo.k); if (bestM.promo) add('promote'); if (cap) add('free'); }
     }
   }
   if (!out.why && !allowed) {
     out.why = p.kind === 'miss' ? 'You were still winning, but there was a quicker finish.'
-      : p.before >= 80 && p.after < 60 ? 'This lets a winning position slip.'
-      : p.after <= 25 && p.before > 40 ? 'This hands your opponent a winning position.'
-      : p.before >= 60 ? (p.after >= 45 ? 'This gives up most of your advantage.' : 'This turns a good position into a worse one.')
-      : 'This makes your position harder to hold.';
+      : concrete && !out.mate && p.after >= 45 ? 'A chance missed.'
+      : p.after >= 70 ? 'You are still clearly better, but this gives some of it back.'
+      : p.before >= 70 ? (p.after >= 45 ? 'This gives away a good part of your advantage.' : p.before >= 85 ? 'This lets a winning position slip.' : 'This throws away your advantage.')
+      : p.before >= 45 ? (p.after < 15 ? 'This hands your opponent a winning position.' : 'This gives your opponent the better game.')
+      : p.after < 15 ? 'This turns a difficult position into a lost one.' : 'This makes a difficult position worse.';
   }
   if (!tags.length) add(playPhase(P, i));
   return out;
 }
+
 /* What a costly move is, after the wider look. `lines` are the best
    moves from the position it was played in, best first. */
 function secondLook(p, lines) {
@@ -16492,10 +16516,10 @@ function secondLook(p, lines) {
   if (!top) return { kind: p.kind, best: null };
   if (top.move === p.u) return { kind: 'best', best: top };
   const mine = lines.find(l => l.move === p.u);
-  if (!mine) return { kind: p.kind, best: top };              // not even among the four best: the verdict stands
+  if (!mine) return { kind: p.kind, best: top };              // it could not be searched: the first verdict stands
   const quick = top.mate > 0 && top.mate <= 3;
-  if (quick && !(mine.mate > 0)) return { kind: p.kind === 'miss' || scoreWin(top) - scoreWin(mine) < 10 ? 'miss' : p.kind, best: top };
   const d = scoreWin(top) - scoreWin(mine);
+  if (quick && !(mine.mate > 0)) return { kind: d >= 20 ? 'blunder' : d >= 10 ? 'mistake' : 'miss', best: top };
   return { kind: d >= 20 ? 'blunder' : d >= 10 ? 'mistake' : d >= 5 ? 'inacc' : 'good', best: top };
 }
 
@@ -16505,8 +16529,13 @@ function secondLook(p, lines) {
 function fixFrom(G, p, lines) {
   const top = lines[0];
   const v0 = scoreWin(top), mating = top.mate != null && top.mate > 0;
-  const near = l => mating ? (l.mate != null && l.mate > 0 && l.mate <= top.mate) : v0 - scoreWin(l) <= 4;
-  const alt = lines.slice(1).filter(near).map(l => l.move);
+  if (v0 < 20) return null;                    // lost whatever is played: nothing to find
+  /* Another move is accepted only when it is as good in both currencies:
+     chance of winning (which flattens out when far ahead, so on its own it
+     would accept "not taking the free rook") and pawns. */
+  const near = l => mating ? (l.mate != null && l.mate > 0 && l.mate <= top.mate)
+    : l.mate == null && v0 - scoreWin(l) <= 3 && (top.cp || 0) - (l.cp || 0) <= 60;
+  const alt = lines.slice(1).filter(l => l.move !== p.u && near(l)).map(l => l.move);
   const line = mating && top.mate <= 3 ? (top.pv || []).slice(0, 2 * top.mate - 1) : [top.move];
   // the line must replay; a mate line must end in mate
   let cur = G.pos[p.i], ok = line.length > 0;
@@ -16565,9 +16594,18 @@ const Engine = (() => {
     w.postMessage('setoption name MultiPV value ' + (o.multipv || 1));
     w.postMessage('setoption name UCI_LimitStrength value false');
     w.postMessage('position ' + o.pos);
-    w.postMessage('go' + (o.depth ? ' depth ' + o.depth : '') + (o.movetime ? ' movetime ' + o.movetime : ''));
-    timer = setTimeout(() => fail(new Error('engine stalled')), (o.movetime || 4000) + 20000);
+    w.postMessage('go' + (o.depth ? ' depth ' + o.depth : '') + (o.movetime ? ' movetime ' + o.movetime : '') + (o.only && o.only.length ? ' searchmoves ' + o.only.join(' ') : ''));
+    arm();
   }
+  /* A search that never answers fails. A phone put down mid-search has
+     not stalled, though: its worker and its timers were both frozen, and
+     the timer would fire the instant it wakes, before the answer can
+     arrive. So coming back to the page starts the wait again. */
+  function arm() {
+    clearTimeout(timer);
+    if (cur) timer = setTimeout(() => fail(new Error('engine stalled')), (cur.o.movetime || 4000) + 20000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) arm(); });
   function onLine(line) {
     if (!cur) return;
     if (line.startsWith('info ') && line.includes(' pv ') && !line.includes('bound')) {
@@ -16586,8 +16624,8 @@ const Engine = (() => {
       pump();
     }
   }
-  /* { pos, depth, movetime, multipv, fresh, tag } → { best, lines: [{ move, pv, cp | mate }] }, best first,
-     scores from the side to move. */
+  /* { pos, depth, movetime, multipv, fresh, tag, only } → { best, lines: [{ move, pv, cp | mate }] }, best first,
+     scores from the side to move. `only` limits the search to those moves. */
   function search(o) { return boot().then(() => new Promise((res, rej) => { q.push({ o, res, rej }); pump(); })); }
   /* Cancel the searches asked for under one tag (a review's), and leave
      the rest: stopping a review must never take a bot's move with it. */
@@ -16607,6 +16645,8 @@ const PLAY_KIND = {
 const PLAY_KCODE = { best: 'b', good: 'g', inacc: 'i', mistake: 'm', blunder: 'x', miss: 's' };
 const PLAY_KNAME = { b: 'best', g: 'good', i: 'inacc', m: 'mistake', x: 'blunder', s: 'miss' };
 const PLAY_ENGINE_MSG = 'The chess engine could not be loaded. It downloads the first time you play, so connect once and try again.';
+/* Never loaded and stopped answering are different problems with different fixes. */
+const engineMsg = err => /stalled/.test(String(err && err.message)) ? 'The chess engine stopped answering. Your game is safe.' : PLAY_ENGINE_MSG;
 let game = null;      // the game on the board
 let rv = null;        // the review on screen
 let rvJob = null;     // the analysis in progress
@@ -16731,7 +16771,7 @@ function gameBotTurn() {
       const m = (u && Chess.find(gpos(), u)) || Chess.legal(gpos())[0];
       setTimeout(() => { if (game !== g || g.over) return; g.busy = false; gameMove(m); }, Math.max(0, 600 - (Date.now() - t0)));
     })
-    .catch(() => { if (game !== g) return; g.busy = false; g.err = PLAY_ENGINE_MSG; render(); });
+    .catch(err => { if (game !== g) return; g.busy = false; g.err = engineMsg(err); render(); });
 }
 
 function gameResign() {
@@ -16879,7 +16919,7 @@ function reviewStart(rec) {
         reviewTick(rec);
         step(i + 1);
       })
-      .catch(err => { if (rvJob !== job) return; rvJob = null; rec.revErr = String(err && err.message) === 'cancelled' ? '' : PLAY_ENGINE_MSG; reviewTick(rec, true); });
+      .catch(err => { if (rvJob !== job) return; rvJob = null; rec.revErr = String(err && err.message) === 'cancelled' ? '' : engineMsg(err); reviewTick(rec, true); });
   };
   rec.revErr = '';
   step(0);
@@ -16887,8 +16927,10 @@ function reviewStart(rec) {
 
 /* The first read compares two separate searches, one position apart, and
    that is noisy. So before anything is called a mistake, each costly move
-   gets a second, wider look from the position it was played in: the four
-   best moves side by side. A move that turns out to be as good as any is
+   gets a second, deeper look from the position it was played in: the four
+   best moves side by side, and the move played searched on its own to the
+   same depth if it is not one of them. The verdict comes from that
+   like-for-like comparison. A move that turns out to be as good as any is
    let off; otherwise that look names the better move, and the same look
    makes the puzzle, so the move the review recommends is always one the
    puzzle accepts. */
@@ -16927,16 +16969,26 @@ function reviewFinish(rec, G, job) {
     save();
     reviewTick(rec, true, true);
   };
-  job.phase = 'fix';
+  job.phase = 'fix'; job.fixTotal = J.moments.length; job.fixDone = 0;
   reviewTick(rec);
   let k = 0;
+  const give = err => { if (rvJob === job && String(err && err.message) !== 'cancelled') done(); };   // the first read still stands
   const next = () => {
     if (rvJob !== job) return;
     if (k >= J.moments.length) { done(); return; }
-    const p = J.moments[k++];
-    Engine.search({ pos: playMovesCmd(ucis.slice(0, p.i)), depth: 13, movetime: 500, multipv: 4, tag: 'rv' })
-      .then(r => { if (rvJob !== job) return; looks[p.i] = r.lines; next(); })
-      .catch(err => { if (rvJob === job && String(err && err.message) !== 'cancelled') done(); });   // the first read still stands
+    const p = J.moments[k++], at = playMovesCmd(ucis.slice(0, p.i));
+    const step = () => { job.fixDone = k; reviewTick(rec); next(); };
+    Engine.search({ pos: at, depth: 15, movetime: 1500, multipv: 4, tag: 'rv' })
+      .then(r => {
+        if (rvJob !== job) return;
+        looks[p.i] = r.lines;
+        if (!r.lines.length || r.lines.some(l => l.move === p.u)) { step(); return; }
+        // the move played is not among the four best: ask about it alone, to the same depth, so the two can be compared like for like
+        Engine.search({ pos: at, depth: 15, movetime: 1200, multipv: 1, only: [p.u], tag: 'rv' })
+          .then(r2 => { if (rvJob !== job) return; if (r2.lines[0] && r2.lines[0].move === p.u) looks[p.i] = r.lines.concat([r2.lines[0]]); step(); })
+          .catch(give);
+      })
+      .catch(give);
   };
   next();
 }
@@ -16949,7 +17001,7 @@ function reviewProgressHtml(rec) {
   if (rec.revErr) return `<span class="faint">${esc(rec.revErr)}</span>`;
   const j = rvJob && rvJob.id === rec.id ? rvJob : null;
   if (!j) return '';
-  const pct = j.phase === 'fix' ? 100 : Math.round(j.done / Math.max(1, j.total) * 100);
+  const pct = j.phase === 'fix' ? Math.round((j.fixDone || 0) / Math.max(1, j.fixTotal || 1) * 100) : Math.round(j.done / Math.max(1, j.total) * 100);
   return `<div class="bar"><i style="width:${pct}%"></i></div><span class="faint">${j.phase === 'fix' ? 'Taking a second look at the moves that cost the most\u2026' : `Reading the game\u2026 ${j.done} of ${j.total} positions`}</span>`;
 }
 /* Progress is written into the page in place; only the end of the read
@@ -17649,7 +17701,8 @@ function applyUpdate() {
    immediately when you are idle, and otherwise holds until you finish. */
 function maybeAutoUpdate() {
   if (!swWaiting && !shellUpdate) return;
-  const busy = view === 'session' || (view === 'convo' && convo && (convo.mode === 'role' || convo.mode === 'branch')) || sayRec.phase === 'rec';
+  const busy = view === 'session' || (view === 'convo' && convo && (convo.mode === 'role' || convo.mode === 'branch')) || sayRec.phase === 'rec'
+    || view === 'game' || !!rvJob;       // a game on the board, or one being read
   if (busy) return;
   showToast('Updating Hanbit…');
   setTimeout(applyUpdate, 700);
