@@ -281,6 +281,74 @@ bug: a Korean assumption left in shared code.
   - Lessons and mixed puzzles are practice: no card, no grade. The idea's
     own `solve` card is still scheduled and shows a pool position at the
     learner's level once its hand-made ones are used.
+- **Chess has a Play tab: rated bots, a review, and puzzles made from
+  your own games.** The user asked for exactly this: play a rated robot,
+  be told where they blundered and what was better, have training built
+  from those weaknesses, and get a rating and a rank ("ie diamond").
+  - The engine is Stockfish.js (`engine/`, the small single-threaded
+    WebAssembly build, GPLv3 with its licence and source link beside it),
+    run as a separate program in a worker (`Engine`) and spoken to in UCI
+    text. Same origin, about 1.9 MB, fetched the first time a game starts
+    and kept by the service worker across updates (`carryOver` in
+    `sw.js`). Nothing about a game leaves the phone. The threaded build
+    needs cross-origin isolation headers GitHub Pages cannot send; do not
+    swap it in. The deploy workflow must copy `engine/`.
+  - **A bot is the engine made fallible** (`BOTS`, `botPick`): every legal
+    move scored to a shallow `depth`, then one drawn at random, weighted
+    toward the good ones by `tau` (centipawns of looseness). **Their
+    ratings are measured, never chosen.** `node tools/chess-bots.mjs` has
+    them play each other and Stockfish held to its own `UCI_Elo` settings
+    (the anchors) and fits a rating to every result. The first guess at
+    the settings was wrong by up to 700 points, which is why this rule
+    exists: change a bot's `depth` or `tau`, or update the engine, and
+    the numbers must be measured again. They are estimates on the
+    engine's scale, the bottom of the ladder most of all (it hangs off
+    the anchors through a chain of bot-against-bot results), and the app
+    says so. Do not call them chess.com or Lichess ratings.
+  - **The rating goes down as well as up, and that is deliberate.** It is
+    Elo against the bots (`playRate`, K 48 → 32 → 24), and the user asked
+    for a rating; one that cannot fall is not one. This is the one place
+    a number in the app can drop. What softens it: the **rank is the
+    highest rating reached and never falls** (`rankOf(S.play.peak)`:
+    Bronze, Silver 600, Gold 800, Platinum 1000, Emerald 1200, Diamond
+    1400, Champion 1600, Legend 1800, three steps each), there is no
+    clock, no streak to lose, and a loss still pays coins if the game was
+    really played. Do not add a timer, and do not make the rank drop.
+  - **The review** (`reviewStart` → `judgeGame` → `reviewFinish`) reads
+    every position once (depth 12 or 350 ms), judges each move by the
+    share of the *chance of winning* it gave away (Lichess's curve; 20+
+    points a blunder, 10+ a mistake, 5+ an inaccuracy), never by pawns
+    alone, and then gives each costly move a second, wider look
+    (`secondLook`, four best moves side by side) before it is called
+    anything. A move that turns out fine is let off. Do not skip the
+    second look: comparing two separate searches one move apart is noisy
+    and it accused good moves.
+  - **What the review says is read off the engine's line by rule**
+    (`explainMove`, `lineTrade`, `moveMotifs`): what gets taken, what was
+    left attacked, a mate allowed or missed, a fork or pin by name. Where
+    it cannot tell why, it says only "Better was X." It must never say
+    something that might be false to sound more helpful. There is no
+    language model in it and there should not be a fake one.
+  - **Your mistakes come back as puzzles** (`S.play.fix`, `fixFrom`,
+    `step.own`): the position before the costly move, "You played X here.
+    Find the better move." The answer and its accepted alternatives come
+    from the same second look the review used, so the move the review
+    recommends is always one the puzzle accepts. Solved cleanly on two
+    different days, a position retires. They open mixed puzzle runs (two
+    at a time), and the themes behind them (`playWeakness`, read from the
+    last ten games each time, `PLAY_TAGS` → lesson ideas) weight which
+    ideas mixed runs draw on and fill "Train from your games"
+    (`startWeakRun`). Practice like every other board run: no card, no
+    grade.
+  - The pure part (bots, Elo, ranks, the review rules) sits between
+    `PLAY-CORE-BEGIN` and `PLAY-CORE-END` with no DOM and no engine in
+    it, so `tools/check.mjs` and `tools/chess-bots.mjs` load exactly what
+    the app runs. `Chess.san`, `fen` and the draw rules were checked
+    against python-chess on 99,652 positions.
+  - **Cannot be tested here:** a real iPhone. The engine needs iOS 16 or
+    later (WebAssembly in a worker); Chromium is the only browser in the
+    sandbox. A device that cannot load it gets a plain message and a
+    retry, not a spinner.
 - **Sessions come in rounds** (`roundSize`, default 30, `roundOf`). A round
   is the top slice of the due pile in priority order plus a few new items;
   the rest waits. "Everything due" restores the old single pile.

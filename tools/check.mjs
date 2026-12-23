@@ -471,6 +471,113 @@ else bad('index.html does not link the manifest');
 if (/serviceWorker/.test(html)) ok('index.html registers a service worker');
 else bad('index.html never registers the service worker');
 
+/* ---- 9. a game against the engine ----
+   The engine is shipped and deployed; the bots are a ladder; the pure
+   rules the review runs on say what they should about a game whose
+   answer is known. No engine is run here: its readings are written in by
+   hand, so this is quick and cannot flake. */
+{
+  for (const f of ['engine/stockfish-19-lite-single.js', 'engine/stockfish-19-lite-single.wasm', 'engine/COPYING.txt']) {
+    if (!existsSync(root + f)) bad(`${f} is missing: the Play tab cannot start a game without the engine, and the licence must ship with it`);
+  }
+  const wf = readFileSync(root + '.github/workflows/pages.yml', 'utf8');
+  if (!/cp -r engine _site\/engine/.test(wf)) bad('the deploy workflow does not copy engine/, so the live site would have no engine');
+  const engName = (body.match(/const SRC = '\.\/(engine\/[^']+)'/) || [])[1];
+  if (!engName || !existsSync(root + engName)) bad(`the app loads ${engName || 'no engine file'}, which does not exist`);
+  const eng = body.match(/const Chess = \(\(\) => \{[\s\S]*?\n\}\)\(\);/);
+  const core = body.match(/PLAY-CORE-BEGIN[\s\S]*?\*\/([\s\S]*?)\/\* PLAY-CORE-END \*\//);
+  const poolTbl = body.match(/const CH_POOL = \{[\s\S]*?\n\};/);
+  if (!eng || !core || !poolTbl) bad('the play code (Chess, the PLAY-CORE block or CH_POOL) was not found');
+  else {
+    const c = { Math, console };
+    try {
+      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, lineTrade, moveMotifs, secondLook, fixFrom, CH_POOL });', c);
+      const before = fail.length, t = (cond, msg) => { if (!cond) bad('play: ' + msg); };
+      // the ladder
+      t(c.BOTS.length >= 6, 'fewer than six bots');
+      t(new Set(c.BOTS.map(b => b.id)).size === c.BOTS.length, 'two bots share an id');
+      c.BOTS.forEach((b, i) => {
+        t(b.depth >= 1 && b.width >= 1 && b.tau >= 0 && 'pnbrqk'.includes(b.face) && b.name && b.line, `bot ${b.id} is malformed`);
+        if (i) t(b.r > c.BOTS[i - 1].r, `bot ${b.id} is not rated above ${c.BOTS[i - 1].id}: the ladder must climb`);
+      });
+      t(c.botFor(c.BOTS[0].r - 300).id === c.BOTS[0].id && c.botFor(9999).id === c.BOTS[c.BOTS.length - 1].id, 'botFor does not clamp to the ends of the ladder');
+      // a bot picks only from what it was given, and leans to the best
+      const lines = [{ move: 'a', cp: 60 }, { move: 'b', cp: 0 }, { move: 'c', cp: -700 }];
+      const counts = { a: 0, b: 0, c: 0 };
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 4000; i++) counts[c.botPick(lines, { tau: 150 }, rnd, 20)]++;
+      t(counts.a > counts.b && counts.b > counts.c && counts.c > 0, 'a loose bot should prefer better moves and still sometimes blunder: ' + JSON.stringify(counts));
+      t(c.botPick(lines, { tau: 0 }, rnd, 20) === 'a', 'a bot with no looseness must play its best move');
+      t(c.botPick([{ move: 'm', mate: 1 }, { move: 'x', cp: 900 }], { tau: 16 }, rnd, 40) === 'm', 'a steady bot must take a mate in one');
+      // rating and rank
+      t(c.playRate(600, 600, 1, 0) > 600 && c.playRate(600, 600, 0, 0) < 600 && Math.abs(c.playRate(600, 600, 0.5, 0) - 600) < 1e-9, 'Elo moves the wrong way');
+      t(c.playRate(100, 2000, 0, 0) >= 100, 'rating fell through the floor');
+      let lastTier = -1, lastName = '';
+      for (let r = 100; r <= 2600; r += 7) {
+        const k = c.rankOf(r);
+        t(k.tier >= lastTier && k.pct >= 0 && k.pct <= 100 && !!k.name, `rankOf(${r}) is broken`);
+        lastTier = k.tier; lastName = k.name;
+      }
+      t(lastName === c.RANKS[c.RANKS.length - 1].name, 'the top rating does not reach the top rank');
+      // every theme the review can name trains a lesson that exists
+      for (const [tag, v] of Object.entries(c.PLAY_TAGS)) v.ideas.forEach(g => t(!!c.CH_POOL[g], `review theme "${tag}" points at ${g}, which has no pool of positions`));
+      // how games end
+      const over = (fen, keys, half) => c.gameOver(c.Chess.parse(fen), keys || {}, half || 0);
+      t((over('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1') || {}).why === 'stalemate', 'stalemate is not seen');
+      t((over('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1') || {}).why === 'mate' && over('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1').res === 'w', 'checkmate is not seen');
+      t(over('6Qk/8/6K1/8/8/8/8/8 b - - 0 1') === null, 'a queen that can simply be taken is not checkmate');
+      t((over('8/8/4k3/8/8/3KN3/8/8 w - - 0 1') || {}).why === 'material', 'king and knight against king should be a draw');
+      t(over('8/8/4k3/8/8/3KR3/8/8 w - - 0 1') === null, 'a rook ending is not over');
+      t((over('8/8/4k3/8/8/3KR3/8/8 w - - 0 1', {}, 100) || {}).why === 'fifty', 'the fifty-move rule is not applied');
+      const rp = c.Chess.parse('8/8/4k3/8/8/3KR3/8/8 w - - 0 1');
+      t((c.gameOver(rp, { [c.Chess.key(rp)]: 3 }, 0) || {}).why === 'repetition', 'threefold repetition is not applied');
+      // the review, on a game whose story is known: White has Qxf7 mate, plays d3, and loses the queen
+      const G = c.replayGame('e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 d2d3 f6h5'.split(' '));
+      t(G.sans.join(' ') === 'e4 e5 Bc4 Nc6 Qh5 Nf6 d3 Nxh5', 'the game does not replay into the moves expected: ' + G.sans.join(' '));
+      const evs = G.ms.map((m, i) => ({ cp: 20, best: c.Chess.uci(m), pv: [c.Chess.uci(m)] }));
+      evs[6] = { mate: 1, best: 'h5f7', pv: ['h5f7'] };
+      evs[7] = { cp: 650, best: 'f6h5', pv: ['f6h5', 'c4f7', 'e8e7'] };
+      evs[8] = { cp: -640, best: 'c4f7', pv: ['c4f7'] };
+      const J = c.judgeGame(G, evs, 'w'), p6 = J.plies[6];
+      t(p6.kind === 'blunder' && p6.drop > 80, 'missing mate and losing the queen should be a blunder, got ' + p6.kind);
+      t(J.plies[0].kind === 'best' && J.n.best === 3 && J.n.blunder === 1 && J.moments.length === 1, 'the tally of a known game is wrong: ' + JSON.stringify(J.n));
+      t(J.acc > 60 && J.acc < 80, 'accuracy of three best moves and one blunder should be about 75, got ' + J.acc.toFixed(1));
+      const x = c.explainMove(G, evs, p6);
+      t(x.tags[0] === 'mate1' && x.tags.includes('hang'), 'the themes should be a missed mate in one and a piece left to be taken: ' + x.tags.join(','));
+      t(/Qxf7# was checkmate/.test(x.better) && /queen on h5/.test(x.why) && /Nxh5/.test(x.why), 'the explanation should name the mate and the queen: ' + x.why + ' ' + x.better);
+      const J2 = c.judgeGame(G, evs, 'b');
+      t(J2.n.blunder === 0 && J2.moments.length === 0, 'Black made no mistake in that game');
+      // the second look: it can let a move off, it can never invent a mistake out of nothing
+      const sl = (kind, lines) => c.secondLook({ u: 'd2d3', kind }, lines).kind;
+      t(sl('mistake', [{ move: 'd2d3', cp: 30 }, { move: 'a2a3', cp: 10 }]) === 'best', 'a move the wider look puts first is the best move');
+      t(sl('mistake', [{ move: 'g1f3', cp: 40 }, { move: 'd2d3', cp: 25 }]) === 'good', 'a move within a hair of the best is let off');
+      t(sl('mistake', [{ move: 'g1f3', cp: 300 }, { move: 'd2d3', cp: 20 }]) === 'blunder', 'a move far behind the best, side by side, is a blunder');
+      t(sl('mistake', [{ move: 'g1f3', cp: 300 }, { move: 'a2a3', cp: 290 }]) === 'mistake', 'a move not among the best keeps its first verdict');
+      t(sl('mistake', []) === 'mistake' && sl('blunder', null) === 'blunder', 'no second look, no change');
+      t(sl('good', [{ move: 'h5f7', mate: 1 }, { move: 'd2d3', cp: 900 }]) === 'miss', 'a mate in one passed over while still winning is a missed win');
+      t(sl('blunder', [{ move: 'h5f7', mate: 1 }, { move: 'd2d3', cp: -600 }]) === 'blunder', 'a mate in one passed over into a lost position stays a blunder');
+      t(sl('miss', [{ move: 'h5f7', mate: 2 }, { move: 'd2d3', mate: 4 }]) === 'good', 'a slower mate is still a mate');
+      // and the puzzle it makes
+      const P6 = { i: 6, u: 'd2d3', kind: 'blunder' };
+      const fx = c.fixFrom(G, P6, [{ move: 'h5f7', mate: 1, pv: ['h5f7'] }, { move: 'c4f7', cp: 150, pv: ['c4f7'] }]);
+      t(fx && fx.moves.join() === 'h5f7' && fx.mate === true && fx.alt.length === 0 && fx.played === 'd3' && fx.pre === 'g8f6', 'the puzzle from a missed mate in one is that mate: ' + JSON.stringify(fx));
+      const fx2 = c.fixFrom(G, { i: 2, u: 'f1c4', kind: 'mistake' }, [{ move: 'g1f3', cp: 40, pv: ['g1f3', 'b8c6'] }, { move: 'b1c3', cp: 30, pv: ['b1c3'] }, { move: 'h2h4', cp: -80, pv: ['h2h4'] }]);
+      t(fx2 && fx2.moves.join() === 'g1f3' && fx2.alt.join() === 'b1c3' && !fx2.mate, 'a move nearly as good as the best is accepted too, a poor one is not: ' + JSON.stringify(fx2));
+      t(c.fixFrom(G, P6, [{ move: 'a1a8', cp: 50, pv: ['a1a8'] }]) === null, 'a puzzle is not made from a move that is not legal');
+      // trades are counted to where they go quiet, and a recapture is not forgotten
+      const tr = c.lineTrade(c.Chess.parse('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 1'), ['c6d4', 'f3d4', 'e5d4']);
+      t(tr.net === 0 && !tr.won.length && !tr.lost.length, 'an even trade should come out even: ' + JSON.stringify(tr));
+      const tr2 = c.lineTrade(c.Chess.parse('rnb1kbnr/pppp1ppp/8/4p1q1/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1'), ['f3g5']);
+      t(tr2.net === 9 && tr2.won.join('') === 'q', 'taking an unguarded queen should win a queen: ' + JSON.stringify(tr2));
+      const fk = c.Chess.parse('r3k3/8/8/8/8/2N5/8/4K3 w - - 0 1');
+      t(c.moveMotifs(fk, c.Chess.find(fk, 'c3b5')).length === 0 && c.moveMotifs(c.Chess.parse('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1'), c.Chess.find(c.Chess.parse('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1'), 'b5c7')).includes('fork'), 'a knight check that also hits the rook is a fork');
+      if (fail.length === before) ok(`play: ${c.BOTS.length} bots from ${c.BOTS[0].r} to ${c.BOTS[c.BOTS.length - 1].r}, ${c.RANKS.length} ranks, ${Object.keys(c.PLAY_TAGS).length} review themes; the review rules hold on a known game`);
+    } catch (e) { bad('the play code does not run on its own — ' + e.message); }
+  }
+  const sw = readFileSync(root + 'sw.js', 'utf8');
+  if (!/engine\|data/.test(sw) || !/carryOver/.test(sw)) bad('sw.js no longer carries the engine and the puzzle set across an update');
+}
+
 console.log('');
 if (fail.length) { console.error(`${fail.length} problem(s) found.`); process.exit(1); }
 console.log('All checks passed.');

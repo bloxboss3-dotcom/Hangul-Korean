@@ -49,9 +49,31 @@ self.addEventListener('install', e => {
   );
 });
 
+/* Every deploy is a new cache, and the old one is thrown away. Two things
+   are worth carrying across first: the chess engine (two megabytes that do
+   not change from one deploy to the next; its file name carries its
+   version) and the puzzle set. Without this, the first game after any
+   update needed a connection again, and an update that arrived just
+   before a flight left the chess course with nothing to show. A stale
+   puzzle file is refreshed by the fetch handler the next time it is read. */
+const KEEP = /\/(engine|data)\//;
+async function carryOver(keys) {
+  const fresh = await caches.open(VERSION);
+  for (const k of keys) {
+    if (k === VERSION) continue;
+    const old = await caches.open(k);
+    for (const req of await old.keys()) {
+      if (!KEEP.test(new URL(req.url).pathname) || await fresh.match(req)) continue;
+      const res = await old.match(req);
+      if (res) await fresh.put(req, res);
+    }
+  }
+}
+
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
+      .then(keys => carryOver(keys).catch(() => {}).then(() => keys))
       .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
