@@ -491,7 +491,7 @@ else bad('index.html never registers the service worker');
   else {
     const c = { Math, console };
     try {
-      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, seeMove, moveMotifs, motifWords, secondLook, fixFrom, CH_POOL });', c);
+      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, seeMove, moveMotifs, motifWords, secondLook, fixFrom, moveRisk, moveSlip, moveMiss, moveCheck, gameSlips, slipWords, CH_POOL });', c);
       const before = fail.length, t = (cond, msg) => { if (!cond) bad('play: ' + msg); };
       // the ladder
       t(c.BOTS.length >= 6, 'fewer than six bots');
@@ -586,6 +586,28 @@ else bad('index.html never registers the service worker');
       t(xc.better === 'Better was Rxa4.', 'nor is the better move said to win a rook it gives straight back: ' + xc.better);
       const xd = tell('4k3/1p5p/2n5/4N3/8/8/6B1/6K1 b - - 0 1', 'h7h6', { cp: 0, best: 'c6e5', pv: ['c6e5'] }, { cp: 150, best: 'e5c6', pv: ['e5c6', 'b7c6', 'g2c6'] }, { before: 50, after: 30 });
       t(xd.why === 'This allows Nxc6, which wins material on c6.', 'an exchange that comes out a pawn ahead is not a piece left hanging: ' + xd.why);
+      // the one-move check behind practice games and the progress count
+      const risk = (fen, u, slip) => { const q = c.Chess.parse(fen), m = c.Chess.find(q, u); return (slip ? c.moveSlip : c.moveRisk)(q, m); };
+      const SM = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1';
+      const r1 = risk(SM, 'd2d3', true);
+      t(r1 && r1.kind === 'take' && r1.piece === 'queen' && r1.sq === 'h5' && !r1.here && c.slipWords('d3', r1) === 'After d3 your queen on h5 can be taken: Nxh5.', 'leaving the queen to the knight should be stopped: ' + JSON.stringify(r1));
+      t(risk(SM, 'h5f7', true) === null && risk(SM, 'h5h3', true) === null, 'mating, or moving the queen to safety, is not a slip');
+      const r2 = risk(SM, 'h5h6', true);
+      t(r2 && r2.here && r2.piece === 'queen' && c.slipWords('Qh6', r2) === 'Qh6 puts your queen where it can be taken: gxh6.', 'a queen moved onto an attacked square should be stopped: ' + JSON.stringify(r2));
+      const r3 = risk('3r2k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', 'a1a7', true);
+      t(r3 && r3.kind === 'mate' && c.slipWords('Ra7', r3) === 'Ra7 allows checkmate at once: Rd1#.', 'a move that allows mate in one should be stopped: ' + JSON.stringify(r3));
+      t(risk('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1', 'f3e5', true) !== null && risk('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1', 'f1c4', true) === null, 'a knight given for a pawn is a slip; a developing move is not');
+      t(risk('4k3/8/8/3r4/8/4N3/8/3RK3 w - - 0 1', 'e3d5', true) === null && risk('r2qkb1r/ppp2ppp/2n5/3np3/8/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 1', 'c3d5', true) === null, 'a fair trade, or winning a piece, is not a slip');
+      t(risk('6k1/8/8/4b3/8/8/1R6/K7 w - - 0 1', 'a1a2') !== null && risk('6k1/8/8/4b3/8/8/1R6/K7 w - - 0 1', 'a1a2', true) === null, 'a loss no move avoids is a risk but not a slip');
+      const miss = (fen, u) => { const q = c.Chess.parse(fen); return c.moveMiss(q, c.Chess.find(q, u)); };
+      const FQ = 'rnb1kbnr/pppp1ppp/8/4p1q1/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1';
+      t(miss(FQ, 'd2d3') && miss(FQ, 'd2d3').kind === 'miss' && miss(FQ, 'f3g5') === null, 'a queen left untaken is a miss; taking it is not');
+      t(c.slipWords('d3', miss(FQ, 'd2d3')) === 'Before d3: there is material to be won here. Look at every capture first.', 'a miss says there is something, never what');
+      t(miss('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1', 'f1c4') === null, 'a defended pawn is not material to be won');
+      t(miss('6k1/5ppp/8/8/8/3q4/5PPP/3R2K1 w - - 0 1', 'h2h3') !== null && miss('6k1/5ppp/8/8/8/3q4/5PPP/3R2K1 w - - 0 1', 'd1d3') === null, 'a queen left untaken by a quiet move is a miss; taking it is not');
+      t(miss('3q2k1/5ppp/8/8/8/8/5PPP/3RR1K1 w - - 0 1', 'e1e8') === null && miss('1p4k1/5ppp/8/8/8/3q4/P4PPP/1R1R2K1 w - - 0 1', 'b1b8') === null, 'a check, or another capture, is the player\'s own idea and is not stopped');
+      const gm = 'e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 d2d3 f6h5'.split(' ');
+      t(c.gameSlips(gm, 'w') === 1 && c.gameSlips(gm, 'b') === 1, 'the known game has one slip a side (the queen left hanging; the mate allowed): ' + c.gameSlips(gm, 'w') + ', ' + c.gameSlips(gm, 'b'));
       // shapes on the board, with the pieces named
       const mot = (fen, u) => { const q = c.Chess.parse(fen); return c.moveMotifs(q, c.Chess.find(q, u)); };
       const words = (fen, u, your) => mot(fen, u).map(x => c.motifWords(x, your)).join('; ');

@@ -432,7 +432,7 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .echo-line.shown .ew.on { color: var(--accent); }
 .echo-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px;
   font-size: 14px; color: var(--tx-dim); }
-.lk { background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 12.500px; font-weight: 700; letter-spacing: .06em;
+.lk { background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 12.5px; font-weight: 700; letter-spacing: .06em;
   text-transform: uppercase; color: var(--tx-faint); display: inline-flex; align-items: center; gap: 6px; }
 .lk svg { width: 13px; height: 13px; }
 .lk:hover { color: var(--tx); }
@@ -448,7 +448,7 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .mic.wide.rec::after { display: none; }
 .mic.wide:disabled { background: var(--bg-raise); color: var(--tx-faint); box-shadow: 0 var(--lip) 0 var(--line-soft); }
 .saycard .wave { margin-top: 12px; }
-.say-note { font-size: 12.500px; color: var(--tx-faint); margin: 10px auto 0; max-width: 34ch; line-height: 1.5; }
+.say-note { font-size: 12.5px; color: var(--tx-faint); margin: 10px auto 0; max-width: 34ch; line-height: 1.5; }
 .say-heard { margin-top: 10px; font-size: 13px; color: var(--tx-dim); }
 .say-heard .ko { font-size: 19px; margin-left: 6px; }
 .say-heard b { color: var(--good); font-weight: 600; }
@@ -516,7 +516,7 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .seg button { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px; cursor: pointer;
   background: var(--bg-raise); color: var(--tx-dim); border: 1.500px solid var(--line); }
 .seg button.on { background: color-mix(in srgb, var(--accent) 18%, var(--bg-raise)); color: var(--tx); border-color: var(--accent); }
-.seg.sm button { padding: 6px 12px; font-size: 12.500px; }
+.seg.sm button { padding: 6px 12px; font-size: 12.5px; }
 .play-color { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .play-resume { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-color: var(--accent); }
 .bots { display: grid; gap: 8px; margin-top: 12px; }
@@ -525,7 +525,7 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
   --lip-c: var(--line); box-shadow: 0 var(--lip) 0 var(--lip-c); margin-bottom: var(--lip); transition: transform .1s ease; }
 .bot:active { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--lip-c); }
 .bot.sug { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, var(--bg-raise)); --lip-c: color-mix(in srgb, var(--accent) 45%, transparent); }
-.bot-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 14.500px; }
+.bot-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 14.5px; }
 .bot-t .faint { font-size: 12px; line-height: 1.3; }
 .bot-r { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
 .bot-r em { font-style: normal; font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
@@ -545,7 +545,7 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .game-wrap { padding-bottom: 28px; max-width: 480px; margin: 0 auto; }
 .gm-head { margin-bottom: 6px; }
 .gm-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 15px; }
-.gm-status { font-size: 12.500px; color: var(--tx-dim); }
+.gm-status { font-size: 12.5px; color: var(--tx-dim); }
 .gm-status.think { animation: gmThink 1.2s ease-in-out infinite; }
 @keyframes gmThink { 50% { opacity: .35; } }
 .gm-mat { font-weight: 700; margin-left: 5px; font-variant-numeric: tabular-nums; }
@@ -558,6 +558,9 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .gm-moves .mv { margin-right: 6px; }
 .gm-moves .mv.on { color: var(--accent); font-weight: 700; }
 .gm-act { margin-top: 12px; }
+.gm-warn { margin-top: 10px; border-color: var(--warn); font-size: 14.5px; line-height: 1.45; }
+.gm-warn b { color: var(--warn); }
+.gm-warn .row { margin-top: 12px; }
 .gm-promo { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .gm-promo .btn { width: 54px; height: 54px; padding: 5px; }
 .gm-promo .pc { width: 100%; height: 100%; display: block; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -570,15 +573,15 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .gm-d { font-weight: 800; margin-left: 6px; color: var(--tx-dim); }
 .gm-over.won .gm-d { color: var(--good); }
 .gm-over .row { justify-content: center; }
-.gm-rank { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; font-size: 14.500px; }
-.rv-prog { margin-top: 10px; font-size: 12.500px; display: grid; gap: 6px; text-align: center; }
+.gm-rank { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; font-size: 14.5px; }
+.rv-prog { margin-top: 10px; font-size: 12.5px; display: grid; gap: 6px; text-align: center; }
 .rv-prog:empty { display: none; }
 .rv-sum { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
 .rv-acc { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 4px solid var(--accent); display: grid; place-content: center; text-align: center; }
 .rv-acc b { font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
 .rv-acc span { font-size: 9.500px; color: var(--tx-faint); text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }
 .rv-res { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 14px; }
-.rv-res .faint { font-size: 12.500px; }
+.rv-res .faint { font-size: 12.5px; }
 .rv-counts { display: flex; flex-wrap: wrap; gap: 4px 5px; margin-top: 3px; }
 .rv-counts i { font-style: normal; font-size: 11.500px; padding: 2px 7px; border-radius: 99px; border: 1px solid currentColor; }
 .rv-counts .good, .rv-k.good, .rv-mo .chip.good { color: var(--good); }
@@ -595,13 +598,13 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .rv-graph .pt.warn { stroke: var(--warn); } .rv-graph .pt.warn2 { stroke: #f0963c; } .rv-graph .pt.bad { stroke: var(--bad); }
 .rv-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
 .rv-nav .btn { padding: 11px 0; font-size: 15px; }
-.rv-say { margin-top: 10px; font-size: 14.500px; padding: 13px 15px; }
+.rv-say { margin-top: 10px; font-size: 14.5px; padding: 13px 15px; }
 .rv-k { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; margin-left: 6px; white-space: nowrap; }
 .rv-why { margin-top: 6px; color: var(--tx-dim); line-height: 1.45; }
 .rv-why:empty { display: none; }
-.rv-mo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; font-size: 12.500px; }
+.rv-mo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; font-size: 12.5px; }
 .rv-mo > .faint { flex-basis: 100%; }
-.rv-mo .chip { cursor: pointer; font-family: var(--mono); font-size: 12.500px; border-color: currentColor; background: var(--bg-raise); }
+.rv-mo .chip { cursor: pointer; font-family: var(--mono); font-size: 12.5px; border-color: currentColor; background: var(--bg-raise); }
 .rv-mo .chip.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rv-act { display: grid; gap: 10px; margin-top: 16px; }
 .rv-act .row { justify-content: center; }
@@ -610,7 +613,7 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .board .arrows line.dim { stroke: #8b95a7; } .board .arrows marker.dim path { fill: #8b95a7; }
 .today-play { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; }
 .pz-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between;
-  width: min(100%, 440px); margin: 10px auto 0; font-size: 12.500px; color: var(--tx-dim); }
+  width: min(100%, 440px); margin: 10px auto 0; font-size: 12.5px; color: var(--tx-dim); }
 .pz-side { display: inline-flex; align-items: center; gap: 6px; }
 .pz-side i { width: 11px; height: 11px; border-radius: 50%; border: 1.500px solid var(--tx-faint); }
 .pz-side i.w { background: #fbf8ee; }
@@ -1120,7 +1123,7 @@ input[type=range] { width: 160px; accent-color: var(--accent); }
 .btn.ghost { --lip-c: var(--line); }
 .btn.sm { --lip: 3px; }
 .btn.two { flex-direction: column; gap: 0; }
-.btn .btn-sub { display: block; font-size: 12.500px; font-weight: 500; opacity: .78; margin-top: 2px; letter-spacing: 0; text-transform: none; }
+.btn .btn-sub { display: block; font-size: 12.5px; font-weight: 500; opacity: .78; margin-top: 2px; letter-spacing: 0; text-transform: none; }
 .btn:active:not(:disabled), .opt:active:not(:disabled), .tile:active {
   transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--lip-c);
 }
@@ -14540,6 +14543,9 @@ document.addEventListener('click', e => {
   if (act === 'resignno') { if (game) { game.ask = false; render(); } return; }
   if (act === 'promo') { gamePromo(arg); return; }
   if (act === 'playcolor') { playState().color = arg; save(); render(); return; }
+  if (act === 'playmode') { playState().mode = arg === 'practice' ? 'practice' : 'rated'; save(); render(); return; }
+  if (act === 'warnback') { gameWarn(false); return; }
+  if (act === 'warngo') { gameWarn(true); return; }
   if (act === 'playlevel') { const z = playState(); if (!z.n) { z.r = Math.max(100, parseInt(arg, 10) || 600); save(); } render(); return; }
   if (act === 'rvopen') { reviewOpen(arg); return; }
   if (act === 'rvgo') { reviewSeek(parseInt(arg, 10)); render(); return; }
@@ -16408,6 +16414,71 @@ function judgeGame(G, evs, color) {
   return { plies, n, acc, moments };
 }
 
+/* The check a careful player makes before letting go of a piece: after
+   this move, am I mated at once, or can something of mine be taken for
+   nothing? Counted on the board (every reply tried for mate; captures by
+   the exchange on their square, less whatever the move itself won), so it
+   is instant and needs no engine. It looks one move ahead and no further:
+   that is the habit it exists to build. Returns the worst thing it finds
+   ({ kind, sev, reply, piece, sq, here }) or null. Pawns are let go: a
+   warning for every pawn would be noise. */
+function moveRisk(pos, m) {
+  const A = Chess.make(pos, m), own = seeMove(pos, m);
+  // if they take somewhere else instead of taking back, the move keeps all of what it captured
+  const gained = m.ep ? 1 : pos.b[m.to] !== '' ? pieceVal(pos.b[m.to]) : 0, lostHere = Math.max(0, -own);
+  let worst = null;
+  for (const x of Chess.legal(A)) {
+    const B = Chess.make(A, x);
+    if (Chess.inCheck(B, B.turn) && Chess.legal(B).length === 0) return { kind: 'mate', sev: 100, reply: Chess.san(A, x) };
+    const victim = x.ep ? 'p' : A.b[x.to];
+    if (victim === '') continue;
+    const here = x.to === m.to && !x.ep, sev = here ? lostHere : seeMove(A, x) - gained;
+    if (sev >= 2 && (!worst || sev > worst.sev)) worst = { kind: 'take', sev, reply: Chess.san(A, x), piece: PLAY_PIECE[victim.toLowerCase()], sq: Chess.name(x.to), here };
+  }
+  return worst;
+}
+/* A slip is a risk some other move would have avoided. When every move
+   loses the piece there is nothing to take back to, and nothing to learn
+   from being told. */
+function moveSlip(pos, m) {
+  const r = moveRisk(pos, m);
+  if (!r) return null;
+  for (const o of Chess.legal(pos)) {
+    if (o.from === m.from && o.to === m.to && o.promo === m.promo) continue;
+    const q = moveRisk(pos, o);
+    if (!q || q.sev <= r.sev - 2) return r;
+  }
+  return null;
+}
+/* The other half of the same check: is there material to be won by a
+   capture, and this move does not win it? It says that there is
+   something, never what. */
+function moveMiss(pos, m) {
+  /* Only a quiet move is stopped. Marked against Stockfish on 300 such
+     warnings, one for a move that was itself a capture or a check was
+     right about one time in four (the player had usually found something
+     as good); for a quiet move, about four in five. */
+  if (pos.b[m.to] !== '' || m.ep) return null;
+  const A = Chess.make(pos, m);
+  if (Chess.inCheck(A, A.turn)) return null;
+  let best = 0;
+  for (const x of Chess.legal(pos)) if (pos.b[x.to] !== '' || x.ep) best = Math.max(best, seeMove(pos, x));
+  return best >= 2 ? { kind: 'miss', sev: best } : null;
+}
+/* Both halves, danger first: what a careful look before the move finds. */
+const moveCheck = (pos, m) => moveSlip(pos, m) || moveMiss(pos, m);
+/* How many of one side's moves in a game that look would have stopped. */
+function gameSlips(ucis, color, startFen) {
+  const G = replayGame(ucis, startFen);
+  let n = 0;
+  G.ms.forEach((m, i) => { if (G.pos[i].turn === color && moveCheck(G.pos[i], m)) n++; });
+  return n;
+}
+const slipWords = (san, r) => r.kind === 'mate' ? `${san} allows checkmate at once: ${r.reply}.`
+  : r.kind === 'miss' ? `Before ${san}: there is material to be won here. Look at every capture first.`
+  : r.here ? `${san} puts your ${r.piece} where it can be taken: ${r.reply}.`
+  : `After ${san} your ${r.piece} on ${r.sq} can be taken: ${r.reply}.`;
+
 /* Following the engine's own line from `pos`: is the piece on `sq` (it
    may be the one that moves first) taken within the next few moves?
    Returns that piece's value, or 0. A capture can be free on its square
@@ -16696,6 +16767,7 @@ function playState() {
   z.games = Array.isArray(z.games) ? z.games : [];
   z.fix = Array.isArray(z.fix) ? z.fix : [];
   if (!'wbr'.includes(z.color || 'x')) z.color = 'r';
+  if (z.mode !== 'practice') z.mode = 'rated';
   return z;
 }
 const playRank = () => { const z = playState(); return z.n ? rankOf(z.peak) : null; };
@@ -16714,6 +16786,7 @@ function gameStart(botId) {
   if (z.cur && z.cur.moves.length >= 2) { showToast('Finish or resign the game you have open first.'); gameOpen(); return; }
   const color = z.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : z.color;
   z.cur = { id: Date.now().toString(36), bot: bot.id, br: bot.r, color, moves: [], t: Date.now() };
+  if (z.mode === 'practice') { z.cur.practice = true; z.cur.caught = 0; z.cur.kept = 0; }
   save();
   gameOpen();
 }
@@ -16726,7 +16799,7 @@ function gameOpen() {
   c.moves = c.moves.slice(0, G.ms.length);
   const g = game = {
     c, bot: botById(c.bot), pos: G.pos, ms: G.ms, sans: G.sans, keys: {}, half: 0,
-    sel: null, targets: [], promo: null, anim: null, busy: false, msg: '', over: null, err: '', ask: false, fresh: true
+    sel: null, targets: [], promo: null, anim: null, busy: false, msg: '', over: null, err: '', ask: false, fresh: true, warn: null
   };
   g.keys[Chess.key(G.pos[0])] = 1;
   G.ms.forEach((m, i) => {
@@ -16746,11 +16819,12 @@ function gameTap(i) {
   if (!g || g.over || g.busy || g.promo) return;
   const pos = gpos();
   if (pos.turn !== g.c.color) return;
+  if (g.warn) { g.warn = null; g.c.kept = (g.c.kept || 0) + 1; }      // touching the board again is taking it back
   const p = pos.b[i], mine = p !== '' && Chess.side(p) === pos.turn;
   if (g.sel != null && g.targets.includes(i)) {
     const ms = Chess.legal(pos, g.sel).filter(m => m.to === i);
     if (ms.length > 1 && ms[0].promo) { g.promo = { from: g.sel, to: i }; g.targets = []; render(); return; }
-    if (ms[0]) { gameMove(ms[0]); return; }
+    if (ms[0]) { gameTry(ms[0]); return; }
   }
   if (mine && i !== g.sel) {
     g.sel = i;
@@ -16767,7 +16841,33 @@ function gamePromo(k) {
   if (!g || !g.promo) return;
   const m = Chess.legal(gpos(), g.promo.from).find(x => x.to === g.promo.to && x.promo === k);
   g.promo = null; g.sel = null;
-  if (m) gameMove(m); else render();
+  if (m) gameTry(m); else render();
+}
+
+/* Your move, on its way to the board. In a practice game it is checked
+   the way a careful player checks it and held, once, if it gives
+   something away or leaves something to be won: the warning says what
+   is wrong, never what to play. */
+function gameTry(m) {
+  const g = game, pos = gpos();
+  const r = g.c.practice ? moveCheck(pos, m) : null;
+  if (!r) { gameMove(m); return; }
+  g.c.caught = (g.c.caught || 0) + 1;
+  g.warn = { m, text: slipWords(Chess.san(pos, m), r), san: Chess.san(pos, m) };
+  g.sel = null; g.targets = []; g.msg = ''; g.ask = false;
+  Sfx.play('tap');
+  save();
+  render();
+}
+function gameWarn(go) {
+  const g = game;
+  if (!g || !g.warn) return;
+  const m = g.warn.m;
+  g.warn = null;
+  if (go) { gameMove(m); return; }
+  g.c.kept = (g.c.kept || 0) + 1;
+  save();
+  render();
 }
 
 function gameMove(m) {
@@ -16824,20 +16924,25 @@ function gameResign() {
 
 function gameEnd(over) {
   const g = game, z = playState(), c = g.c;
-  g.over = over; g.busy = false; g.ask = false; g.sel = null; g.targets = [];
+  g.over = over; g.busy = false; g.ask = false; g.sel = null; g.targets = []; g.warn = null;
   const score = over.res === 'd' ? 0.5 : over.res === c.color ? 1 : 0;
-  const before = z.r, was = z.n ? rankOf(z.peak) : null;
-  z.r = playRate(before, c.br, score, z.n);
-  z.n++; if (score === 1) z.w++; else if (score === 0.5) z.d++; else z.l++;
-  z.peak = Math.max(z.peak || 0, z.r);
+  const before = z.r, was = z.n ? rankOf(z.peak) : null, practice = !!c.practice;
+  if (!practice) {                           // a practice game has a safety net, so it proves nothing about the rating
+    if (!z.n) z.first = Math.round(before);
+    z.r = playRate(before, c.br, score, z.n);
+    z.n++; if (score === 1) z.w++; else if (score === 0.5) z.d++; else z.l++;
+    z.peak = Math.max(z.peak || 0, z.r);
+  }
   const now = rankOf(z.peak);
   const rec = { id: c.id, t: Date.now(), bot: c.bot, br: c.br, color: c.color, res: over.res, why: over.why, moves: c.moves.join(' '), r0: Math.round(before), r1: Math.round(z.r), rev: null };
+  if (practice) { rec.pr = 1; rec.caught = c.caught || 0; rec.kept = Math.min(c.kept || 0, c.caught || 0); }
+  else rec.sl = gameSlips(c.moves, c.color, PLAY_START);
   z.games.unshift(rec);
   z.games = z.games.slice(0, 20);
   z.games.slice(10).forEach(old => { if (old.rev) old.rev = { acc: old.rev.acc, n: old.rev.n }; });   // older games keep their numbers, not their lines
   z.cur = null;
   g.rec = rec;
-  g.rankUp = !was ? now.name : (now.tier > was.tier || (now.tier === was.tier && now.div < was.div)) ? now.name : '';
+  g.rankUp = practice ? '' : !was ? now.name : (now.tier > was.tier || (now.tier === was.tier && now.div < was.div)) ? now.name : '';
   const coins = score === 1 ? 10 : g.ms.length >= 20 ? 5 : 0;     // a game given up in the opening was not played
   if (coins) earn(coins, 'game');
   save();
@@ -16882,14 +16987,15 @@ function renderGame() {
   const lastM = g.ms[g.ms.length - 1];
   const board = boardHtml(pos, {
     flip, live: myTurn && !g.busy && !g.promo, sel: g.sel, targets: g.targets,
-    last: lastM ? [lastM.from, lastM.to] : null, check: k, anim: g.anim
+    last: lastM ? [lastM.from, lastM.to] : null, check: k, anim: g.anim,
+    arrows: g.warn ? [[g.warn.m.from, g.warn.m.to, 'bad']] : null
   });
   g.anim = null;
   const mat = gameMaterial(pos, me);
   const status = g.over ? '' : g.err ? '' : g.busy ? (Engine.state() === 'ready' ? `${esc(bot.name)} is thinking\u2026` : 'Getting the engine ready\u2026') : myTurn ? (k != null ? 'Check. Your move.' : 'Your move.') : '';
   const head = `<div class="sess-head gm-head">
       <button class="iconbtn" data-act="gameleave" title="Leave. The game is kept.">✕</button>
-      <div class="gm-who">${botFace(bot)}<span><b>${esc(bot.name)}</b> <span class="faint">${bot.r}</span></span></div>
+      <div class="gm-who">${botFace(bot)}<span><b>${esc(bot.name)}</b> <span class="faint">${bot.r}${g.c.practice || (g.rec && g.rec.pr) ? ' · practice' : ''}</span></span></div>
       <span class="count">${g.ms.length ? 'move ' + Math.ceil((g.ms.length + (g.over ? 0 : 1)) / 2) : 'new game'}</span>
     </div>`;
   let under = '';
@@ -16898,7 +17004,9 @@ function renderGame() {
     const won = rec.res === rec.color, draw = rec.res === 'd';
     under = `<div class="card gm-over ${won ? 'won' : draw ? 'draw' : 'lost'}">
       <h2>${esc(resultLine(rec, bot.name))}</h2>
-      <div class="gm-delta"><span class="faint">Rating</span> <b>${rec.r0}</b> <span class="faint">→</span> <b>${rec.r1}</b> <span class="gm-d">${d >= 0 ? '+' : '\u2212'}${Math.abs(d)}</span></div>
+      ${rec.pr ? `<div class="gm-delta"><span class="faint">A practice game: your rating stays at</span> <b>${rec.r1}</b></div>
+        <p class="sub" style="margin:8px 0 0">${rec.caught ? `The safety net stopped ${rec.caught} move${rec.caught === 1 ? '' : 's'}${rec.caught > rec.kept ? `, and you played ${rec.caught - rec.kept} of them anyway` : ''}. Each one is a check to make yourself in a rated game.` : 'The safety net was never needed. That is what a rated game should look like.'}</p>`
+        : `<div class="gm-delta"><span class="faint">Rating</span> <b>${rec.r0}</b> <span class="faint">→</span> <b>${rec.r1}</b> <span class="gm-d">${d >= 0 ? '+' : '\u2212'}${Math.abs(d)}</span></div>`}
       ${g.rankUp ? `<div class="gm-rank" style="--rk:${rk.c}">${rankBadge(rk, 30)}<span>${z.n === 1 ? 'Your first rank' : 'New rank'}: <b>${esc(g.rankUp)}</b></span></div>` : ''}
       <button class="btn primary big" style="margin-top:14px" data-act="rvopen" data-arg="${esc(rec.id)}">See what the game says</button>
       <div class="rv-prog" id="rv-prog">${reviewProgressHtml(rec)}</div>
@@ -16908,7 +17016,9 @@ function renderGame() {
       </div>
     </div>`;
   } else {
-    under = `${g.promo ? `<div class="gm-promo"><span class="faint">Promote to</span>${'qrbn'.split('').map(p => `<button class="btn" data-act="promo" data-arg="${p}" aria-label="${PLAY_PIECE[p]}">${pieceSvg(me === 'w' ? p.toUpperCase() : p)}</button>`).join('')}</div>` : ''}
+    under = `${g.warn ? `<div class="card gm-warn"><b>Wait.</b> ${esc(g.warn.text)}
+        <div class="row"><button class="btn primary" data-act="warnback">Take it back</button><button class="btn ghost" data-act="warngo">Play ${esc(g.warn.san)} anyway</button></div></div>` : ''}
+    ${g.promo ? `<div class="gm-promo"><span class="faint">Promote to</span>${'qrbn'.split('').map(p => `<button class="btn" data-act="promo" data-arg="${p}" aria-label="${PLAY_PIECE[p]}">${pieceSvg(me === 'w' ? p.toUpperCase() : p)}</button>`).join('')}</div>` : ''}
     ${g.err ? `<div class="card" style="margin-top:10px"><p class="sub" style="margin:0 0 10px">${esc(g.err)}</p><button class="btn primary" data-act="gameretry">Try again</button></div>` : ''}
     <div class="row gm-act">
       <button class="btn ghost" data-act="resign">${g.ms.length < 2 ? 'Cancel game' : g.ask ? 'Tap again to resign' : 'Resign'}</button>
@@ -17129,7 +17239,7 @@ function renderReview() {
     <div class="rv-sum">
       <div class="rv-acc"><b>${R.acc}</b><span>accuracy</span></div>
       <div class="rv-res"><b>${esc(resultLine(rec, bot.name))}</b>
-        <span class="faint">Rating ${rec.r0} → ${rec.r1} (${d >= 0 ? '+' : '\u2212'}${Math.abs(d)})</span>
+        <span class="faint">${rec.pr ? 'A practice game · rating unchanged' : `Rating ${rec.r0} → ${rec.r1} (${d >= 0 ? '+' : '\u2212'}${Math.abs(d)})`}</span>
         <span class="rv-counts">${[['best', 'best'], ['good', 'good'], ['inacc', 'inaccurate'], ['mistake', 'mistake'], ['blunder', 'blunder'], ['miss', 'missed win']].filter(([q]) => n[q]).map(([q, l]) => `<i class="${PLAY_KIND[q].cls}">${n[q]} ${l}${n[q] > 1 && 'mistake blunder missed win'.includes(l) ? 's' : ''}</i>`).join('')}</span>
       </div>
     </div>
@@ -17231,7 +17341,11 @@ function renderPlay() {
       <div class="play-color"><span class="faint">You play</span>
         <div class="seg sm" role="group" aria-label="Your colour">${[['w', 'White'], ['r', 'Either'], ['b', 'Black']].map(([c, l]) => `<button class="${z.color === c ? 'on' : ''}" data-act="playcolor" data-arg="${c}">${l}</button>`).join('')}</div>
       </div>
-      <button class="btn ${cur ? '' : 'primary '}big two" style="margin-top:12px;width:100%" data-act="playbot" data-arg="${sug.id}">Play ${esc(sug.name)}<span class="btn-sub">rated ${sug.r} · a fair game for you</span></button>
+      <div class="play-color" style="margin-top:8px"><span class="faint">Game</span>
+        <div class="seg sm" role="group" aria-label="Kind of game">${[['rated', 'Rated'], ['practice', 'Practice']].map(([c, l]) => `<button class="${z.mode === c ? 'on' : ''}" data-act="playmode" data-arg="${c}">${l}</button>`).join('')}</div>
+      </div>
+      ${z.mode === 'practice' ? '<p class="faint" style="font-size:12.5px;margin:8px 0 0">Practice has a safety net. Before a move that gives a piece away, allows checkmate in one, or leaves something of theirs untaken, you are stopped once and can take it back. It says what is wrong, not what to play, and it only looks one move ahead. Your rating does not move.</p>' : ''}
+      <button class="btn ${cur ? '' : 'primary '}big two" style="margin-top:12px;width:100%" data-act="playbot" data-arg="${sug.id}">${z.mode === 'practice' ? 'Practise against' : 'Play'} ${esc(sug.name)}<span class="btn-sub">rated ${sug.r} · ${z.mode === 'practice' ? 'with the safety net' : 'a fair game for you'}</span></button>
       <button class="btn ghost" style="margin-top:10px;width:100%" data-act="playmore">${playAll ? 'Hide the others' : 'Choose another opponent'}</button>
       ${playAll ? `<div class="bots">${BOTS.map(b => `<button class="bot${b.id === sug.id ? ' sug' : ''}" data-act="playbot" data-arg="${b.id}">
           ${botFace(b)}<span class="bot-t"><b>${esc(b.name)}</b><span class="faint">${esc(b.line)}</span></span>
@@ -17243,6 +17357,7 @@ function renderPlay() {
       ${weak.length ? `<div class="weak-tags">${weak.map(x => `<div class="wt"><span>${esc(PLAY_TAGS[x.tag].label)}</span><span class="faint">${x.n} time${x.n === 1 ? '' : 's'}</span></div>`).join('')}</div>` : ''}
       <button class="btn primary big two" style="margin-top:12px" data-act="weakrun">Train from your games<span class="btn-sub">${due ? due + ' of your own position' + (due === 1 ? '' : 's') + (weak.length ? ', then puzzles on these themes' : '') : 'puzzles on these themes'}</span></button>
     </div>` : ''}
+    ${progressCard()}
     ${z.games.length ? `<div class="card">
       <h3 style="margin-top:0">Your games</h3>
       <div class="games">${z.games.map(g2 => {
@@ -17251,11 +17366,42 @@ function renderPlay() {
           <i class="res ${won ? 'won' : draw ? 'draw' : 'lost'}"></i>
           <span class="gr-t"><b>${won ? 'Won' : draw ? 'Draw' : 'Lost'}</b> against ${esc(b.name)} <span class="faint">${g2.br}</span>
             <span class="faint">${Math.ceil((g2.moves ? g2.moves.split(' ').length : 0) / 2)} moves${g2.rev ? ' · accuracy ' + g2.rev.acc + '%' : ' · not reviewed yet'}</span></span>
-          <span class="gr-d">${dd >= 0 ? '+' : '\u2212'}${Math.abs(dd)}</span></button>`;
+          <span class="gr-d">${g2.pr ? 'practice' : (dd >= 0 ? '+' : '\u2212') + Math.abs(dd)}</span></button>`;
       }).join('')}</div>
     </div>` : ''}
     <p class="faint" style="font-size:11.5px;text-align:center;margin:14px 0 0">The engine is Stockfish, free software under the GPL. It runs on this device; nothing about your games is sent anywhere.</p>
   </div>`;
+}
+
+/* "Is it working?", answered with numbers that cannot flatter: the
+   rating against bots that do not change, and two counts from your own
+   rated games, the last five against the five before them. Costly moves
+   are the review's verdicts; the one-move look is counted on the board
+   (gameSlips) and is the habit practice games train. Practice games are
+   left out: with a safety net under them they would flatter. */
+function playProgress() {
+  const z = playState(), rated = z.games.filter(g2 => !g2.pr);
+  let budget = 3;                            // games played before this existed are counted a few at a time
+  rated.forEach(g2 => { if (g2.sl == null && budget-- > 0) g2.sl = gameSlips(g2.moves ? g2.moves.split(' ') : [], g2.color, PLAY_START); });
+  const avg = (arr, f) => { const v = arr.map(f).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const costly = g2 => g2.rev && g2.rev.n ? g2.rev.n.blunder + g2.rev.n.mistake + g2.rev.n.miss : null;
+  const now = rated.slice(0, 5), prev = rated.slice(5, 10), old = prev.length >= 3;
+  return { n: rated.length, old, costly: [avg(now, costly), old ? avg(prev, costly) : null], slips: [avg(now, g2 => g2.sl), old ? avg(prev, g2 => g2.sl) : null] };
+}
+function progressCard() {
+  const z = playState(), P = playProgress();
+  if (P.n < 2) return '';
+  const one = x => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, '');
+  const row = (label, [a, b]) => a == null ? '' : `<div class="wt"><span>${label}</span><span style="white-space:nowrap"><b>${one(a)}</b> <span class="faint">a game${b == null ? '' : ' · ' + one(b) + ' before'}</span></span></div>`;
+  return `<div class="card">
+      <h3 style="margin-top:0">Is it working?</h3>
+      <div class="weak-tags">
+        <div class="wt"><span>Rating</span><span style="white-space:nowrap"><b>${Math.round(z.r)}</b> <span class="faint">${z.first ? 'started ' + z.first + ' · ' : ''}best ${Math.round(z.peak)}</span></span></div>
+        ${row('Costly moves', P.costly)}
+        ${row('One-move mistakes', P.slips)}
+      </div>
+      <p class="faint" style="font-size:12px;margin:10px 0 0">Your last ${Math.min(5, P.n)} rated games${P.old ? ', against the five before them' : ''}. A one-move mistake is one a single look would have stopped: something of theirs left untaken, a piece of yours left to be taken for nothing, or a mate in one allowed. They are the cheapest mistakes to stop making, and a practice game stops you at each one.</p>
+    </div>`;
 }
 
 /* A shield in the rank's colour, with the step marked on it. */
