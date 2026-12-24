@@ -370,6 +370,33 @@ bug: a Korean assumption left in shared code.
     ideas mixed runs draw on and fill "Train from your games"
     (`startWeakRun`). Practice like every other board run: no card, no
     grade.
+  - **Practice games have a safety net; rated games never do**
+    (`S.play.mode`, `gameTry`, `moveCheck`). The user said the course
+    "hasn't been making me better", and for most learners the cheapest
+    games to stop losing are the ones given away in one move. So in a
+    practice game a move is held, once, when a one-move look finds
+    something: it gives a piece away or allows mate in one (`moveSlip`),
+    or it is a quiet move that leaves material to be won (`moveMiss`).
+    The warning says what is wrong ("Ba6 puts your bishop where it can
+    be taken: bxa6") or that there is something ("there is material to
+    be won here"), never what to play. Take it back or play it anyway.
+    **A practice game never moves the rating or the rank**: with a net
+    under it, it proves nothing. It is still reviewed and still makes
+    puzzles. The look is counted on the board (`seeMove`, every reply
+    tried for mate), no engine: pawns are let go, a loss no move avoids
+    is not flagged, and a capture or a check is never called a miss
+    (marked against Stockfish 16 on 300 such warnings, those were right
+    one time in four; for quiet moves about four in five). It sees one
+    move ahead and says so. Do not make it deeper by guessing, and do
+    not put it in rated games.
+  - **"Is it working?"** (`playProgress`, the Play page, from two rated
+    games on): the rating, and two counts over the last five rated
+    games against the five before, costly moves (the review's verdicts)
+    and "one-move mistakes", the moves a one-move look would have
+    stopped (`gameSlips`, stored on
+    the game as `sl`). Numbers only, no praise and no scolding; the
+    rating is the one number allowed to fall. Practice games are left
+    out of all three.
   - The pure part (bots, Elo, ranks, the review rules) sits between
     `PLAY-CORE-BEGIN` and `PLAY-CORE-END` with no DOM and no engine in
     it, so `tools/check.mjs` and `tools/chess-bots.mjs` load exactly what
