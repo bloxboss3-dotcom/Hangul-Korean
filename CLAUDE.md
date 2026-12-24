@@ -301,10 +301,13 @@ bug: a Korean assumption left in shared code.
     (the anchors) and fits a rating to every result. The first guess at
     the settings was wrong by up to 700 points, which is why this rule
     exists: change a bot's `depth` or `tau`, or update the engine, and
-    the numbers must be measured again. They are estimates on the
-    engine's scale, the bottom of the ladder most of all (it hangs off
-    the anchors through a chain of bot-against-bot results), and the app
-    says so. Do not call them chess.com or Lichess ratings.
+    the numbers must be measured again. The ladder in the app (thirteen
+    bots, 260 to 1950) is the third one measured, about 1,500 games. They
+    are estimates on the engine's scale, the bottom of the ladder most of
+    all: below about 1100 the anchors win every game, so those bots hang
+    off them through a chain of bot-against-bot results and two runs put
+    near-identical settings 140 points apart. The app says so. Do not
+    call them chess.com or Lichess ratings.
   - **The rating goes down as well as up, and that is deliberate.** It is
     Elo against the bots (`playRate`, K 64 → 40 → 24), and the user asked
     for a rating; one that cannot fall is not one. This is the one place
@@ -318,11 +321,15 @@ bug: a Korean assumption left in shared code.
     every position once (depth 12 or 350 ms), judges each move by the
     share of the *chance of winning* it gave away (Lichess's curve; 20+
     points a blunder, 10+ a mistake, 5+ an inaccuracy), never by pawns
-    alone, and then gives each costly move a second, wider look
-    (`secondLook`, four best moves side by side) before it is called
-    anything. A move that turns out fine is let off. Do not skip the
+    alone, and then gives each costly move a second, deeper look
+    (`secondLook`: depth 15, the four best moves side by side, and the
+    move played searched on its own to the same depth if it is not one of
+    them) before it is called anything. The verdict, the loss shown, the
+    accuracy and the explanation all come from that like-for-like
+    comparison. A move that turns out fine is let off. Do not skip the
     second look: comparing two separate searches one move apart is noisy
-    and it accused good moves.
+    and it accused good moves. A long game's review takes ten to twenty
+    seconds, and that is the price of it.
   - **What the review says is only what can be checked on the board**
     (`explainMove`). Three kinds of sentence and nothing else: a forced
     mate the engine has proved ("Qxf7# was checkmate"); something that
@@ -330,8 +337,10 @@ bug: a Korean assumption left in shared code.
     simply takes a knight", "You put your rook where it can be taken");
     and a shape with its pieces named (`moveMotifs`: "Ne4+ forks the king
     and the queen"), and only when the piece making it cannot simply be
-    taken or traded off. Otherwise it says how the chances changed and
-    "Better was X", and stops. The first version read material off the
+    taken or traded off. The engine's line is used for one thing only, to
+    hold a sentence back (`lineTakes`): a rook that is free to take but
+    forked a move later is not called free. Otherwise it says how the
+    chances changed and "Better was X", and stops. The first version read material off the
     engine's ten-ply line ("wins a rook for a pawn") and was overstated
     about one time in ten when checked against Stockfish 16, which is
     why it was thrown out: **never credit a move with what happens many
@@ -341,7 +350,15 @@ bug: a Korean assumption left in shared code.
     tools/chess-review-qa.cjs out.json 24` plays whole games in the real
     page and dumps every verdict, sentence and puzzle; `python3
     tools/chess-review-check.py out.json` checks them against native
-    Stockfish at depth. REVIEW_QA_NUMBERS
+    Stockfish at depth (needs python-chess and a `stockfish` binary).
+    The last run, 24 games: of 146 moves called a mistake or worse, 128
+    confirmed, 17 the deeper engine called smaller (an inaccuracy), 1 it
+    did not see as a mistake; the recommended move was not near enough
+    the best once; 0 of 3 mate claims and 0 of 66 sentences about
+    material were wrong; 0 of 190 sampled moves it let pass were
+    blunders; of 140 puzzles, 1 weak answer and no weak alternative.
+    Expect about that, not perfection: it is a phone-sized search being
+    marked by a deeper one.
   - **Your mistakes come back as puzzles** (`S.play.fix`, `fixFrom`,
     `step.own`): the position before the costly move, "You played X here.
     Find the better move." The answer and its accepted alternatives come

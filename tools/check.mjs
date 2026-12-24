@@ -575,6 +575,17 @@ else bad('index.html never registers the service worker');
       t(see('4k3/8/8/3r4/8/4N3/8/3RK3 w - - 0 1', 'e3d5') === 5 && see('4k3/3r4/8/3r4/8/4N3/8/4K3 w - - 0 1', 'e3d5') === 2, 'a rook for a knight is two; a rook with nothing behind it is five');
       t(see('4k3/8/8/8/8/2n5/8/R3K3 w - - 0 1', 'a1a3') === 0 && see('4k3/8/8/1p6/8/2n5/8/R3K3 w - - 0 1', 'a1a4') === -5, 'a quiet move to a safe square is nothing; to an attacked one, the piece');
       t(see('4k3/8/8/8/3p4/4P3/8/4K3 w - - 0 1', 'e3d4') === 1 && see('3rk3/8/8/8/3p4/4P3/8/4K3 w - - 0 1', 'e3d4') === 0, 'a pawn trade is even; a free pawn is one');
+      // a capture that is free on its square but undone by the engine's own line is not called free
+      const tell = (fen, u, e0, e1, pp) => { const g = c.replayGame([u], fen); return c.explainMove(g, [e0, e1], Object.assign({ i: 0, kind: 'mistake', before: 95, after: 60 }, pp)); };
+      const R1 = 'r3k3/8/8/8/R7/3B4/8/6K1 w - - 0 1', best1 = { cp: 600, best: 'a4a8', pv: ['a4a8'] };
+      const xa = tell(R1, 'g1g2', best1, { cp: 0, best: 'a8a4', pv: ['a8a4'] });
+      t(xa.why === 'Your rook on a4 was already under attack, and this move leaves it there: Rxa4. Nothing defends it.' && xa.better === 'Rxa8+ simply takes a rook.', 'a rook left to be taken should be named: ' + xa.why + ' ' + xa.better);
+      const xb = tell(R1, 'g1g2', best1, { cp: 0, best: 'a8a4', pv: ['a8a4', 'd3b5', 'e8e7', 'b5a4'] });
+      t(xb.why === 'A chance missed.' && !xb.tags.includes('hang'), 'when the engine\'s line wins the rook straight back, it was not simply lost: ' + xb.why);
+      const xc = tell('r3k3/8/8/8/R7/3B4/8/6K1 b - - 0 1', 'e8d8', { cp: 0, best: 'a8a4', pv: ['a8a4', 'd3b5', 'e8e7', 'b5a4'] }, { cp: 300, best: 'a4a8', pv: ['a4a8'] }, { before: 50, after: 20 });
+      t(xc.better === 'Better was Rxa4.', 'nor is the better move said to win a rook it gives straight back: ' + xc.better);
+      const xd = tell('4k3/1p5p/2n5/4N3/8/8/6B1/6K1 b - - 0 1', 'h7h6', { cp: 0, best: 'c6e5', pv: ['c6e5'] }, { cp: 150, best: 'e5c6', pv: ['e5c6', 'b7c6', 'g2c6'] }, { before: 50, after: 30 });
+      t(xd.why === 'This allows Nxc6, which wins material on c6.', 'an exchange that comes out a pawn ahead is not a piece left hanging: ' + xd.why);
       // shapes on the board, with the pieces named
       const mot = (fen, u) => { const q = c.Chess.parse(fen); return c.moveMotifs(q, c.Chess.find(q, u)); };
       const words = (fen, u, your) => mot(fen, u).map(x => c.motifWords(x, your)).join('; ');

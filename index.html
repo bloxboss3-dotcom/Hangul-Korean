@@ -16111,19 +16111,19 @@ const scoreWin = sc => !sc ? 50 : sc.mate != null ? (sc.mate > 0 ? 100 : 0) : wi
    loosely it follows what it sees (0 = always the best move it found),
    `width` how many candidate moves it weighs. `r` is the measured rating. */
 const BOTS = [
-  { id: 'b1', name: 'Pip', r: 200, depth: 2, tau: 150, width: 60, face: 'p', line: 'Knows how the pieces move. Leaves them hanging.' },
-  { id: 'b2', name: 'Bea', r: 350, depth: 2, tau: 132, width: 60, face: 'p', line: 'Takes what is free, sometimes. Misses most threats.' },
-  { id: 'b3', name: 'Juno', r: 500, depth: 2, tau: 116, width: 60, face: 'p', line: 'Sees one move ahead and still drops pieces.' },
-  { id: 'b4', name: 'Otto', r: 650, depth: 3, tau: 102, width: 60, face: 'n', line: 'Notices most captures. Careless when it is quiet.' },
-  { id: 'b5', name: 'Mika', r: 800, depth: 3, tau: 90, width: 60, face: 'n', line: 'Spots simple tactics. Still gives a piece back.' },
-  { id: 'b6', name: 'Tess', r: 950, depth: 3, tau: 80, width: 60, face: 'n', line: 'Punishes a loose piece. Blunders under pressure.' },
-  { id: 'b7', name: 'Hugo', r: 1100, depth: 4, tau: 70, width: 60, face: 'b', line: 'Looks two moves ahead. Solid for a while at a time.' },
-  { id: 'b8', name: 'Nell', r: 1250, depth: 4, tau: 62, width: 60, face: 'b', line: 'Finds two-move tactics. Drifts in quiet positions.' },
-  { id: 'b9', name: 'Sol', r: 1400, depth: 4, tau: 55, width: 40, face: 'r', line: 'Rarely hangs a piece.' },
-  { id: 'b10', name: 'Ravi', r: 1550, depth: 5, tau: 48, width: 40, face: 'r', line: 'A steady club player.' },
-  { id: 'b11', name: 'Cleo', r: 1700, depth: 5, tau: 43, width: 30, face: 'q', line: 'Strong. Mistakes are small.' },
-  { id: 'b12', name: 'Ivo', r: 1850, depth: 6, tau: 38, width: 20, face: 'q', line: 'Strong, and patient with it.' },
-  { id: 'b13', name: 'Vera', r: 2000, depth: 6, tau: 33, width: 16, face: 'k', line: 'Very strong. Wins won games.' }
+  { id: 'b1', name: 'Pip', r: 260, depth: 2, tau: 150, width: 60, face: 'p', line: 'Knows how the pieces move. Leaves them hanging.' },
+  { id: 'b2', name: 'Bea', r: 320, depth: 2, tau: 132, width: 60, face: 'p', line: 'Takes what is free, sometimes. Misses most threats.' },
+  { id: 'b3', name: 'Juno', r: 510, depth: 2, tau: 116, width: 60, face: 'p', line: 'Sees one move ahead and still drops pieces.' },
+  { id: 'b4', name: 'Otto', r: 700, depth: 3, tau: 102, width: 60, face: 'n', line: 'Notices most captures. Careless when it is quiet.' },
+  { id: 'b5', name: 'Mika', r: 780, depth: 3, tau: 90, width: 60, face: 'n', line: 'Spots simple tactics. Still gives a piece back.' },
+  { id: 'b6', name: 'Tess', r: 870, depth: 3, tau: 80, width: 60, face: 'n', line: 'Punishes a loose piece. Blunders under pressure.' },
+  { id: 'b7', name: 'Hugo', r: 1110, depth: 4, tau: 70, width: 60, face: 'b', line: 'Looks two moves ahead. Solid for a while at a time.' },
+  { id: 'b8', name: 'Nell', r: 1210, depth: 4, tau: 62, width: 60, face: 'b', line: 'Finds two-move tactics. Drifts in quiet positions.' },
+  { id: 'b9', name: 'Sol', r: 1310, depth: 4, tau: 55, width: 40, face: 'r', line: 'Rarely hangs a piece.' },
+  { id: 'b10', name: 'Ravi', r: 1500, depth: 5, tau: 48, width: 40, face: 'r', line: 'A steady club player.' },
+  { id: 'b11', name: 'Cleo', r: 1600, depth: 5, tau: 43, width: 30, face: 'q', line: 'Strong. Mistakes are small.' },
+  { id: 'b12', name: 'Ivo', r: 1770, depth: 6, tau: 38, width: 20, face: 'q', line: 'Strong, and patient with it.' },
+  { id: 'b13', name: 'Vera', r: 1950, depth: 6, tau: 33, width: 16, face: 'k', line: 'Very strong. Wins won games.' }
 ];
 const botById = id => BOTS.find(b => b.id === id) || BOTS[0];
 /* The bot a player of this rating should meet next: the nearest one. */
@@ -16376,6 +16376,7 @@ function gameOver(pos, keys, half) {
    (nothing for a finished position). Returns, per move, the chance of
    winning before and after as the mover saw it, what was lost, and a
    verdict; plus totals and the moments worth going back to for `color`. */
+const moveAcc = drop => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * drop) - 3.1669));
 function judgeGame(G, evs, color) {
   const N = G.ms.length, plies = [];
   const winFor = (i, side) => {
@@ -16395,7 +16396,7 @@ function judgeGame(G, evs, color) {
     const had = evs[i] && evs[i].mate > 0 && evs[i].mate <= 3;
     const still = i + 1 === N ? Chess.isMate(G.pos[N]) : (evs[i + 1] && evs[i + 1].mate < 0);
     if (had && !still && (kind === 'good' || kind === 'inacc')) kind = 'miss';
-    plies.push({ i, side, u, best, before, after, drop, kind, acc: Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * drop) - 3.1669)) });
+    plies.push({ i, side, u, best, before, after, drop, kind, acc: moveAcc(drop) });
   }
   const mine = plies.filter(p => p.side === color);
   const n = { best: 0, good: 0, inacc: 0, mistake: 0, blunder: 0, miss: 0 };
@@ -16405,6 +16406,24 @@ function judgeGame(G, evs, color) {
     .sort((a, b) => (b.kind === 'miss' ? Math.max(b.drop, 12) : b.drop) - (a.kind === 'miss' ? Math.max(a.drop, 12) : a.drop)).slice(0, 8)
     .sort((a, b) => a.i - b.i);
   return { plies, n, acc, moments };
+}
+
+/* Following the engine's own line from `pos`: is the piece on `sq` (it
+   may be the one that moves first) taken within the next few moves?
+   Returns that piece's value, or 0. A capture can be free on its square
+   and still be undone (the rook that takes is itself forked a move
+   later), and counting one square cannot see that. This is used only to
+   hold a sentence back, never to make one. */
+function lineTakes(pos, pv, sq) {
+  let c = pos;
+  for (let n = 0; n <= 4 && n < (pv || []).length; n++) {
+    const x = Chess.find(c, pv[n]);
+    if (!x) break;
+    if (n % 2 === 0) { if (x.from === sq) sq = x.to; }
+    else if (x.to === sq) return pieceVal(c.b[sq]);
+    c = Chess.make(c, x);
+  }
+  return 0;
 }
 
 /* Put one costly move into words. Returns { why, better, tags, mate }:
@@ -16440,7 +16459,16 @@ function explainMove(G, evs, p) {
     const refM = Chess.find(A, e1.best);
     if (refM) {
       const refSan = Chess.san(A, refM), victim = refM.ep ? (us === 'w' ? 'P' : 'p') : A.b[refM.to];
-      if (victim !== '' && seeMove(A, refM) >= 1) {
+      const v1 = victim !== '' ? pieceVal(victim) : 0, c1 = pieceVal(A.b[refM.from]), g1 = victim !== '' ? seeMove(A, refM) : 0;
+      /* Counting the square says the capture is clean (g1 = v1) or already
+         allows for the piece being retaken (g1 < v1). Only in the first
+         case can the engine's line take the claim away. */
+      const back = g1 >= v1 && g1 >= 1 && e1.pv && e1.pv[0] === e1.best ? lineTakes(A, e1.pv, refM.from) : 0;
+      if (g1 >= 1 && g1 < v1 && v1 <= c1 && !refM.ep) {
+        // not a piece left hanging: an exchange on that square that comes out ahead
+        out.why = `This allows ${refSan}, which wins material on ${Chess.name(refM.to)}.`;
+        add('hang'); allowed = 'take';
+      } else if (g1 >= 1 && v1 - back >= 1) {
         const k = victim.toLowerCase(), name = PLAY_PIECE[k], sq = Chess.name(refM.to);
         // was the same capture already winning before this move?
         const before = !refM.ep && refM.to !== m.to && P.b[refM.from] === A.b[refM.from] && P.b[refM.to] === victim && attacksSq(P, refM.from, refM.to)
@@ -16449,7 +16477,7 @@ function explainMove(G, evs, p) {
         else if (refM.to === m.to) out.why = `You put your ${name} where it can be taken: ${refSan}.`;
         else if (before) out.why = `Your ${name} on ${sq} was already under attack, and this move leaves it there: ${refSan}.`;
         else out.why = `After this your ${name} on ${sq} can be taken: ${refSan}.`;
-        if (!refM.ep && pieceVal(victim) <= pieceVal(A.b[refM.from]) && attackersOf(A, refM.to, us).length === 0) out.why += ' Nothing defends it.';
+        if (!refM.ep && !back && v1 <= c1 && attackersOf(A, refM.to, us).length === 0) out.why += ' Nothing defends it.';
         add('hang'); allowed = 'take';
         if (before) left = { sq: refM.to, name, by: refM.from };
       } else if (refM.promo) {
@@ -16469,8 +16497,12 @@ function explainMove(G, evs, p) {
       out.better = e0.mate === 1 ? `${bestSan} was checkmate.` : `${bestSan} starts a forced checkmate in ${e0.mate}.`;
       if (e0.mate <= 3) { tags.unshift('mate' + e0.mate); if (isBackRank(endOf(P, e0.pv)) && !tags.includes('backrank')) tags.splice(1, 0, 'backrank'); }
     } else {
-      const victim = bestM.ep ? 'p' : P.b[bestM.to].toLowerCase(), g = victim ? seeMove(P, bestM) : 0;
+      const victim = bestM.ep ? 'p' : P.b[bestM.to].toLowerCase(), g0 = victim ? seeMove(P, bestM) : 0;
       const mo = moveMotifs(P, bestM)[0], taker = P.b[bestM.from].toLowerCase();
+      // what the capture wins on its square, less the capturing piece if the engine's line has it taken in its turn
+      const pv0 = e0.pv && e0.pv[0] === e0.best ? e0.pv : [e0.best];
+      const back0 = victim && g0 >= 1 && g0 >= PLAY_VAL[victim] ? lineTakes(P, pv0, bestM.from) : 0;
+      const g = back0 ? PLAY_VAL[victim] - back0 : g0;
       let cap = '';
       if (victim && g >= 1) {
         const v = PLAY_VAL[victim], c = PLAY_VAL[taker] || 0;
@@ -16486,7 +16518,7 @@ function explainMove(G, evs, p) {
            whether it deals with the piece that was left to be taken, and,
            early on, whether it is simply a piece coming out. */
         const B = Chess.make(P, bestM), at = left ? (bestM.from === left.sq ? bestM.to : left.sq) : -1;
-        const safe = left && !attackersOf(B, at, them).some(a => seeMove(B, { from: a, to: at }) >= 1);
+        const safe = left && !attackersOf(B, at, them).some(a => seeMove(B, { from: a, to: at }) >= 1) && !lineTakes(P, pv0, left.sq);
         const home = us === 'w' ? 7 : 0;
         if (safe) out.better = bestM.from === left.sq ? `${bestSan} moves your ${left.name} out of danger.`
           : bestM.to === left.by ? `${bestSan} takes the piece attacking your ${left.name}.` : `${bestSan} answers the threat to your ${left.name}.`;
@@ -16510,17 +16542,21 @@ function explainMove(G, evs, p) {
 }
 
 /* What a costly move is, after the wider look. `lines` are the best
-   moves from the position it was played in, best first. */
+   moves from the position it was played in, best first, with the move
+   played among them where it could be searched. Returns the verdict, the
+   best line, and (when the two were compared like for like) the line
+   after the move played and the chances before and after it. */
 function secondLook(p, lines) {
   const top = lines && lines[0];
   if (!top) return { kind: p.kind, best: null };
-  if (top.move === p.u) return { kind: 'best', best: top };
+  if (top.move === p.u) return { kind: 'best', best: top, mine: top, before: scoreWin(top), after: scoreWin(top), drop: 0 };
   const mine = lines.find(l => l.move === p.u);
   if (!mine) return { kind: p.kind, best: top };              // it could not be searched: the first verdict stands
   const quick = top.mate > 0 && top.mate <= 3;
-  const d = scoreWin(top) - scoreWin(mine);
-  if (quick && !(mine.mate > 0)) return { kind: d >= 20 ? 'blunder' : d >= 10 ? 'mistake' : 'miss', best: top };
-  return { kind: d >= 20 ? 'blunder' : d >= 10 ? 'mistake' : d >= 5 ? 'inacc' : 'good', best: top };
+  const before = scoreWin(top), after = scoreWin(mine), d = Math.max(0, before - after);
+  const kind = quick && !(mine.mate > 0) ? (d >= 20 ? 'blunder' : d >= 10 ? 'mistake' : 'miss')
+    : d >= 20 ? 'blunder' : d >= 10 ? 'mistake' : d >= 5 ? 'inacc' : 'good';
+  return { kind, best: top, mine, before, after, drop: d };
 }
 
 /* The position a costly move was played in, as one to solve: the best
@@ -16945,23 +16981,35 @@ function reviewFinish(rec, G, job) {
   const done = () => {
     if (rvJob !== job) return;
     const kinds = J.plies.map(p => p.kind), bests = J.plies.map(p => p.best || ''), n = Object.assign({}, J.n), mo = [], fixes = [];
+    const mineN = J.plies.filter(p => p.side === rec.color).length;
+    let accSum = J.acc * mineN;
     J.moments.forEach(p => {
       const second = secondLook(p, looks[p.i]);
       if (second.kind !== p.kind) { n[p.kind]--; n[second.kind]++; kinds[p.i] = second.kind; }
       if (second.best) bests[p.i] = second.best.move;
+      if (second.drop != null) accSum += moveAcc(second.drop) - p.acc;      // the accuracy follows the better measurement
       if (!'blunder mistake miss'.includes(second.kind)) return;
-      // explain it from the wider look where there is one
-      const evs = job.evs.slice();
+      /* Explain it from the deeper look where there is one: the best move
+         from the position before, and the reply to the move played. */
+      const evs = job.evs.slice(), q = Object.assign({}, p, { kind: second.kind, best: bests[p.i] });
       if (second.best) {
         evs[p.i] = { best: second.best.move, pv: second.best.pv || [second.best.move] };
         if (second.best.mate != null) evs[p.i].mate = second.best.mate; else evs[p.i].cp = second.best.cp || 0;
       }
-      const q = Object.assign({}, p, { kind: second.kind, best: bests[p.i] }), x = explainMove(G, evs, q);
-      mo.push({ i: p.i, k: second.kind, d: Math.round(p.drop), t: x.tags, why: x.why, better: x.better, best: bests[p.i] });
+      if (second.mine) {
+        const r = second.mine;
+        if (r.pv && r.pv.length > 1) {
+          evs[p.i + 1] = { best: r.pv[1], pv: r.pv.slice(1) };
+          if (r.mate != null) evs[p.i + 1].mate = -r.mate; else evs[p.i + 1].cp = -(r.cp || 0);
+        }
+        q.before = second.before; q.after = second.after; q.drop = second.drop;
+      }
+      const x = explainMove(G, evs, q);
+      mo.push({ i: p.i, k: second.kind, d: Math.round(q.drop), t: x.tags, why: x.why, better: x.better, best: bests[p.i] });
       const fx = second.best ? fixFrom(G, p, looks[p.i]) : null;
       if (fx) fixes.push(Object.assign(fx, { id: rec.id + ':' + p.i, tag: x.tags[0] || '', note: [x.why, x.better].filter(Boolean).join(' '), t: Date.now(), n: 0, last: '' }));
     });
-    rec.rev = { acc: Math.round(J.acc), n, w: Array.from({ length: N + 1 }, (_, i) => wAt(i)), b: bests, k: kinds.map(k => PLAY_KCODE[k]).join(''), mo };
+    rec.rev = { acc: Math.round(mineN ? accSum / mineN : 0), n, w: Array.from({ length: N + 1 }, (_, i) => wAt(i)), b: bests, k: kinds.map(k => PLAY_KCODE[k]).join(''), mo };
     const z = playState();
     fixes.forEach(fx => { z.fix = z.fix.filter(f => f.fen !== fx.fen); z.fix.unshift(fx); });
     z.fix = z.fix.slice(0, 30);
@@ -17212,7 +17260,7 @@ function renderPlay() {
 
 /* A shield in the rank's colour, with the step marked on it. */
 function rankBadge(rk, size) {
-  const pips = rk.div ? Array.from({ length: 4 - rk.div }, (_, j) => `<circle cx="${22.5 + (j - (3 - rk.div) / 2) * 7}" cy="30" r="2.3"/>`).join('') : '<path d="M22.5 24l2 4.2 4.6.6-3.4 3.2.9 4.5-4.1-2.3-4.1 2.3.9-4.5-3.4-3.2 4.6-.600z"/>';
+  const pips = rk.div ? Array.from({ length: 4 - rk.div }, (_, j) => `<circle cx="${22.5 + (j - (3 - rk.div) / 2) * 7}" cy="30" r="2.3"/>`).join('') : '<path d="M22.5 24l2 4.2 4.6.6-3.4 3.2.9 4.5-4.1-2.3-4.1 2.3.9-4.5-3.4-3.2 4.6-.6z"/>';
   return `<svg class="rk-badge" width="${size}" height="${size}" viewBox="0 0 45 45" aria-hidden="true">
     <path class="sh" d="M22.5 3l15 5v13c0 10-6.5 17-15 21-8.5-4-15-11-15-21V8z"/>
     <text x="22.5" y="21.5" text-anchor="middle">${esc(rk.name[0])}</text>${pips}</svg>`;
