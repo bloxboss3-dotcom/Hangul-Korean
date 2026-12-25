@@ -4484,6 +4484,12 @@ const CH_UNITS_A = [
         examples: []
       },
       {
+        id: 'g_threat', name: "See the threat",
+        pattern: '',
+        explain: "Before you choose a move, look at the one that was just played and ask what it attacks. Most games between improving players are not won by a clever idea. They are lost by a piece left where it can be taken. You have four answers to a threat: move the piece away, guard it, block the line, or take the attacker. Any of them is right if nothing is lost afterwards.",
+        examples: []
+      },
+      {
         id: 'g_hanging', name: "Take what is free",
         pattern: '',
         explain: "A piece that nothing guards is hanging, and the simplest way to win a game is to take it. Count attackers and defenders on every capture: if you attack a piece more times than it is defended, it is yours.",
@@ -4839,6 +4845,7 @@ const CH_POOL = {
   g_develop: ["opening", "Your opponent broke an opening rule. Punish it."],
   g_scholar: ["attackingF2F7", "Attack the weak square beside the king."],
   g_scholar_def: ["defensiveMove", "You are under attack. Find the defence."],
+  g_threat: ["threat", "Their last move threatens something. Play a safe move."],
   g_mate1: ["mateIn1", "Mate in one."],
   g_hanging: ["hangingPiece", "Something is not defended. Win it."],
   g_fork: ["fork", "Find the fork."],
@@ -6995,6 +7002,7 @@ const COURSE_LINES = {
     combo3: ['Three accurate.'], combo5: ['Five clean.'], combo8: ['Eight straight.'],
     combo12: ['Twelve. Grandmaster hours.', 'Nothing dropped.'],
     wrong: ['Blunders are free here — this one just moved up the queue.'],
+    only: { shown: ['Here it is. Play it through once in your head.', 'Take a look at why, then move on.', 'No penalty. It is back in the rotation.'] },
     spoken: ['good move', 'accurate', 'well played', 'clean', 'book move'],
     mascot: {
       happy: ['Good move.', 'Accurate.', 'Nice!', 'Clean.', 'Yes!'],
@@ -7012,8 +7020,10 @@ const LINES = COURSE_LINES[COURSE.id] || COURSE_LINES.ko;
 
 /* Merge the course's own lines into the shared English ones rather than
    replacing them, so a course only has to write what is language-specific
-   and every course keeps the full spread of commentary. */
-const withLines = (base, key) => base.concat(LINES[key] || []);
+   and every course keeps the full spread of commentary. `only` is for the
+   shared lines that do not fit a course at all: "say it out loud" is
+   advice for a language and nonsense on a chessboard. */
+const withLines = (base, key) => (LINES.only && LINES.only[key]) || base.concat(LINES[key] || []);
 
 const COMMENTARY_BASE = {
   correct: [
@@ -14533,6 +14543,17 @@ document.addEventListener('click', e => {
   if (act === 'recite') { reciteCheck(); return; }
   if (act === 'romtiles') { sess.romTiles = !sess.romTiles; render(); return; }
   if (act === 'pzhint') { pzHint(); return; }
+  if (act === 'pzagain') { pzAgain(); return; }
+  if (act === 'threatrun') {
+    if (ITEMS[THREAT_ID] && !pzPool(ITEMS[THREAT_ID]).length) {
+      showToast(pzDbState === 'ready' && pzThreatState === 'failed' ? 'These positions have not downloaded yet. Connect once and try again.' : 'Still loading the positions. One moment.');
+      if (pzDbState === 'failed') pzLoadDb(); else if (pzThreatState === 'failed') pzLoadThreats();
+      return;
+    }
+    game = null; rv = null;
+    startLesson(THREAT_ID);
+    return;
+  }
   const arg = t.dataset.arg;
   if (act === 'playbot') { gameStart(arg); return; }
   if (act === 'gameopen') { gameOpen(); return; }
@@ -15164,6 +15185,7 @@ function reciteGrade(g) {
 function giveUp() {
   const ex = liveEx;
   if (!ex || sess.reveal) return;
+  if (ex.pz && ex.pz.fail) { const z = ex.pz; z.pos = z.fail.pos; z.last = z.fail.last; z.fail = null; z.busy = false; }
   const line = scoreAnswer(ex, 'shown', Date.now() - exStart, 1);
   sess.reveal = { result: 'shown', raw: '', options: ex._opts, line };
   if (ex.speakAfter) speak(ex.speakAfter);
@@ -15711,21 +15733,51 @@ function pzLine(pzl) {
    · Nothing is lost by missing. The estimate of the learner's level
      moves both ways, because it has to in order to pick fair puzzles,
      but what is shown is the highest level reached and counts that only
-     go up. */
+     go up.
+   · One idea asks the other question. Every position above is a win to
+     be found. In real games between improving players the move that
+     gives something away is four times as common as the one that
+     leaves something untaken, so "See the threat" is a pool of
+     positions from real games where the other side has just made a
+     threat and any safe move is the answer (threatSetup, further
+     down). Two of every eight mixed puzzles are these. */
 let PZDB = null, pzDbState = 'idle';
 function pzLoadDb() {
   if (!COURSE.pools || pzDbState === 'loading' || pzDbState === 'ready') return;
   pzDbState = 'loading';
   fetch('./data/chess-puzzles.json')
     .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
-    .then(j => { PZDB = j.pools || {}; pzDbState = 'ready'; if (view === 'today' || view === 'path') render(); })
+    .then(j => { PZDB = Object.assign(j.pools || {}, PZDB || {}); pzDbState = 'ready'; pzLoadThreats(); if (view === 'today' || view === 'path') render(); })
     .catch(() => { pzDbState = 'failed'; if (view === 'today') render(); });
+}
+/* The threat positions are a second, smaller file (data/chess-threats.json,
+   built by tools/chess-threats.py from real games). The course does not
+   wait for it: until it has arrived the idea is simply not on the plan. */
+let pzThreatState = 'idle';
+function pzLoadThreats() {
+  if (!COURSE.pools || pzThreatState === 'loading' || pzThreatState === 'ready') return;
+  pzThreatState = 'loading';
+  fetch('./data/chess-threats.json')
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(j => { PZDB = Object.assign(PZDB || {}, j.pools || {}); pzThreatState = 'ready'; if (view === 'today' || view === 'path' || view === 'play') render(); })
+    .catch(() => { pzThreatState = 'failed'; });
 }
 const pzPool = item => (PZDB && item && item.pool && PZDB[item.pool]) || [];
 function pzRow(item, i) {
   const f = pzPool(item)[i].split('|');
-  return { fen: f[0] + ' 0 1', pre: f[1], moves: f[2].split(' '), rating: +f[3], mate: f[4] === '1', id: f[5], i };
+  const row = { fen: f[0] + ' 0 1', pre: f[1], moves: f[2].split(' '), rating: +f[3], mate: f[4] === '1', id: f[5], i };
+  if (f.length > 6) {
+    // a threat position: any safe move answers it, and a few are handed back
+    row.def = true; row.alt = f[6] ? f[6].split(' ') : []; row.soft = { 0: f[7] ? f[7].split(' ') : [] };
+  }
+  return row;
 }
+/* An idea whose positions have not downloaded cannot be given as a lesson. */
+const pzReady = item => !item.pool || pzDbState !== 'ready' || pzPool(item).length > 0 || (item.puzzles || []).length > 0;
+const THREAT_ID = 'G:g_threat';
+/* The level a position for this idea is picked at. Threat positions have
+   their own ladder and their own estimate: it is a different skill. */
+const pzTarget = item => item.pool === 'threat' ? pzState().dr - 200 : pzState().r - 220;
 const PZ_LESSONS = 5, PZ_PER_LESSON = 8;
 function pzState() {
   if (!S.pz || typeof S.pz !== 'object') S.pz = {};
@@ -15733,6 +15785,8 @@ function pzState() {
   if (!(z.r >= 400)) z.r = 600;
   if (!(z.peak >= z.r)) z.peak = z.r;
   z.n = z.n || 0; z.done = z.done || {}; z.seen = z.seen || {}; z.miss = Array.isArray(z.miss) ? z.miss : [];
+  if (!(z.dr >= 400)) z.dr = 600;                    // the same kind of estimate, for threat positions
+  z.dn = z.dn || 0; z.dok = z.dok || 0;              // threat positions answered, and answered safely at the first look
   return z;
 }
 const pzLevel = () => Math.max(1, Math.round((pzState().peak - 400) / 100));
@@ -15746,6 +15800,7 @@ function pzPlan() {
   const units = ALL_CORE_UNITS.map(u => u.id), out = [];
   eligibleSequence().forEach((id, n) => {
     const it = ITEMS[id], u = units.indexOf(it.unit);
+    if (!pzReady(it)) return;
     for (let k = 1; k <= pzLessonCount(it); k++) out.push({ id, k, stage: u + k - 1, u, n });
   });
   return out.sort((a, b) => a.stage - b.stage || a.u - b.u || a.n - b.n);
@@ -15844,10 +15899,20 @@ function startPuzzleRun(only) {
   };
   // positions missed before come back first, a couple at a time
   if (!only) st.miss.slice(0, 2).forEach(m => { const it = ITEMS[m.g]; if (it && pzPool(it)[m.i]) add(it, pzRow(it, m.i), { again: true }); });
-  for (let guard = 0; steps.length < PZ_PER_LESSON && guard < 60; guard++) {
-    const item = items[Math.floor(Math.random() * items.length)];
-    add(item, pzNear(item, st.r - 220 + Math.floor(Math.random() * 161) - 80));
+  const head = steps.length, jitter = () => Math.floor(Math.random() * 161) - 80;
+  /* Two of every eight are threat positions, once that idea has been met,
+     and they look like any other: in a game nobody says whether this is
+     the move to win something or the move to save something. */
+  const th = ITEMS[THREAT_ID];
+  if (!only && th && pzPool(th).length && (st.done[THREAT_ID] || 0) >= 1) {
+    for (let guard = 0, got = 0; got < 2 && steps.length < PZ_PER_LESSON && guard < 8; guard++) { const before = steps.length; add(th, pzNear(th, pzTarget(th) + jitter())); got += steps.length - before; }
   }
+  const pick = only ? items : items.filter(it => it.id !== THREAT_ID);
+  for (let guard = 0; pick.length && steps.length < PZ_PER_LESSON && guard < 60; guard++) {
+    const item = pick[Math.floor(Math.random() * pick.length)];
+    add(item, pzNear(item, pzTarget(item) + jitter()));
+  }
+  if (!only) steps.splice(head, steps.length, ...shuffle(steps.slice(head)));
   steps.forEach((s2, j) => { s2.pos = j; s2.of = steps.length; });
   pzBegin(steps, 'puzzles', only ? pzShort(ITEMS[only]) + ' · practice' : 'Mixed puzzles · level ' + pzLevel());
   render();
@@ -15896,7 +15961,7 @@ function makeBoardExercise(ex, card, pzl, opts) {
   const reps = card ? (card.reps || 0) : 0;
   if (!pzl) {
     // the idea's own scheduled card: its hand-made positions first, then the pool at the learner's level
-    pzl = (reps < inline.length || !pzPool(item).length) ? inline[reps % Math.max(1, inline.length)] : pzNear(item, pzState().r - 220);
+    pzl = (reps < inline.length || !pzPool(item).length) ? inline[reps % Math.max(1, inline.length)] : pzNear(item, pzTarget(item));
   }
   const pos = Chess.parse(pzl.fen);
   const first = pzl.moves[0];
@@ -15913,13 +15978,36 @@ function makeBoardExercise(ex, card, pzl, opts) {
     goal: pzl.goal || item.poolGoal || 'Find the best move.',
     piece: opts.pieceHint ? PIECE_NAME[(pos.b[Chess.idx(first.slice(0, 2))] || 'p').toLowerCase()] : ''
   };
+  if (pzl.def) threatSetup(ex, opts);
   return ex;
+}
+
+/* A threat position. The other side has just made a quiet move that
+   threatens to take something or to mate, and any move that does not lose
+   to it is right (the file lists them; Stockfish chose them). What the
+   threat was is worked out here on the board, by the same one-move look
+   the practice games use, so the words under the board are never taken
+   on trust from the file. */
+function threatSetup(ex, opts) {
+  const z = ex.pz, pos = z.pos, them = z.flip ? 'White' : 'Black';
+  const th = threatOf(pos), to = Chess.idx(z.pzl.pre.slice(2, 4)), from = Chess.idx(z.pzl.pre.slice(0, 2));
+  const mover = (pos.b[to] || 'p').toLowerCase();
+  const castled = mover === 'k' && Math.abs((from & 7) - (to & 7)) === 2;
+  z.threat = th;
+  z.goal = (castled ? `${them} has just castled.` : `${them}'s ${PIECE_NAME[mover]} has just moved to ${Chess.name(to)}.`) + ' What does that threaten? Play a safe move.';
+  const victim = th ? (th.mate ? 'king' : PIECE_NAME[pos.b[th.m.to].toLowerCase()]) : '';
+  // the first positions of the early lessons say which piece to look after
+  z.piece = opts.pieceHint ? victim : '';
+  if (th) ex.why = `${them}'s ${PIECE_NAME[pos.b[th.m.from].toLowerCase()]} was threatening ${th.mate ? 'checkmate' : 'to take your ' + victim}: ${th.san}.`;
+  const safe = [z.pzl.moves[0]].concat(z.pzl.alt || []).map(u => { const m = Chess.find(pos, u); return m ? Chess.san(pos, m) : null; }).filter(Boolean);
+  ex.answer = 'Safe: ' + safe.slice(0, 5).join(', ') + (safe.length > 5 ? ' and ' + (safe.length - 5) + ' more' : '');
 }
 
 function pzCoach(z) {
   if (z.coached) return z.pzl.say[Math.min(z.pzl.say.length - 1, Math.floor(z.step / 2))];
   if (z.step >= 2) return z.pzl.mate ? 'Finish it.' : 'Keep going.';
   if (z.mixed && !z.named) return 'Your move. Find the best one.';
+  if (z.pzl.def) return z.goal + (z.piece ? ` Look after your ${z.piece}.` : '');
   return z.goal + (z.piece ? ' Use your ' + z.piece + '.' : '');
 }
 
@@ -15929,10 +16017,13 @@ function renderBoardExercise(ex) {
   const side = z.flip ? 'Black' : 'White';
   const k = Chess.inCheck(z.pos, z.pos.turn) ? z.pos.b.indexOf(z.pos.turn === 'w' ? 'K' : 'k') : null;
   const want = z.pzl.moves[z.step];
-  const arrows = (z.arrow || (done && sess.reveal.result === 'shown')) && want && z.step % 2 === 0
+  const shown = done && sess.reveal.result === 'shown';
+  const arrows = (z.arrow || shown) && want && z.step % 2 === 0 && !z.fail
     ? [[Chess.idx(want.slice(0, 2)), Chess.idx(want.slice(2, 4))]] : [];
+  // the threat, in red, once it has been asked for or walked into
+  if (z.threat && (z.showThreat || shown) && !z.fail && !z.done) arrows.unshift([z.threat.m.from, z.threat.m.to, 'bad']);
   const board = boardHtml(z.pos, {
-    flip: z.flip, live: !done && !z.busy, sel: z.sel, targets: z.targets, last: z.last,
+    flip: z.flip, live: !done && (!z.busy || !!(z.fail && z.fail.shown)), sel: z.sel, targets: z.targets, last: z.last,
     check: k, arrows, anim: z.anim, shake: z.shake
   });
   z.anim = null; z.shake = null;          // each plays once, on the render where it happened
@@ -15942,8 +16033,9 @@ function renderBoardExercise(ex) {
       <span class="pz-side"><i class="${z.flip ? 'b' : 'w'}"></i>You play ${side}${steps > 1 ? ` · move ${Math.min(steps, Math.floor(z.step / 2) + 1)} of ${steps}` : ''}</span>
       ${z.msg && !done ? `<span class="pz-msg">${esc(z.msg)}</span>` : ''}
     </div>
-    ${done ? '' : `<div class="row" style="margin-top:10px">
-      <button class="btn ghost" data-act="pzhint" ${z.arrow ? 'disabled' : ''}>${z.mixed && !z.named ? 'Name the idea' : 'Hint'}</button>
+    ${done ? '' : z.fail ? `<div class="card gm-warn pz-fail"><p style="margin:0"><b>${esc(z.fail.head)}</b> ${esc(z.fail.text)}</p>
+      <div class="row"><button class="btn primary" data-act="pzagain">Try again</button></div></div>` : `<div class="row" style="margin-top:10px">
+      <button class="btn ghost" data-act="pzhint" ${z.arrow ? 'disabled' : ''}>${z.mixed && !z.named ? 'Name the idea' : z.threat && !z.showThreat ? 'Show the threat' : 'Hint'}</button>
       <button class="btn ghost" data-act="giveup">Show me</button>
       ${sess.hinted && !ex.free ? '<span class="faint" style="font-size:12px">hint used — grades as hard at best</span>' : ''}
     </div>`}`;
@@ -15953,6 +16045,7 @@ function pzTap(i) {
   const ex = liveEx;
   if (!ex || ex.type !== 'board' || !sess || sess.reveal) return;
   const z = ex.pz;
+  if (z.fail) { pzAgain(); return; }               // touching the board is taking the move back
   if (z.busy || z.done || z.step % 2) return;
   const p = z.pos.b[i];
   const mine = p !== '' && Chess.side(p) === z.pos.turn;
@@ -16000,7 +16093,8 @@ function pzTry(m) {
     return;
   }
   const soft = ((z.pzl.soft || {})[z.step] || []).includes(u);
-  if (soft) z.msg = 'That works too, but it is not the move this one is about. Look again.';
+  if (z.pzl.def && !soft) { threatFail(ex, m); return; }
+  if (soft) z.msg = z.pzl.def ? 'That meets the threat, but the engine finds it loses ground another way. Try another move.' : 'That works too, but it is not the move this one is about. Look again.';
   else {
     z.wrongs++;
     z.msg = z.wrongs >= 2 ? 'Not that one. Follow the arrow.' : 'Not that one. Look again.';
@@ -16011,11 +16105,43 @@ function pzTry(m) {
   render();
 }
 
+/* A move that walks into it is played out: the move, then what it costs,
+   on the board and in a sentence from the one-move look. Then the
+   position comes back, with the threat drawn, for another try. It is a
+   miss, as a wrong move is in any position. */
+function threatFail(ex, m) {
+  const z = ex.pz, san = Chess.san(z.pos, m), r = moveRisk(z.pos, m, z.threat && z.threat.m), A = Chess.make(z.pos, m);
+  const reply = r ? Chess.legal(A).find(x => Chess.san(A, x) === r.reply) : null;
+  z.wrongs++;
+  z.fail = { head: r && r.kind === 'mate' ? 'That is checkmate.' : 'That loses something.', text: r ? slipWords(san, r) : `${san} does not meet the threat.`, pos: z.pos, last: z.last };
+  z.pos = A; z.last = [m.from, m.to]; z.anim = pzDelta(z, m); z.msg = ''; z.busy = true;
+  Sfx.play('wrong');
+  render();
+  // once the reply has been shown the board can be touched, and touching it takes the move back
+  scheduleFx(() => {
+    if (liveEx !== ex || sess.reveal || !z.fail) return;
+    if (reply) { z.pos = Chess.make(A, reply); z.last = [reply.from, reply.to]; z.anim = pzDelta(z, reply); Sfx.play('tap'); }
+    z.fail.shown = true;
+    render();
+  }, 650);
+}
+function pzAgain() {
+  const ex = liveEx;
+  if (!ex || ex.type !== 'board' || !ex.pz.fail || sess.reveal) return;
+  const z = ex.pz;
+  z.pos = z.fail.pos; z.last = z.fail.last; z.fail = null; z.busy = false; z.sel = null; z.targets = [];
+  z.showThreat = true; z.named = true;
+  if (z.wrongs >= 2) { z.arrow = true; z.msg = 'Follow the arrow.'; }
+  render();
+}
+
 function pzHint() {
   const ex = liveEx;
   if (!ex || ex.type !== 'board' || sess.reveal) return;
   const z = ex.pz;
+  if (z.fail) return;
   if (z.mixed && !z.named) z.named = true;
+  else if (z.threat && !z.showThreat) z.showThreat = true;
   else z.arrow = true;
   sess.hinted = true;
   render();
@@ -16033,10 +16159,17 @@ function pzFinish() {
   if (z.pzl.id) {
     // a pool position: it is rated, so it moves the estimate of the learner's level
     const ps = pzState();
-    const expect = 1 / (1 + Math.pow(10, (z.pzl.rating - ps.r) / 400));
     const got = z.wrongs ? 0 : sess.hinted ? 0.5 : 1;
-    ps.r = Math.max(400, Math.min(2800, ps.r + (ps.n < 30 ? 40 : 24) * (got - expect)));
-    if (ps.r > ps.peak) ps.peak = ps.r;
+    if (z.pzl.def) {
+      // a threat position: its own ladder, its own estimate, and two plain counts
+      const expect = 1 / (1 + Math.pow(10, (z.pzl.rating - ps.dr) / 400));
+      ps.dr = Math.max(400, Math.min(1700, ps.dr + (ps.dn < 30 ? 40 : 24) * (got - expect)));
+      if (!(ex.pzStep && ex.pzStep.retry)) { ps.dn++; if (got === 1) ps.dok++; }
+    } else {
+      const expect = 1 / (1 + Math.pow(10, (z.pzl.rating - ps.r) / 400));
+      ps.r = Math.max(400, Math.min(2800, ps.r + (ps.n < 30 ? 40 : 24) * (got - expect)));
+      if (ps.r > ps.peak) ps.peak = ps.r;
+    }
     if (!ps.seen[z.pzl.id]) { ps.seen[z.pzl.id] = 1; ps.n++; }
     const keys = Object.keys(ps.seen);
     if (keys.length > 6000) keys.slice(0, 1500).forEach(k2 => delete ps.seen[k2]);   // old ones may come round again
@@ -16066,8 +16199,12 @@ function pzDemo(item) {
   if (!pzl) return '';
   const pos = Chess.parse(pzl.fen);
   const m = pzl.moves[0];
-  return `<div class="pz-demo">${boardHtml(pos, { flip: pos.turn === 'b', arrows: [[Chess.idx(m.slice(0, 2)), Chess.idx(m.slice(2, 4))]] })}
-    <div class="faint" style="font-size:12.5px;margin-top:8px;text-align:center">${esc(pzl.say[0])}${boardOnly() || !pzl.san ? '' : ` <span style="font-family:var(--mono)">${esc(pzl.san[0])}</span>`}</div></div>`;
+  const arrows = [[Chess.idx(m.slice(0, 2)), Chess.idx(m.slice(2, 4))]];
+  const th = pzl.def ? threatOf(pos) : null;
+  if (th) arrows.unshift([th.m.from, th.m.to, 'bad']);
+  const last = pzl.def ? [Chess.idx(pzl.pre.slice(0, 2)), Chess.idx(pzl.pre.slice(2, 4))] : null;
+  return `<div class="pz-demo">${boardHtml(pos, { flip: pos.turn === 'b', arrows, last })}
+    <div class="faint" style="font-size:12.5px;margin-top:8px;text-align:center">${esc(th ? 'Red is what their last move threatens. Green is one safe answer.' : pzl.say[0])}${boardOnly() || !pzl.san ? '' : ` <span style="font-family:var(--mono)">${esc(pzl.san[0])}</span>`}</div></div>`;
 }
 
 /* ---------------------------------------------------------------
@@ -16340,8 +16477,8 @@ const PLAY_TAGS = {
   mate2: { label: 'A mate in two, not found', ideas: ['g_mate2'] },
   mate3: { label: 'A mate in three, not found', ideas: ['g_mate3'] },
   backrank: { label: 'Back-rank mates', ideas: ['g_backrank'] },
-  mated: { label: 'Walking into checkmate', ideas: ['g_scholar_def', 'g_exposed'] },
-  hang: { label: 'Pieces left unprotected', ideas: ['g_hanging'] },
+  mated: { label: 'Walking into checkmate', ideas: ['g_threat', 'g_scholar_def'] },
+  hang: { label: 'Pieces left unprotected', ideas: ['g_threat'] },
   free: { label: 'Free pieces not taken', ideas: ['g_hanging'] },
   fork: { label: 'Forks', ideas: ['g_fork'] },
   pin: { label: 'Pins', ideas: ['g_pin'] },
@@ -16422,20 +16559,24 @@ function judgeGame(G, evs, color) {
    that is the habit it exists to build. Returns the worst thing it finds
    ({ kind, sev, reply, piece, sq, here }) or null. Pawns are let go: a
    warning for every pawn would be noise. */
-function moveRisk(pos, m) {
+function moveRisk(pos, m, prefer) {
   const A = Chess.make(pos, m), own = seeMove(pos, m);
   // if they take somewhere else instead of taking back, the move keeps all of what it captured
   const gained = m.ep ? 1 : pos.b[m.to] !== '' ? pieceVal(pos.b[m.to]) : 0, lostHere = Math.max(0, -own);
-  let worst = null;
+  let worst = null, named = null;
   for (const x of Chess.legal(A)) {
     const B = Chess.make(A, x);
     if (Chess.inCheck(B, B.turn) && Chess.legal(B).length === 0) return { kind: 'mate', sev: 100, reply: Chess.san(A, x) };
     const victim = x.ep ? 'p' : A.b[x.to];
     if (victim === '') continue;
     const here = x.to === m.to && !x.ep, sev = here ? lostHere : seeMove(A, x) - gained;
-    if (sev >= 2 && (!worst || sev > worst.sev)) worst = { kind: 'take', sev, reply: Chess.san(A, x), piece: PLAY_PIECE[victim.toLowerCase()], sq: Chess.name(x.to), here };
+    if (sev < 2) continue;
+    const r = { kind: 'take', sev, reply: Chess.san(A, x), piece: PLAY_PIECE[victim.toLowerCase()], sq: Chess.name(x.to), here };
+    if (!worst || sev > worst.sev) worst = r;
+    // a threat position is about one capture: if that one is still on, it is the one to name
+    if (prefer && x.from === prefer.from && x.to === prefer.to) named = r;
   }
-  return worst;
+  return named || worst;
 }
 /* A slip is a risk some other move would have avoided. When every move
    loses the piece there is nothing to take back to, and nothing to learn
@@ -16467,6 +16608,24 @@ function moveMiss(pos, m) {
 }
 /* Both halves, danger first: what a careful look before the move finds. */
 const moveCheck = (pos, m) => moveSlip(pos, m) || moveMiss(pos, m);
+
+/* What the other side is threatening: what they would do with a free
+   move. Mate in one first, otherwise the capture that wins most, counted
+   on its square like everything else here. Null when nothing wins two
+   points, or when it is check (a pass is not a position then). */
+function threatOf(pos) {
+  if (Chess.inCheck(pos, pos.turn)) return null;
+  const A = { b: pos.b, turn: playOther(pos.turn), castle: pos.castle, ep: -1 };
+  let best = null;
+  for (const x of Chess.legal(A)) {
+    const B = Chess.make(A, x);
+    if (Chess.inCheck(B, B.turn) && Chess.legal(B).length === 0) return { m: x, mate: true, see: 100, san: Chess.san(A, x) };
+    if (A.b[x.to] === '') continue;
+    const g = seeMove(A, x);
+    if (g >= 2 && (!best || g > best.see)) best = { m: x, mate: false, see: g, san: Chess.san(A, x) };
+  }
+  return best;
+}
 /* How many of one side's moves in a game that look would have stopped. */
 function gameSlips(ucis, color, startFen) {
   const G = replayGame(ucis, startFen);
@@ -17303,7 +17462,7 @@ function startWeakRun(gameId) {
     const ideas = [];
     weak.forEach((x, n) => PLAY_TAGS[x.tag].ideas.forEach(g2 => { const it = ITEMS['G:' + g2]; if (it && pzPool(it).length) for (let c = 0; c < 3 - n; c++) ideas.push(it); }));
     for (let guard = 0; ideas.length && steps.length < PZ_PER_LESSON && guard < 60; guard++) {
-      const item = ideas[Math.floor(Math.random() * ideas.length)], row = pzNear(item, pzState().r - 220 + Math.floor(Math.random() * 161) - 80);
+      const item = ideas[Math.floor(Math.random() * ideas.length)], row = pzNear(item, pzTarget(item) + Math.floor(Math.random() * 161) - 80);
       if (!row || used.has(row.id)) continue;
       used.add(row.id);
       steps.push({ t: 'pz', key: 'PZ:' + item.id + ':p' + row.i, id: item.id, pi: row.i });
@@ -17352,6 +17511,7 @@ function renderPlay() {
           <span class="bot-r">${b.r}${b.id === sug.id ? '<em>a fair game</em>' : ''}</span></button>`).join('')}</div>` : ''}
       <p class="faint" style="font-size:12px;margin:12px 0 0">No clock. Win and the next opponent is stronger. The bots' ratings are measured (they played each other and Stockfish's own strength settings), so they are estimates on the engine's scale, not a website's ladder.</p>
     </div>
+    ${threatCard()}
     ${weak.length || due ? `<div class="card">
       <h3 style="margin-top:0">What your games say</h3>
       ${weak.length ? `<div class="weak-tags">${weak.map(x => `<div class="wt"><span>${esc(PLAY_TAGS[x.tag].label)}</span><span class="faint">${x.n} time${x.n === 1 ? '' : 's'}</span></div>`).join('')}</div>` : ''}
@@ -17371,6 +17531,22 @@ function renderPlay() {
     </div>` : ''}
     <p class="faint" style="font-size:11.5px;text-align:center;margin:14px 0 0">The engine is Stockfish, free software under the GPL. It runs on this device; nothing about your games is sent anywhere.</p>
   </div>`;
+}
+
+/* The drill that goes with the games. Every lesson position asks for a
+   winning move; these ask the other question, the one most games at this
+   level are lost on. The count is plain: safe at the first look, of how
+   many. */
+function threatCard() {
+  const it = ITEMS[THREAT_ID];
+  if (!it || !COURSE.pools) return '';
+  const ps = pzState(), done = ps.done[THREAT_ID] || 0;
+  return `<div class="card">
+      <h3 style="margin-top:0">See the threat</h3>
+      <p class="sub" style="margin:0 0 12px">The other side has just moved and something of yours is in danger. Play a safe move. Positions from real games, and the habit that stops a game being given away.</p>
+      <button class="btn big two" style="width:100%" data-act="threatrun">${done >= PZ_LESSONS ? 'Practise' : 'Lesson ' + (done + 1) + ' of ' + PZ_LESSONS}<span class="btn-sub">8 positions · their move, then yours</span></button>
+      ${ps.dn ? `<p class="faint" style="font-size:12.5px;margin:10px 0 0">Safe at the first look: <b style="color:var(--tx)">${ps.dok} of ${ps.dn}</b></p>` : ''}
+    </div>`;
 }
 
 /* "Is it working?", answered with numbers that cannot flatter: the
@@ -17400,7 +17576,7 @@ function progressCard() {
         ${row('Costly moves', P.costly)}
         ${row('One-move mistakes', P.slips)}
       </div>
-      <p class="faint" style="font-size:12px;margin:10px 0 0">Your last ${Math.min(5, P.n)} rated games${P.old ? ', against the five before them' : ''}. A one-move mistake is one a single look would have stopped: something of theirs left untaken, a piece of yours left to be taken for nothing, or a mate in one allowed. They are the cheapest mistakes to stop making, and a practice game stops you at each one.</p>
+      <p class="faint" style="font-size:12px;margin:10px 0 0">Your last ${Math.min(5, P.n)} rated games${P.old ? ', against the five before them' : ''}. A one-move mistake is one a single look would have stopped: something of theirs left untaken, a piece of yours left to be taken for nothing, or a mate in one allowed. They are the cheapest mistakes to stop making. See the threat trains the look, and a practice game stops you at each one.</p>
     </div>`;
 }
 

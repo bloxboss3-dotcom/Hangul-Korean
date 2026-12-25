@@ -432,6 +432,9 @@ if (existsSync(root + 'audio/manifest.json') && sandbox.KO_CONVERSATIONS) {
     if (!existsSync(root + 'data/chess-puzzles.json') || !poolTbl) bad('data/chess-puzzles.json or CH_POOL is missing');
     else {
       const db = JSON.parse(readFileSync(root + 'data/chess-puzzles.json', 'utf8')).pools;
+      // the threat positions are a second file with three more fields a row (checked further down)
+      if (existsSync(root + 'data/chess-threats.json')) Object.assign(db, JSON.parse(readFileSync(root + 'data/chess-threats.json', 'utf8')).pools);
+      else bad('data/chess-threats.json is missing');
       const pctx = {};
       vm.runInNewContext(poolTbl[0] + ';this.CH_POOL = CH_POOL;', pctx);
       let rows = 0, wrong = 0;
@@ -442,7 +445,7 @@ if (existsSync(root + 'audio/manifest.json') && sandbox.KO_CONVERSATIONS) {
         let last = 0;
         db[key].forEach((row, i) => {
           const f = row.split('|'); rows++;
-          if (f.length !== 6) return flunk2(`${key} row ${i}: malformed`);
+          if (f.length !== (key === 'threat' ? 9 : 6)) return flunk2(`${key} row ${i}: malformed`);
           if (+f[3] < last) flunk2(`${key} row ${i}: not in rating order`);
           last = +f[3];
           let pos = Chess.parse(f[0] + ' 0 1');
@@ -491,7 +494,7 @@ else bad('index.html never registers the service worker');
   else {
     const c = { Math, console };
     try {
-      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, seeMove, moveMotifs, motifWords, secondLook, fixFrom, moveRisk, moveSlip, moveMiss, moveCheck, gameSlips, slipWords, CH_POOL });', c);
+      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, seeMove, moveMotifs, motifWords, secondLook, fixFrom, moveRisk, moveSlip, moveMiss, moveCheck, gameSlips, slipWords, threatOf, CH_POOL });', c);
       const before = fail.length, t = (cond, msg) => { if (!cond) bad('play: ' + msg); };
       // the ladder
       t(c.BOTS.length >= 6, 'fewer than six bots');
@@ -521,6 +524,53 @@ else bad('index.html never registers the service worker');
       t(lastName === c.RANKS[c.RANKS.length - 1].name, 'the top rating does not reach the top rank');
       // every theme the review can name trains a lesson that exists
       for (const [tag, v] of Object.entries(c.PLAY_TAGS)) v.ideas.forEach(g => t(!!c.CH_POOL[g], `review theme "${tag}" points at ${g}, which has no pool of positions`));
+
+      /* The threat positions. What the app tells a learner about one is
+         worked out on the phone by the one-move look, so the file and that
+         look have to agree on every row: the threat is there, every move
+         the file does not accept is one the look can name a loss for, and
+         the accepted moves are legal. */
+      const thr = pos => c.threatOf(c.Chess.parse(pos));
+      t(thr('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1') === null, 'a pawn that can be taken is not a two-point threat');
+      { const m8 = thr('r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1');
+        t(m8 && m8.mate && c.Chess.uci(m8.m) === 'h5f7', 'the threat of scholar\'s mate is seen as mate'); }
+      { const b4 = thr('rnbqk2r/pppp1ppp/5n2/4p3/1b2P3/P1N5/1PPP1PPP/R1BQKBNR b KQkq - 0 1');
+        t(b4 && !b4.mate && b4.san === 'axb4' && b4.see === 3, 'a bishop attacked by a pawn is a threat, and it is named'); }
+      { // two things hang after the move: asked about one of them, the look names that one
+        const P = c.Chess.parse('r3k3/b7/8/8/8/4Bn2/5K2/8 b q - 0 1'), mv = c.Chess.find(P, 'a8b8'), kxf3 = { from: c.Chess.idx('f2'), to: c.Chess.idx('f3') };
+        t(c.moveRisk(P, mv).reply === 'Bxa7' && c.moveRisk(P, mv, kxf3).reply === 'Kxf3', 'a threat position names its own threat when the move walks into that one'); }
+      t(thr('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1') === null, 'the starting position has no threat in it');
+      if (existsSync(root + 'data/chess-threats.json')) {
+        const rows = JSON.parse(readFileSync(root + 'data/chess-threats.json', 'utf8')).pools.threat || [];
+        let wrongT = 0;
+        const flunkT = m => { if (wrongT++ < 10) bad('threat positions: ' + m); };
+        const ids = new Set();
+        t(rows.length >= 300, `only ${rows.length} threat positions: too few for five lessons and the mixed runs`);
+        rows.forEach(row => {
+          const f = row.split('|'), id = f[5];
+          if (ids.has(id)) flunkT(`${id} appears twice`); ids.add(id);
+          const pos = c.Chess.parse(f[0] + ' 0 1'), them = pos.turn === 'w' ? 'b' : 'w';
+          if (c.Chess.inCheck(pos, pos.turn)) return flunkT(`${id}: the side to move is in check`);
+          const to = c.Chess.idx(f[1].slice(2, 4)), from = c.Chess.idx(f[1].slice(0, 2));
+          if (pos.b[to] === '' || c.Chess.side(pos.b[to]) !== them || pos.b[from] !== '') return flunkT(`${id}: ${f[1]} cannot have been the last move`);
+          const th = c.threatOf(pos);
+          if (!th) return flunkT(`${id}: the one-move look finds no threat here`);
+          if (c.Chess.uci(th.m) !== f[8]) flunkT(`${id}: the threat on file is ${f[8]}, the app sees ${c.Chess.uci(th.m)}`);
+          const safe = [f[2]].concat(f[6] ? f[6].split(' ') : []), soft = f[7] ? f[7].split(' ') : [], known = new Set(safe.concat(soft));
+          if (known.size !== safe.length + soft.length) flunkT(`${id}: a move is listed twice`);
+          const legal = c.Chess.legal(pos), all = new Set(legal.map(m => c.Chess.uci(m)));
+          for (const u of known) if (!all.has(u)) flunkT(`${id}: ${u} is not legal`);
+          let losses = 0;
+          for (const m of legal) {
+            if (known.has(c.Chess.uci(m))) continue;
+            losses++;
+            const r = c.moveRisk(pos, m);
+            if (!r || r.sev < 2) flunkT(`${id}: ${c.Chess.uci(m)} is counted wrong, but the one-move look cannot say what it loses`);
+          }
+          if (losses < legal.length / 2) flunkT(`${id}: fewer than half the moves walk into the threat`);
+        });
+        if (!wrongT) ok(`${rows.length} threat positions agree with the app's one-move look, move for move`);
+      }
       // how games end
       const over = (fen, keys, half) => c.gameOver(c.Chess.parse(fen), keys || {}, half || 0);
       t((over('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1') || {}).why === 'stalemate', 'stalemate is not seen');
