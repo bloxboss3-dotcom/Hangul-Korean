@@ -252,8 +252,8 @@ bug: a Korean assumption left in shared code.
   The first board course was 41 hand-made positions and the user finished
   it in a day. Their recordings of the course they were comparing it to
   show seven sections and roughly 200 units of about ten puzzles each. So:
-  - 44 ideas in six units (`CH_UNITS_A/B`), each mapped by `CH_POOL` to a
-    pool of 216 positions in `data/chess-puzzles.json` (8,856 in all, from
+  - 45 ideas in six units (`CH_UNITS_A/B`). `CH_POOL` maps 41 of them to
+    a pool of 216 positions in `data/chess-puzzles.json` (8,856 in all, from
     the Lichess puzzle database, CC0, fetched at boot by `pzLoadDb` and
     kept by the service worker). `tools/chess-pool.py` builds the file;
     `tools/check.mjs` replays every row through the app's rules code. The
@@ -281,6 +281,71 @@ bug: a Korean assumption left in shared code.
   - Lessons and mixed puzzles are practice: no card, no grade. The idea's
     own `solve` card is still scheduled and shows a pool position at the
     learner's level once its hand-made ones are used.
+- **"See the threat" is the idea that asks the other question**
+  (`g_threat`, first in the tactics unit; `data/chess-threats.json`;
+  `threatSetup`, `threatFail`, `threatOf`). The user said twice that
+  the course was not making them better. Every Lichess puzzle asks for
+  a winning move, and the one small pool that does not (`defensiveMove`)
+  is hard combinations. Nothing asked "what did that move threaten?",
+  and measured on 5,862 real games between weaker players (Lichess,
+  both under 1500), each player made 1.6 moves a game that gave
+  something away to a one-move look, against 0.4 that left something
+  untaken: four to one, and the training had it the other way round.
+  The review theme "Pieces left unprotected" even pointed at the pool
+  for *taking* loose pieces.
+  - A threat position: the other side has just made a quiet move that
+    threatens to win two points or more, or to mate. **Any safe move is
+    right**, not one move; the row lists them, best first. A move that
+    walks into it is played out on the board, with the reply, and a
+    sentence from the same one-move look the practice games use
+    (`moveRisk`, `slipWords`): "After Ra7 your queen on d4 can be
+    taken: cxd4." Then the position comes back with the threat drawn in
+    red. It is a miss, like a wrong move anywhere. A move the look
+    cannot fault but which is a blunder for a deeper reason is handed
+    back and costs nothing.
+  - **The words come from the board, the answer key from Stockfish, and
+    the two must agree.** What was threatened is worked out on the
+    phone by `threatOf`, never read from the file. `tools/check.mjs`
+    fails unless every move a row does not accept is one `moveRisk` can
+    name a loss for. So do not edit a row by hand, and re-run the tool
+    if `seeMove`, `moveRisk` or `threatOf` change.
+  - The positions are cut from real games (Lichess game database, CC0)
+    by `tools/chess-threats.py` and `tools/chess-threats.mjs`: the
+    app's own look classifies every legal move, Stockfish scores every
+    legal move twice (a position has to pass at both depths), and the
+    review's own measure sorts them (not a mistake = an answer; a
+    mistake the look can name = a loss; positions with a move near
+    either line are dropped). The run that made the file: 57,655 games (both players
+    under 1500, five minutes or more on the clock), 96,637 candidate
+    positions, 5,645 scored by Stockfish, 1,216 passed, 1,040 chosen,
+    851 passed again at depth 14, 800 kept: 569 plain attacks, 142
+    hidden ones (the piece that moved is not the one that strikes) and
+    89 threats of mate. In 383 the player in the game walked into it.
+  - **Marked against a deeper search** (`chess-threats.py audit`, 300
+    rows, every legal move rescored at depth 16): of 9,670 moves the
+    file counts as losses, none came out fine and 1 small; all 103
+    handed-back moves were confirmed; of 1,063 accepted moves, 2 came
+    out as blunders (both just over the line) and 122 as inaccurate.
+    That last number is the design, not an error: the answer is a
+    *safe* move, not the best one. Do not tighten it to "best move":
+    that turns the drill back into a puzzle with one answer.
+  - Difficulty is a ladder from 400 to 1400 in the order real players
+    found hard: fitted on 96,637 candidate positions (they walked into
+    the threat 12% of the time; hidden attacks, distant attackers and
+    pieces that cannot simply move away were the hard ones), with a
+    step for positions the player in that very game walked into. The
+    learner has a separate estimate for these (`S.pz.dr`), and two
+    plain counts are shown: safe at the first look, of how many.
+  - It is an ordinary idea of the course: five lessons on the path, a
+    scheduled `solve` card, and **two of every eight mixed puzzles**
+    once it has been met. In a mixed run it looks like any other
+    position ("Your move. Find the best one."): whether this is the
+    move to win something or to save something is the skill. The Play
+    page has a card for it, and the review themes "pieces left
+    unprotected" and "walking into checkmate" now train on it.
+  - The file is fetched separately and the course does not wait for it
+    (`pzLoadThreats`, `pzReady`): until it arrives the idea is simply
+    not on the plan. The deploy workflow copies `data/`.
 - **Chess has a Play tab: rated bots, a review, and puzzles made from
   your own games.** The user asked for exactly this: play a rated robot,
   be told where they blundered and what was better, have training built
