@@ -16333,7 +16333,7 @@ function pzDemo(item) {
   if (th) arrows.unshift([th.m.from, th.m.to, 'bad']);
   const last = pzl.def ? [Chess.idx(pzl.pre.slice(0, 2)), Chess.idx(pzl.pre.slice(2, 4))] : null;
   // a two-move position is shown the way it is taught: the play wanted, what stops it, and the move that sets it up
-  const st = pzl.id && !pzl.def && pzl.moves.length === 3 ? setupStory(pos, pzl.moves) : null;
+  const st = item.pool === 'setup' && pzl.id && pzl.moves.length === 3 ? setupStory(pos, pzl.moves) : null;
   if (setupDrawable(st)) {
     if (st.same) arrows.unshift([st.m2.from, st.m2.to, 'want']);
     return `<div class="pz-demo">${boardHtml(pos, { flip: pos.turn === 'b', arrows, marks: setupMarks(st) })}
