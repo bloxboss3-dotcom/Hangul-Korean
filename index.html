@@ -17013,19 +17013,37 @@ function setupTold(st) {
    pieces the shape names that comes out a point ahead of whatever the
    answer took. Of one of those pieces: a queen "skewering the king and
    the queen" that then wins a loose rook somewhere else has not been
-   described truthfully. `B` is the position after the blow, the other
-   side to move; `sq` the squares of the pieces named. */
+   described truthfully. And ahead after what they can take in return,
+   anywhere: a knight that forks a queen and a rook wins nothing if the
+   answer is a move that attacks your own queen. `B` is the position
+   after the blow, the other side to move; `sq` the squares of the
+   pieces named. */
 function holdsUp(B, sq) {
   const replies = Chess.legal(B);
   if (!replies.length) return Chess.inCheck(B, B.turn);
   return replies.every(r => {
     const lost = r.ep ? 1 : B.b[r.to] !== '' ? pieceVal(B.b[r.to]) : 0, C = Chess.make(B, r);
     return Chess.legal(C).some(x => {
-      if (C.b[x.to] !== '' && sq.includes(x.to) && seeMove(C, x) - lost >= 1) return true;
-      const D = Chess.make(C, x);
-      return Chess.inCheck(D, D.turn) && Chess.legal(D).length === 0;
+      const D = Chess.make(C, x), replies2 = Chess.legal(D);
+      if (!replies2.length) return Chess.inCheck(D, D.turn);
+      if (C.b[x.to] === '' || !sq.includes(x.to)) return false;
+      let back = 0;
+      for (const y of replies2) if (D.b[y.to] !== '' || y.ep) back = Math.max(back, seeMove(D, y));
+      return pieceVal(C.b[x.to]) - lost - back >= 1;
     });
   });
+}
+/* After a capture on `sq`, the most the other side can take somewhere
+   else, counted on that square (99 for a mate in one). A king that
+   takes a rook and so stops guarding its own rook has not won a rook. */
+function takenElsewhere(D, sq) {
+  let back = 0;
+  for (const y of Chess.legal(D)) {
+    const E = Chess.make(D, y);
+    if (Chess.inCheck(E, E.turn) && Chess.legal(E).length === 0) return 99;
+    if (y.to !== sq && (D.b[y.to] !== '' || y.ep)) back = Math.max(back, seeMove(D, y));
+  }
+  return back;
 }
 /* Every blow `side` could land with a free move, best first, one per
    target: mate, a capture that wins two points on its square, a fork or
@@ -17038,7 +17056,10 @@ function blowsBy(pos, side) {
     if (!s) continue;
     let w, key;
     if (s.k === 'mate') { w = 1000; key = 'mate'; }
-    else if (s.k === 'take') { w = s.see * 10; key = 't' + x.to; }
+    else if (s.k === 'take') {
+      if (s.see - takenElsewhere(Chess.make(A, x), x.to) < 2) continue;      // not a threat if taking it costs as much somewhere else
+      w = s.see * 10; key = 't' + x.to;
+    }
     else if ((s.k === 'fork' || s.k === 'skewer') && holdsUp(Chess.make(A, x), s.sq)) { w = PLAY_VAL[s.b] * 10 - 1; key = s.k + s.sq.join('.'); }
     else if (s.k === 'promote' && x.promo === 'q' && seeMove(A, x) >= 2) { w = 79; key = 'q' + x.to; }
     else continue;
@@ -17058,6 +17079,13 @@ function moveAims(pos, m, pv, ply) {
   // a piece that can be taken at no cost, or traded off, threatens nothing yet
   const shaky = sq => attackersOf(A, sq, them).some(a => seeMove(A, { from: a, to: sq }) >= 0);
   const was = blowsBy(pos, us);
+  /* "Did not threaten it before" is read off what a free move could do
+     before, and in check there were no free moves: everything looks
+     new. So for a move that answers a check, a blow counts as this
+     move's only when the piece that moved lands it, or moving it
+     opened the line the blow travels on. */
+  const inCheck = Chess.inCheck(pos, us);
+  const byThis = t => !inCheck || t.m.from === m.to || onLine(t.m.from, t.m.to, m.from);
 
   // what they were threatening, and whether this deals with it
   const T0 = threatOf(pos);
@@ -17073,24 +17101,25 @@ function moveAims(pos, m, pv, ply) {
   }
   // what it threatens now, and did not before
   if (!check && !risk) {
-    const th = blowsBy(A, us).filter(t => !shaky(t.m.from) && !was.some(w => w.key === t.key));
+    const th = blowsBy(A, us).filter(t => !shaky(t.m.from) && !was.some(w => w.key === t.key) && byThis(t));
     // two threats are two only when they are aimed at different things
     if (th.length) out.push({ k: 'threat', th: [th[0]].concat(th.slice(1).filter(t => !t.at.some(q => th[0].at.includes(q))).slice(0, 1)) });
   }
   // one legal reply, and then a blow that pays for whatever the move cost
   if (!out.some(a => a.k === 'threat') && replies.length === 1) {
     const B = Chess.make(A, replies[0]), bl = blowsBy(B, us)[0], cost = mat(pos) - mat(B);
-    if (bl && !was.some(w => w.key === bl.key) && (bl.s.k === 'mate' || Math.ceil(bl.w / 10) - cost >= 1))
+    if (bl && !was.some(w => w.key === bl.key) && byThis(bl) && (bl.s.k === 'mate' || Math.ceil(bl.w / 10) - cost >= 1))
       out.push({ k: 'forced', r: Chess.san(A, replies[0]), then: bl, paid: cost > 0 });
   }
   // the engine's next two plies, when they read as a set-up
   if (!out.some(a => a.k === 'threat' || a.k === 'forced') && pv && pv.length >= 3 && pv[0] === Chess.uci(m)) {
     const st = setupStory(pos, pv.slice(0, 3));
     if (st && PLAN_KINDS.includes(st.kind) && st.strike.k !== 'discover' && st.strike.k !== 'pin'
-      && (!['fork', 'skewer'].includes(st.strike.k) || holdsUp(Chess.make(Chess.make(Chess.make(pos, st.m1), st.r1), st.m2), st.strike.sq))) out.push({ k: 'plan', st });
+      && (!['fork', 'skewer'].includes(st.strike.k) || holdsUp(Chess.make(Chess.make(Chess.make(pos, st.m1), st.r1), st.m2), st.strike.sq))
+      && (st.strike.k !== 'take' || st.strike.see - takenElsewhere(Chess.make(Chess.make(Chess.make(pos, st.m1), st.r1), st.m2), st.m2.to) >= 1)) out.push({ k: 'plan', st });
   }
-  // failing all that, the plain thing a quiet move does
-  if (!out.length) {
+  // failing all that, the plain thing a quiet move does (not of a move that answers a check: that is what it is for)
+  if (!out.length && !inCheck) {
     const pawnsOn = (p, f) => p.b.some((x, i) => x.toLowerCase() === 'p' && (i & 7) === f);
     let q = null;
     if (m.castle) q = ['castles', 'castling'];
@@ -17268,7 +17297,13 @@ function explainMove(G, evs, p) {
          allows for the piece being retaken (g1 < v1). Only in the first
          case can the engine's line take the claim away. */
       const back = g1 >= v1 && g1 >= 1 && e1.pv && e1.pv[0] === e1.best ? lineTakes(A, e1.pv, refM.from) : 0;
-      if (g1 >= 1 && g1 < v1 && v1 <= c1 && !refM.ep) {
+      /* The move took something and is taken back on the same square
+         for no more than it took: a trade, not a piece given away
+         (rook takes rook, knight takes rook). Whatever is wrong with
+         the move, it is not that. */
+      const took = m.ep ? 1 : P.b[m.to] !== '' ? pieceVal(P.b[m.to]) : 0, trade = refM.to === m.to && took > 0 && took >= g1;
+      if (trade) { /* fall through to the general words */ }
+      else if (g1 >= 1 && g1 < v1 && v1 <= c1 && !refM.ep) {
         // not a piece left hanging: an exchange on that square that comes out ahead
         out.why = `This allows ${refSan}, which wins material on ${Chess.name(refM.to)}.`;
         add('hang'); allowed = 'take';
@@ -17305,7 +17340,7 @@ function explainMove(G, evs, p) {
   }
 
   /* what was there instead */
-  let concrete = false;
+  let concrete = false, pointed = false;
   if (bestM) {
     if (e0.mate > 0) {
       out.mate = e0.mate; concrete = true;
@@ -17318,7 +17353,12 @@ function explainMove(G, evs, p) {
       // what the capture wins on its square, less the capturing piece if the engine's line has it taken in its turn
       const pv0 = e0.pv && e0.pv[0] === e0.best ? e0.pv : [e0.best];
       const back0 = victim && g0 >= 1 && g0 >= PLAY_VAL[victim] ? lineTakes(P, pv0, bestM.from) : 0;
-      const g = back0 ? PLAY_VAL[victim] - back0 : g0;
+      /* And less what the engine's reply takes somewhere else: with a
+         rook of yours hanging, "Nxf6 wins material on f6" is true of
+         f6 and false of the game. */
+      const Q0 = Chess.make(P, bestM), r0 = pv0[1] ? Chess.find(Q0, pv0[1]) : null;
+      const else0 = r0 && r0.to !== bestM.to && (Q0.b[r0.to] !== '' || r0.ep) ? Math.max(0, seeMove(Q0, r0)) : 0;
+      const g = (back0 ? PLAY_VAL[victim] - back0 : g0) - else0;
       let cap = '';
       if (victim && g >= 1) {
         const v = PLAY_VAL[victim], c = PLAY_VAL[taker] || 0;
@@ -17343,10 +17383,10 @@ function explainMove(G, evs, p) {
             : bestM.to === left.by ? `takes the piece attacking your ${left.name}` : `answers the threat to your ${left.name}`;
           const also = aimsText(aims.filter(a => a.k === 'threat'), false).says;
           if (also) { out.does += ' and ' + also; out.aimBetter = aims.filter(a => a.k === 'threat'); }
-          out.better = `${bestSan} ${out.does}.`;
+          out.better = `${bestSan} ${out.does}.`; pointed = true;
         } else {
           out.does = aim.says || aim.fin;
-          if (aim.says) out.aimBetter = aims.filter(a => a.k !== 'quiet');      // what was said, as data: the tools check each one
+          if (aim.says) { out.aimBetter = aims.filter(a => a.k !== 'quiet'); pointed = true; }      // what was said, as data: the tools check each one
           out.better = aim.says ? `Better was ${bestSan}. It ${aim.says}.` : aim.ing ? `Better was ${bestSan}, ${aim.ing}.` : `Better was ${bestSan}.`;
         }
       }
@@ -17362,7 +17402,8 @@ function explainMove(G, evs, p) {
       : p.after < 15 ? 'This turns a difficult position into a lost one.' : 'This makes a difficult position worse.';
   }
   if (!tags.length) add(playPhase(P, i));
-  out.clear = !!allowed || concrete;       // a reason that can be pointed at on the board, not only a change in the chances
+  // a reason that can be pointed at on the board, in the move played or in the better one, not only a change in the chances
+  out.clear = !!allowed || concrete || pointed;
   return out;
 }
 

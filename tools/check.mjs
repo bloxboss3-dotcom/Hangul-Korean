@@ -608,10 +608,19 @@ t(told('3r4/5pk1/5p2/1p1Nq2p/1P3Q2/7P/6PK/3R4 b - -', 'e5f4 d5f4 d8d1') === 'unb
         ['r3k3/8/8/8/R7/8/8/6K1 b - - 0 1', 'a8b8', 'moves your rook out of danger', 'a threatened piece moved away'],
         ['r3k3/8/8/2n5/R7/8/8/6K1 b - - 0 1', 'c5a4', 'takes the piece that was attacking your rook', 'the attacker taken'],
         ['r7/2k5/8/8/R7/8/8/6K1 b - - 0 1', 'c7b7', 'answers the threat to your rook on a8 (Rxa8)', 'a threatened piece guarded'],
+        // a capture is a threat only if taking it does not cost as much somewhere else: here Kxh8 would leave the rook on g6 to the queen
+        ['5k1R/r7/4Q1r1/1p6/n3PP2/3P2P1/5R2/4BK2 b - - 0 1', 'f8g7', '', 'a capture that loses as much elsewhere left unsaid'],
+        ['4k3/2p1n1r1/pP4pb/P1r3B1/4p2P/1nP2pR1/5P2/2R1K3 w - - 0 1', 'c1b1', 'moves your rook out of danger and threatens the knight on b3 (Rxb3)', 'a piece moved away with a threat'],
         // from test games: a queen check that "skewers the king and the queen" (queen for queen) or "the king and the rook" (a guarded rook) wins neither, so it is not given as a threat
         ['2r4r/1p1qk3/3pp3/P1P2p1p/4P2P/1b3PNB/4Q1K1/6NR w - - 0 1', 'e2b2', 'threatens the bishop on b3 (Qxb3)', 'a skewer that wins nothing left unsaid'],
         ['3r3r/1p1q4/3ppkp1/P4P1p/2P1P2P/1b2QPNB/6K1/6NR w - - 0 1', 'f5e6', 'threatens the queen on d7 (exd7)', 'a skewer that wins nothing left unsaid'],
-        ['rnbqkbnr/1p1p3p/2p1p3/p3Npp1/2P5/N3P3/PP1P1PPP/R1BQKB1R w KQkq a6 0 1', 'd1h5', 'leaves them one move, Ke7, and then Nf7 forks the queen and the rook', 'one legal reply, then a fork that holds'],
+        // and a knight fork of queen and rook that is answered by Nf6, hitting the queen that guards the knight, wins nothing either (Stockfish: Nf7 Nf6 Nxd8 Nxh5)
+        ['rnbqkbnr/1p1p3p/2p1p3/p3Npp1/2P5/N3P3/PP1P1PPP/R1BQKB1R w KQkq a6 0 1', 'd1h5', '', 'a fork that a counter-attack answers left unsaid'],
+        // answering a check: an attack that was there all along is not a threat this move makes (the bishop on c3 already looked at g7; the pawn on a2 already attacked b3)
+        ['r1bq1kn1/pp3pr1/n5pp/2p5/2P4b/PPB5/3N1K1P/RN1Q1B1R w - - 0 1', 'f2g1', '', 'an old attack not called a new threat when the move answers a check'],
+        ['r3kb1r/1p2q1pp/pn5n/2p2p2/5pPP/1bPP3R/PP1N1P2/R1B1KB2 w Qkq - 0 1', 'f1e2', '', 'an old attack not called a new threat when the move answers a check'],
+        // but a king that steps out of check next to a loose piece does threaten it
+        ['rn2nrk1/1p2q3/2p1b2N/2b1p2P/p1B1p3/3PP1P1/PPPB1Q2/1R2KR2 b - - 0 1', 'g8g7', 'threatens the knight on h6 (Kxh6)', 'a threat made by the piece that answered the check'],
         [SCB, 'g7g6', 'stops the checkmate (Qxf7#) and threatens the queen on h5 (gxh5)', 'a mate stopped with a threat'],
         [SCB, 'd8e7', 'stops the checkmate (Qxf7#)', 'a mate stopped'],
         [START, 'e2e4', 'putting a pawn in the centre', 'a centre pawn', 0],
@@ -629,9 +638,11 @@ t(told('3r4/5pk1/5p2/1p1Nq2p/1P3Q2/7P/6PK/3R4 b - -', 'e5f4 d5f4 d8d1') === 'unb
         ['3r4/5pk1/5p2/1p1Nq2p/1P3Q2/7P/6PK/3R4 b - - 0 1', 'e5f4 d5f4 d8d1', 'pulls the knight off the d-file: if Nxf4, Rxd1 takes the rook'],
         ['8/4r3/4nk2/4R1p1/6P1/8/6K1/4R3 b - - 0 1', 'e6f4 g2f3 e7e5', 'moves your knight out of the way: if Kf3, Rxe5 takes the rook for nothing'],
         // where the first move already makes a threat, or leaves one reply, that is what is said: it does not depend on their answer
-        ['8/p2r2pn/4Np1p/1k3P2/N2R2nP/P7/1PP5/1K6 b - - 0 1', 'd7d4 e6d4 b5a4', 'threatens the knight on a4 (Kxa4)'],
+        ['8/p2r2pn/4Np1p/1k3P2/N2R2nP/P7/1PP5/1K6 b - - 0 1', 'd7d4 e6d4 b5a4', 'takes the rook that guards a4: if Nxd4+, Kxa4 takes the knight'],
         ['6k1/5pP1/p3q2p/8/1p2B1RP/2p3PK/8/8 w - - 0 1', 'e4h7 g8h7 g7g8q', 'leaves them one move, Kxh7, and then g8=Q# is checkmate'],
         ['r3k2r/pp4pp/2pb1q2/7b/4p3/1P4PP/P1PNPP2/R2Q1RK1 w kq - 0 1', 'd2e4 f6e5 e4d6', 'threatens two things at once: the queen on f6 (Nxf6+) and the bishop on d6 (Nxd6+)'],
+        // "if Ne2, Qxe2+ takes the knight" while a knight of your own is taken in return is no set-up
+        ['4r1k1/1b3p2/3b4/2p1p2p/2PP2Pq/1P3P2/rBB5/R1nK2N1 b - - 0 1', 'h4f2 g1e2 f2e2', ''],
         // a queen that skewers a king and a guarded bishop wins nothing, so it is no reason for a move
         ['2b4r/rp4kp/2p2np1/p3p3/1P2Nq2/2QPP2P/P1P3B1/R1BK2NR b - - 0 1', 'f6e4 g2e4 f4f1', '']
       ].forEach(([fen, line, wantS]) => { const got = aim(fen, line.split(' ')[0], line); t(got === wantS, `what a move sets up: ${line} said "${got}"`); });
@@ -656,6 +667,10 @@ t(told('3r4/5pk1/5p2/1p1Nq2p/1P3Q2/7P/6PK/3R4 b - -', 'e5f4 d5f4 d8d1') === 'unb
         t(n3.kind === 'mistake' && !n3.clear && !n3.hold && !n3.fix && n3.better === 'Better was Nf3, bringing a piece out.', 'a mistake with no reason to point at does not stop the game: ' + JSON.stringify([n3.kind, n3.hold, n3.why, n3.better]));
         t(n4.kind === 'blunder' && n4.hold && n4.line.join(' ') === 'Nf6 Nc3', 'a blunder stops the game, with the engine\'s line when there is nothing to point at: ' + JSON.stringify([n4.kind, n4.hold, n4.line]));
         t(n5.kind === 'inacc' && !n5.hold && !n5.fix, 'an inaccuracy is told and does not stop the game: ' + n5.kind);
+        // a mistake whose better move has a reason on the board is worth a stop too
+        const G4 = c.replayGame(['e1e2'], 'r3k3/8/8/8/8/8/8/4KB2 w - - 0 1');
+        const n9 = c.coachNote(G4, 0, [{ move: 'f1g2', pv: ['f1g2', 'a8a1'], cp: 30, d: 14 }, { move: 'e1e2', pv: ['e1e2', 'a8a2'], cp: -90, d: 14 }]);
+        t(n9.kind === 'mistake' && n9.clear && n9.hold && n9.better === 'Better was Bg2. It threatens the rook on a8 (Bxa8).' && n9.fix && n9.fix.moves[0] === 'f1g2', 'a mistake with a better move the coach can give a reason for stops the game: ' + JSON.stringify([n9.kind, n9.hold, n9.why, n9.better]));
         // a move that could not be read gets no verdict
         const n6 = c.coachNote(G3, 2, [{ move: 'g1f3', pv: ['g1f3'], cp: 30, d: 14 }]);
         t(!n6.sure && !n6.hold && n6.kind === 'good' && n6.bestSan === 'Nf3', 'a move the engine did not read gets no verdict: ' + JSON.stringify([n6.sure, n6.kind]));
@@ -763,6 +778,15 @@ t(told('3r4/5pk1/5p2/1p1Nq2p/1P3Q2/7P/6PK/3R4 b - -', 'e5f4 d5f4 d8d1') === 'unb
       t(xb.why === 'A chance missed.' && !xb.tags.includes('hang'), 'when the engine\'s line wins the rook straight back, it was not simply lost: ' + xb.why);
       const xc = tell('r3k3/8/8/8/R7/3B4/8/6K1 b - - 0 1', 'e8d8', { cp: 0, best: 'a8a4', pv: ['a8a4', 'd3b5', 'e8e7', 'b5a4'] }, { cp: 300, best: 'a4a8', pv: ['a4a8'] }, { before: 50, after: 20 });
       t(xc.better === 'Better was Rxa4.', 'nor is the better move said to win a rook it gives straight back: ' + xc.better);
+      // rook takes rook and is taken back: a trade, whatever else is wrong with it. Rook takes pawn and is taken: a rook given away.
+      const xt = tell('3rr3/5np1/p3Rn1k/7p/3P1N1P/b1B2PK1/2B3P1/8 b - - 0 1', 'e8e6', { cp: 0, best: 'd8c8', pv: ['d8c8'] }, { cp: 150, best: 'f4e6', pv: ['f4e6'] }, { before: 50, after: 35 });
+      t(!/can be taken|wins material/.test(xt.why) && !xt.tags.includes('hang') && xt.better === 'Better was Rc8. It threatens the bishop on c3 (Rxc3).', 'an even trade is not a piece put where it can be taken: ' + xt.why + ' ' + xt.better);
+      const xu = tell('3k4/3p4/4p3/8/8/8/8/4R1K1 w - - 0 1', 'e1e6', { cp: 300, best: 'g1f2', pv: ['g1f2'] }, { cp: 0, best: 'd7e6', pv: ['d7e6'] });
+      t(xu.why === 'You put your rook where it can be taken: dxe6.', 'a rook that takes a pawn and is taken is still a rook given away: ' + xu.why);
+      // a capture the engine answers by taking more somewhere else is not called a win of material
+      const xv = tell('4k3/6b1/3n4/8/8/8/8/R2R2K1 w - - 0 1', 'g1g2', { cp: 50, best: 'd1d6', pv: ['d1d6', 'g7a1'] }, { cp: -100, best: 'd6f7', pv: ['d6f7'] }, { before: 50, after: 35 });
+      const xw = tell('4k3/6b1/3n4/8/8/8/8/R2R2K1 w - - 0 1', 'g1g2', { cp: 300, best: 'd1d6', pv: ['d1d6', 'e8e7'] }, { cp: -100, best: 'd6f7', pv: ['d6f7'] }, { before: 90, after: 35 });
+      t(xv.better === 'Better was Rxd6.' && xw.better === 'Rxd6 simply takes a knight.', 'a capture answered by a bigger one elsewhere is not "simply takes": ' + xv.better + ' / ' + xw.better);
       const xd = tell('4k3/1p5p/2n5/4N3/8/8/6B1/6K1 b - - 0 1', 'h7h6', { cp: 0, best: 'c6e5', pv: ['c6e5'] }, { cp: 150, best: 'e5c6', pv: ['e5c6', 'b7c6', 'g2c6'] }, { before: 50, after: 30 });
       t(xd.why === 'This allows Nxc6, which wins material on c6.', 'an exchange that comes out a pawn ahead is not a piece left hanging: ' + xd.why);
       // the one-move check behind practice games and the progress count

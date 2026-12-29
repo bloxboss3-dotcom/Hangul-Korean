@@ -25,9 +25,15 @@ Stockfish searching deeper than the app does:
 Needs python-chess and a stockfish binary (STOCKFISH=/path to override).
 """
 import json, sys, math, re, random, os, shutil
-import chess, chess.engine
+import chess, chess.engine, logging
+logging.getLogger('chess.engine').setLevel(logging.ERROR)      # it warns on every null move, and there are hundreds
 data = json.load(open(sys.argv[1])); DEPTH = int(sys.argv[2]) if len(sys.argv) > 2 else 18
 eng = chess.engine.SimpleEngine.popen_uci(os.environ.get('STOCKFISH') or shutil.which('stockfish') or '/usr/games/stockfish'); eng.configure({'Hash': 128})
+def _crash(*a, hook=sys.excepthook):      # a crash must not leave the script idle behind a live engine: it once sat an hour that way
+    try: eng.quit()
+    except Exception: pass
+    hook(*a)
+sys.excepthook = _crash
 def win(score):   # PovScore relative to side to move → 0..100
     if score.is_mate(): return 100.0 if score.mate() > 0 else 0.0
     return 50 + 50 * (2 / (1 + math.exp(-0.00368208 * score.score())) - 1)
@@ -67,7 +73,7 @@ def follows(board, san, sq=None, plies=4):
         if b.is_game_over(): break
         best = eng.analyse(b, chess.engine.Limit(depth=16))['pv'][0]
         trail.append(b.san(best))
-        if n % 2 == 1 and best.to_square == sq: return won, PV[b.piece_at(sq).piece_type], ' '.join(trail)
+        if n % 2 == 1 and best.to_square == sq and b.piece_at(sq): return won, PV[b.piece_at(sq).piece_type], ' '.join(trail)
         if n % 2 == 0 and best.from_square == sq:
             more = b.piece_at(best.to_square); won += PV[more.piece_type] if more else 0
             sq = best.to_square
@@ -200,7 +206,15 @@ def aim_claims(aims, board, mv):
                     if n3.is_checkmate(): still = True
                 yield 'stops', was and not still, 'stops the mate ' + a['san'], ''
             else:
-                won, lost, trail = follows(board, board.san(mv), a['sq']); yield 'stops', lost == 0, 'the piece is safe after it', trail
+                # the app counts squares from a8, python-chess from a1; the piece is on its old square unless it is the one that moved
+                psq = chess.square(a['sq'] & 7, 7 - (a['sq'] >> 3))
+                if psq == mv.from_square: psq = mv.to_square
+                worst, trail = 0, ''
+                for x in list(b1.legal_moves):
+                    if x.to_square != psq or not b1.is_capture(x): continue
+                    net, tr = line_net(b1, b1.san(x))
+                    if net is not None and net > worst: worst, trail = net, tr
+                yield 'stops', worst < 2, 'the piece is safe after it', trail
         elif a['k'] == 'plan':
             st = a['st']; b2 = board.copy()
             try:
@@ -217,82 +231,88 @@ cs = dict(moves=0, unsure=0, stopped=0, confirmed=0, soft=0, false_alarm=0, told
           better_bad=0, fix=0, fix_bad=0, alt_bad=0,
           passed=0, passed_blunder=0, passed_mistake=0, material_claims=0, material_undone=0, mate_claims=0, mate_wrong=0)
 aimn = {}; cbad = []; call = []
-for g in data['games']:
-    for m in g.get('coach', []):
-        cs['moves'] += 1
-        if not m['sure']: cs['unsure'] += 1; continue
-        board = chess.Board(m['fen']); mv = chess.Move.from_uci(m['played'])
-        line = f"{g['id']} ply {m['i']} {m['playedSan']} [{m['k']} app-drop {m['d']}] {m['why']} {m['better']}{(m['playedSan'] + ' ' + m['does'] + '.') if m['does'] else ''}"
-        call.append(line + '  ' + m['fen'])
-        b_after = board.copy(); b_after.push(mv)
-        if m['k'] in ('blunder', 'mistake', 'miss', 'inacc'):
-            wbest, info = ev(board); wplayed, _, _ = after(board, m['played']); drop = wbest - wplayed
-            line = line.replace('app-drop', f'sf-drop {drop:.0f}, app-drop')
-            if m.get('k0', m['k']) in ('blunder', 'mistake') and m['k'] == 'inacc':
-                cs['let_off'] += 1
-                if drop >= 15: cs['let_off_wrong'] += 1; cbad.append(f"COACH-LET-OFF-WRONGLY (first look said {m['k0']}): " + line + '  ' + m['fen'])
-            if not m['hold']:
-                cs['told'] += 1
-                if drop >= 3: cs['told_real'] += 1
-                if drop >= 20: cs['told_blunder'] += 1; cbad.append('COACH-BLUNDER-NOT-STOPPED: ' + line + '  ' + m['fen'])
+def coach_move(g, m):
+    cs['moves'] += 1
+    if not m['sure']: cs['unsure'] += 1; return
+    board = chess.Board(m['fen']); mv = chess.Move.from_uci(m['played'])
+    line = f"{g['id']} ply {m['i']} {m['playedSan']} [{m['k']} app-drop {m['d']}] {m['why']} {m['better']}{(m['playedSan'] + ' ' + m['does'] + '.') if m['does'] else ''}"
+    call.append(line + '  ' + m['fen'])
+    b_after = board.copy(); b_after.push(mv)
+    if m['k'] in ('blunder', 'mistake', 'miss', 'inacc'):
+        wbest, info = ev(board); wplayed, _, _ = after(board, m['played']); drop = wbest - wplayed
+        line = line.replace('app-drop', f'sf-drop {drop:.0f}, app-drop')
+        if m.get('k0', m['k']) in ('blunder', 'mistake') and m['k'] == 'inacc':
+            cs['let_off'] += 1
+            if drop >= 15: cs['let_off_wrong'] += 1; cbad.append(f"COACH-LET-OFF-WRONGLY (first look said {m['k0']}): " + line + '  ' + m['fen'])
+        if not m['hold']:
+            cs['told'] += 1
+            if drop >= 3: cs['told_real'] += 1
+            if drop >= 20: cs['told_blunder'] += 1; cbad.append('COACH-BLUNDER-NOT-STOPPED: ' + line + '  ' + m['fen'])
+        else:
+            cs['stopped'] += 1
+            if m['k'] == 'miss': tag = 'confirmed' if info['score'].relative.is_mate() and info['score'].relative.mate() > 0 else 'false_alarm'
+            else: tag = 'confirmed' if drop >= 10 else 'soft' if drop >= 5 else 'false_alarm'
+            cs[tag] += 1
+            if tag != 'confirmed': cbad.append('COACH-' + tag.upper() + ': ' + line + '  ' + m['fen'])
+        wrev, _, _ = after(board, m['best'])
+        if wbest - wrev > 6: cs['better_bad'] += 1; cbad.append(f"COACH-BETTER-NOT-BEST (sf says {wbest - wrev:.0f} worse): " + line + '  ' + m['fen'])
+        mm = re.search(r'(\S+) was checkmate', m['better'])
+        if mm:
+            cs['mate_claims'] += 1; b2 = board.copy(); b2.push_san(mm.group(1))
+            if not b2.is_checkmate(): cs['mate_wrong'] += 1; cbad.append('COACH-MATE-CLAIM-WRONG: ' + line)
+        mm = re.search(r'allows checkmate at once: (\S+?)\.', m['why'])
+        if mm:
+            cs['mate_claims'] += 1; b2 = b_after.copy(); b2.push_san(mm.group(1))
+            if not b2.is_checkmate(): cs['mate_wrong'] += 1; cbad.append('COACH-MATE-CLAIM-WRONG: ' + line)
+        for good, said, trail in material_claims(m['why'], m['better'], board, b_after):
+            cs['material_claims'] += 1
+            if not good: cs['material_undone'] += 1; cbad.append(f"COACH-MATERIAL-CLAIM-UNDONE (said: {said}; the engine's line: {trail}): " + line + '  ' + m['fen'])
+        # what the reply was said to threaten, and what the better move was said to be for
+        reply = eng.analyse(b_after, chess.engine.Limit(depth=12))['pv'][0] if m['aims'].get('why') and not b_after.is_game_over() else None
+        mw = re.match(r'After this, (\S+) ', m['why'])
+        if m['aims'].get('why') and mw:
+            try: rmv = b_after.parse_san(mw.group(1))
+            except Exception: rmv = None
+            if rmv is None: cbad.append('COACH-AIM-WRONG (the reply named is not legal): ' + line)
             else:
-                cs['stopped'] += 1
-                if m['k'] == 'miss': tag = 'confirmed' if info['score'].relative.is_mate() and info['score'].relative.mate() > 0 else 'false_alarm'
-                else: tag = 'confirmed' if drop >= 10 else 'soft' if drop >= 5 else 'false_alarm'
-                cs[tag] += 1
-                if tag != 'confirmed': cbad.append('COACH-' + tag.upper() + ': ' + line + '  ' + m['fen'])
-            wrev, _, _ = after(board, m['best'])
-            if wbest - wrev > 6: cs['better_bad'] += 1; cbad.append(f"COACH-BETTER-NOT-BEST (sf says {wbest - wrev:.0f} worse): " + line + '  ' + m['fen'])
-            mm = re.search(r'(\S+) was checkmate', m['better'])
-            if mm:
-                cs['mate_claims'] += 1; b2 = board.copy(); b2.push_san(mm.group(1))
-                if not b2.is_checkmate(): cs['mate_wrong'] += 1; cbad.append('COACH-MATE-CLAIM-WRONG: ' + line)
-            mm = re.search(r'allows checkmate at once: (\S+?)\.', m['why'])
-            if mm:
-                cs['mate_claims'] += 1; b2 = b_after.copy(); b2.push_san(mm.group(1))
-                if not b2.is_checkmate(): cs['mate_wrong'] += 1; cbad.append('COACH-MATE-CLAIM-WRONG: ' + line)
-            for good, said, trail in material_claims(m['why'], m['better'], board, b_after):
+                for kind, ok, said, trail in aim_claims(m['aims']['why'], b_after, rmv):
+                    aimn.setdefault('why-' + kind, [0, 0]); aimn['why-' + kind][0] += 1
+                    if not ok: aimn['why-' + kind][1] += 1; cbad.append(f"COACH-AIM-WRONG (their {kind}: {said}; line: {trail}): " + line + '  ' + m['fen'])
+        if m['aims'].get('better'):
+            for kind, ok, said, trail in aim_claims(m['aims']['better'], board, chess.Move.from_uci(m['best'])):
+                aimn.setdefault('better-' + kind, [0, 0]); aimn['better-' + kind][0] += 1
+                if not ok: aimn['better-' + kind][1] += 1; cbad.append(f"COACH-AIM-WRONG (better {kind}: {said}; line: {trail}): " + line + '  ' + m['fen'])
+        f = m.get('fix')
+        if f:
+            cs['fix'] += 1
+            w1, _, _ = after(board, f['moves'][0])
+            if wbest - w1 > 6: cs['fix_bad'] += 1; cbad.append(f"COACH-PUZZLE-ANSWER-WEAK ({wbest - w1:.0f}): {f['moves']} " + line + '  ' + m['fen'])
+            for a in f['alt']:
+                wa, _, _ = after(board, a)
+                if wbest - wa > 8: cs['alt_bad'] += 1; cbad.append(f"COACH-PUZZLE-ALT-WEAK ({wbest - wa:.0f}): {a} " + line + '  ' + m['fen'])
+    else:
+        # a move the coach let pass: was it really fine? And is what it said the move does true?
+        cs['passed'] += 1
+        wbest, _ = ev(board, 16); wp, _, _ = after(board, m['played'], 16)
+        if wbest - wp >= 20: cs['passed_blunder'] += 1; cbad.append(f"COACH-MISSED-BLUNDER ({wbest - wp:.0f}): " + line + '  ' + m['fen'])
+        elif wbest - wp >= 10: cs['passed_mistake'] += 1
+        if m.get('k0', m['k']) in ('blunder', 'mistake'):
+            cs['let_off'] += 1
+            if wbest - wp >= 15: cs['let_off_wrong'] += 1; cbad.append(f"COACH-LET-OFF-WRONGLY (first look said {m['k0']}, sf-drop {wbest - wp:.0f}): " + line + '  ' + m['fen'])
+        if m['does']:
+            for good, said, trail in material_claims('', m['playedSan'] + ' ' + m['does'] + '.', board, b_after):
                 cs['material_claims'] += 1
                 if not good: cs['material_undone'] += 1; cbad.append(f"COACH-MATERIAL-CLAIM-UNDONE (said: {said}; the engine's line: {trail}): " + line + '  ' + m['fen'])
-            # what the reply was said to threaten, and what the better move was said to be for
-            reply = eng.analyse(b_after, chess.engine.Limit(depth=12))['pv'][0] if m['aims'].get('why') and not b_after.is_game_over() else None
-            mw = re.match(r'After this, (\S+) ', m['why'])
-            if m['aims'].get('why') and mw:
-                try: rmv = b_after.parse_san(mw.group(1))
-                except Exception: rmv = None
-                if rmv is None: cbad.append('COACH-AIM-WRONG (the reply named is not legal): ' + line)
-                else:
-                    for kind, ok, said, trail in aim_claims(m['aims']['why'], b_after, rmv):
-                        aimn.setdefault('why-' + kind, [0, 0]); aimn['why-' + kind][0] += 1
-                        if not ok: aimn['why-' + kind][1] += 1; cbad.append(f"COACH-AIM-WRONG (their {kind}: {said}; line: {trail}): " + line + '  ' + m['fen'])
-            if m['aims'].get('better'):
-                for kind, ok, said, trail in aim_claims(m['aims']['better'], board, chess.Move.from_uci(m['best'])):
-                    aimn.setdefault('better-' + kind, [0, 0]); aimn['better-' + kind][0] += 1
-                    if not ok: aimn['better-' + kind][1] += 1; cbad.append(f"COACH-AIM-WRONG (better {kind}: {said}; line: {trail}): " + line + '  ' + m['fen'])
-            f = m.get('fix')
-            if f:
-                cs['fix'] += 1
-                w1, _, _ = after(board, f['moves'][0])
-                if wbest - w1 > 6: cs['fix_bad'] += 1; cbad.append(f"COACH-PUZZLE-ANSWER-WEAK ({wbest - w1:.0f}): {f['moves']} " + line + '  ' + m['fen'])
-                for a in f['alt']:
-                    wa, _, _ = after(board, a)
-                    if wbest - wa > 8: cs['alt_bad'] += 1; cbad.append(f"COACH-PUZZLE-ALT-WEAK ({wbest - wa:.0f}): {a} " + line + '  ' + m['fen'])
-        else:
-            # a move the coach let pass: was it really fine? And is what it said the move does true?
-            cs['passed'] += 1
-            wbest, _ = ev(board, 16); wp, _, _ = after(board, m['played'], 16)
-            if wbest - wp >= 20: cs['passed_blunder'] += 1; cbad.append(f"COACH-MISSED-BLUNDER ({wbest - wp:.0f}): " + line + '  ' + m['fen'])
-            elif wbest - wp >= 10: cs['passed_mistake'] += 1
-            if m.get('k0', m['k']) in ('blunder', 'mistake'):
-                cs['let_off'] += 1
-                if wbest - wp >= 15: cs['let_off_wrong'] += 1; cbad.append(f"COACH-LET-OFF-WRONGLY (first look said {m['k0']}, sf-drop {wbest - wp:.0f}): " + line + '  ' + m['fen'])
-            if m['does']:
-                for good, said, trail in material_claims('', m['playedSan'] + ' ' + m['does'] + '.', board, b_after):
-                    cs['material_claims'] += 1
-                    if not good: cs['material_undone'] += 1; cbad.append(f"COACH-MATERIAL-CLAIM-UNDONE (said: {said}; the engine's line: {trail}): " + line + '  ' + m['fen'])
-                for kind, ok, said, trail in aim_claims(m['aims'].get('does'), board, mv):
-                    aimn.setdefault('does-' + kind, [0, 0]); aimn['does-' + kind][0] += 1
-                    if not ok: aimn['does-' + kind][1] += 1; cbad.append(f"COACH-AIM-WRONG (does {kind}: {said}; line: {trail}): " + line + '  ' + m['fen'])
+            for kind, ok, said, trail in aim_claims(m['aims'].get('does'), board, mv):
+                aimn.setdefault('does-' + kind, [0, 0]); aimn['does-' + kind][0] += 1
+                if not ok: aimn['does-' + kind][1] += 1; cbad.append(f"COACH-AIM-WRONG (does {kind}: {said}; line: {trail}): " + line + '  ' + m['fen'])
+cs['checker_errors'] = 0
+for gi, g in enumerate(data['games']):
+    print(f"coach: game {gi + 1} of {len(data['games'])}", file=sys.stderr, flush=True)
+    for m in g.get('coach', []):
+        try: coach_move(g, m)
+        except Exception as e:      # one row the checker cannot read is reported; it does not cost the run
+            cs['checker_errors'] += 1; cbad.append(f"CHECKER-ERROR ({type(e).__name__}: {e}): {g['id']} ply {m['i']} {m.get('playedSan')}  {m.get('fen')}")
 eng.quit()
 print(json.dumps(stats, indent=1))
 print('\n'.join(bad))
