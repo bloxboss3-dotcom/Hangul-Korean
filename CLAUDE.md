@@ -486,34 +486,83 @@ bug: a Korean assumption left in shared code.
     and it accused good moves. A long game's review takes ten to twenty
     seconds, and that is the price of it.
   - **What the review says is only what can be checked on the board**
-    (`explainMove`). Three kinds of sentence and nothing else: a forced
+    (`explainMove`). Four kinds of sentence and nothing else: a forced
     mate the engine has proved ("Qxf7# was checkmate"); something that
     can be counted on one square (`seeMove`, a static exchange: "Rxd6
     simply takes a knight", "You put your rook where it can be taken");
-    and a shape with its pieces named (`moveMotifs`: "Ne4+ forks the king
+    a shape with its pieces named (`moveMotifs`: "Ne4+ forks the king
     and the queen"), and only when the piece making it cannot simply be
-    taken or traded off. The engine's line is used for one thing only, to
-    hold a sentence back (`lineTakes`): a rook that is free to take but
-    forked a move later is not called free. Otherwise it says how the
-    chances changed and "Better was X", and stops. The first version read material off the
-    engine's ten-ply line ("wins a rook for a pawn") and was overstated
-    about one time in ten when checked against Stockfish 16, which is
-    why it was thrown out: **never credit a move with what happens many
-    moves later.** There is no language model in it and there should not
-    be a fake one.
+    taken or traded off; and what a move is for (`moveAims`, below).
+    The engine's line is used to hold a sentence back (`lineTakes`): a
+    rook that is free to take but forked a move later is not called
+    free, and a capture the engine answers by taking as much somewhere
+    else is not called a win of material. A move that takes and is
+    taken back for no more than it took is a trade, not "a rook put
+    where it can be taken". Otherwise it says how the chances changed
+    and "Better was X", and stops. The first version read material off the engine's ten-ply
+    line ("wins a rook for a pawn") and was overstated about one time in
+    ten when checked against Stockfish 16, which is why it was thrown
+    out: **never credit a move with what happens many moves later.**
+    There is no language model in it and there should not be a fake one.
+  - **What a move is for** (`moveAims`, `aimsText`, `blowsBy`,
+    `holdsUp`, `planWords`). The user asked to be told "this makes it so
+    that you're set up to do this". Five things can be said, each
+    checked on the board, none deeper than the move, one reply and one
+    more move:
+    - *threatens*: a blow that exists after the move and did not before
+      (mate in one, a capture that wins two points on its square, a
+      fork or skewer, a pawn that queens), made by a piece that cannot
+      itself be taken. A capture is only a threat if taking does not
+      cost as much somewhere else (`takenElsewhere`: a king that takes
+      a rook and so stops guarding its own has not won a rook). A fork
+      or a skewer is only a threat when it
+      `holdsUp`: against every legal answer there is still a mate, or a
+      capture of one of the pieces it names that comes out ahead of
+      what the answer took and of what they can take back. Each clause
+      is there because a test game produced the sentence without it: a
+      queen "skewering" a king and a guarded bishop; one "skewering
+      the king and the queen" that in fact won a loose rook elsewhere;
+      a knight fork of queen and rook answered by a move that hit the
+      forking side's own queen.
+      A move that answers a check is a special case: "did not threaten
+      it before" is read off what a free move could do, and in check
+      there were none, so every old attack looked new. There a blow
+      counts only when the piece that moved lands it or its leaving
+      opened the line, and the plain purposes are not said at all.
+      Two threats are "two things at once" only when they aim at
+      different pieces.
+    - *leaves them one move*: exactly one legal reply, and then a blow.
+    - *stops*: what `threatOf` found before the move is gone after it
+      ("moves your rook out of danger", "takes the piece that was
+      attacking", "answers the threat", "stops the checkmate"), and not
+      if the engine's own line takes that piece anyway.
+    - *a set-up*: the engine's next two plies read by `setupStory`, and
+      always said as an "if" ("drags the king away from guarding e5: if
+      Kxc4, Kxe5 takes the rook"), because the other side need not
+      play it.
+    - *a plain purpose* when none of those: castles, brings a piece
+      out, puts a pawn in the centre, puts a rook on an open file, lets
+      a bishop out. Nothing else; `c4` and `a3` get no reason at all,
+      and that is right.
+    Told of the other side's move ("After this, Nc7+ threatens…") only
+    a threat or a forced line is said. Each sentence is pinned in
+    `tools/check.mjs` with a position small enough to check by eye.
   - **Re-verify after touching any of it:** `node
     tools/chess-review-qa.cjs out.json 24` plays whole games in the real
     page and dumps every verdict, sentence and puzzle; `python3
     tools/chess-review-check.py out.json` checks them against native
     Stockfish at depth (needs python-chess and a `stockfish` binary).
-    The last run, 24 games: of 146 moves called a mistake or worse, 128
-    confirmed, 17 the deeper engine called smaller (an inaccuracy), 1 it
-    did not see as a mistake; the recommended move was not near enough
-    the best once; 0 of 3 mate claims and 0 of 66 sentences about
-    material were wrong; 0 of 190 sampled moves it let pass were
-    blunders; of 140 puzzles, 1 weak answer and no weak alternative.
+    The last run, 24 games: of 133 moves called a mistake or worse, 125
+    confirmed, 8 the deeper engine called smaller (an inaccuracy), none
+    it did not see as a mistake; the recommended move was not near
+    enough the best once; 0 of 5 mate claims and 0 of 86 sentences
+    about material were wrong; 0 of 192 sampled moves it let pass were
+    blunders; of 126 puzzles, 1 weak answer and no weak alternative.
     Expect about that, not perfection: it is a phone-sized search being
-    marked by a deeper one.
+    marked by a deeper one. The same two tools mark the coach (below),
+    on the same games. The second argument of the checker is its search
+    depth (18), not a number of games; it prints which game it is on,
+    and takes about a minute a game.
   - **Your mistakes come back as puzzles** (`S.play.fix`, `fixFrom`,
     `step.own`): the position before the costly move, "You played X here.
     Find the better move." The answer and its accepted alternatives come
@@ -544,6 +593,90 @@ bug: a Korean assumption left in shared code.
     one time in four; for quiet moves about four in five). It sees one
     move ahead and says so. Do not make it deeper by guessing, and do
     not put it in rated games.
+  - **A coached game tells you as you play** (`S.play.mode: 'coach'`,
+    `coachAfter`, `coachJudge`, `coachNote`, `coachCard`). The user
+    asked for it in so many words: to be told "right away when I
+    blundered and why and what would've been the better move and why",
+    to be able to "reverse and do that move", and to be told what a
+    move sets up. It is the third kind of game beside Rated and
+    Practice.
+    - Every move of yours is judged by the engine as it lands, before
+      the bot answers. The position is read while you think
+      (`coachAhead`: depth 14, four lines), so a verdict is usually
+      there within a second; a move that is not among the four is
+      searched alone to the same depth, like for like, as the review's
+      second look does.
+    - **What stops the game** (`hold`): a blunder, a missed quick mate,
+      and a mistake the coach can point at on the board (`clear`: one
+      of `explainMove`'s concrete sentences about the move played, or
+      a better move it can give a reason for). A mistake with nothing
+      to point at and an inaccuracy are shown and the game goes on,
+      because "this gives your opponent the better game. Better was
+      Qf5." is not worth a stop. A move that ends the game in a draw (stalemate) is
+      stopped before the game is over; checkmate is not judged.
+    - **Before a stop, one more look** (`COACH.deep`): the better move
+      and the move played side by side, four plies deeper. If that
+      look does not confirm it, the move is let off. A stop that is
+      wrong costs more than a second's wait. Do not remove it.
+    - The card: the verdict, the chance of winning before and after,
+      why, "Better was X" and what X is for, the punishing reply as a
+      red arrow, and two buttons: "Take it back" and "Keep (the
+      move)". After a take back the better move is a green arrow and
+      whatever is played next is judged again, so trying something
+      else is the point. Where the coach has no reason to give, it
+      shows the engine's next three plies and says they are the
+      engine's ("The engine expects: …"), not a reason.
+    - A move that is fine gets a line: "Best move" (it was the
+      engine's first choice) or "Good move", and what it does where
+      `moveAims` has something to say. After the deeper look a move
+      is never upgraded to "best".
+    - "Take back" on your own move rewinds your last move and the
+      reply, as often as you like.
+    - **Never rated** (`cur.practice` is set, so nothing rated can see
+      it), and left out of "Is it working?". It is reviewed like any
+      game. Every stopped position becomes a puzzle (`S.play.fix`,
+      one per position), taken back or not, and the theme of a move
+      taken back still counts toward "Train from your games" (`rec.cm`;
+      the review never sees a move that was taken back).
+    - The one-move net of a practice game is off here: the coach is
+      the same thing with an engine behind it, and two warnings about
+      one move is noise. The Look stays.
+    - **The bot must not think on the coach's time.** The coach
+      searches the position the bot is about to move in, deeper than
+      a weak bot looks, and leaves that in the engine's table; a
+      bot's search clears it first (`fresh` in `gameBotTurn`), or a
+      510-rated bot would be playing on a depth-14 reading.
+    - Leaving the game while it is stopped keeps the move: on return
+      the bot simply answers it.
+    - With no engine the game says so and offers a retry, as a rated
+      game does; a coach that fails on one move says nothing and the
+      game goes on.
+    - **Marked against Stockfish 16 at depth 18**, the same 24 games:
+      1,326 moves judged, every one read. 133 stops: 130 confirmed as
+      a mistake or worse, 3 smaller, **no false alarm**. 299 shown
+      without a stop, none of them a blunder. 894 let pass: no
+      blunder, 8 mistakes. The deeper look let 27 moves off, one
+      wrongly. The better move was not near enough the best 5 times.
+      126 puzzles: 2 weak answers, 3 weak alternatives. 0 of 2 mate
+      claims wrong. Of 342 sentences about material, 8 were flagged,
+      and of 204 about what a move is for, 8. Read one by one, most
+      are the checker being stricter than the sentence (a piece "out
+      of danger" that is later traded evenly, a threat judged with a
+      free move the other side never gets) or positions already lost;
+      two were real and became a rule (`takenElsewhere`), and one is
+      true on its square and loses to a mate two moves on, which is
+      past what this counts. A further 12 games after that rule: 77 stops, 76 confirmed, 1 smaller, no false alarm,
+      no blunder let pass; 3 of 151 and 4 of 84 flagged, none of them
+      wrong on reading. A verdict took 0.5 to 1.8 seconds in the
+      sandbox. Earlier runs are how the other rules were found: a
+      stop on a quiet endgame that was not a mistake (hence the second
+      look), four blunders shown without a stop because only the
+      better move had a reason (hence `clear` counts that), and the
+      fork and in-check clauses of "what a move is for".
+    - The limit is the same as the review's: one square, one move, one
+      reply. A piece that is "threatened" and cannot in fact be taken
+      because of a pin or a mate two moves on will still be called
+      threatened.
   - **"Is it working?"** (`playProgress`, the Play page, from two rated
     games on): the rating, and two counts over the last five rated
     games against the five before, costly moves (the review's verdicts)
