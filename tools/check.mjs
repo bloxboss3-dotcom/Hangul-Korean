@@ -497,7 +497,7 @@ else bad('index.html never registers the service worker');
   else {
     const c = { Math, console };
     try {
-      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, seeMove, moveMotifs, motifWords, secondLook, fixFrom, moveRisk, moveSlip, moveMiss, moveCheck, gameSlips, slipWords, threatOf, strikeOf, threatsBy, setupStory, strikeWant, setupStops, setupTold, SETUP_KINDS, setupDrawable, boardFacts, CH_POOL });', c);
+      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, seeMove, moveMotifs, motifWords, secondLook, fixFrom, moveRisk, moveSlip, moveMiss, moveCheck, gameSlips, slipWords, threatOf, strikeOf, threatsBy, setupStory, strikeWant, setupStops, setupTold, SETUP_KINDS, setupDrawable, boardFacts, blowsBy, holdsUp, moveAims, aimsText, coachNote, CH_POOL });', c);
       const before = fail.length, t = (cond, msg) => { if (!cond) bad('play: ' + msg); };
       // the ladder
       t(c.BOTS.length >= 6, 'fewer than six bots');
@@ -593,6 +593,77 @@ t(told('3r4/5pk1/5p2/1p1Nq2p/1P3Q2/7P/6PK/3R4 b - -', 'e5f4 d5f4 d8d1') === 'unb
       t(told('6k1/5p1p/4p3/4q3/3n4/2Q3P1/PP1N1P1P/6K1 b - -', 'd4e2 g1f1 e2c3') === 'direct |  | Ne2+ forks the king and the queen. After Kf1, Nxc3 takes the queen.', 'a direct is told, and is not a lesson');
       t(told('7r/4kpRp/2p2p1P/p1P1n3/Pp6/1B6/5PP1/6K1 w - -', 'f2f4 e5d7 g7f7') === 'push |  | f4 attacked the knight, and it went to d7. Then Rxf7+ skewers the king and the knight.', 'a push is told, and is not a lesson');
       t(told('r4rk1/6p1/1p1p1n1p/pPpPp2R/Pn2PqP1/1Q3P2/1P1R4/2KB1N2 w - -', 'h5f5 f6d7 f5f4') === 'trap |  | Rf5 attacked the queen, and every square it could go to loses it. Then Rxf4 wins the queen for a rook.', 'a trap is told, and is not a lesson');
+      /* What a move is for (moveAims): the reason the coach gives for
+         the better move, and for a good one of yours. One position for
+         each thing it can say, small enough to check by looking. */
+      const aim = (fen, u, pv, ply, theirs) => { const q = c.Chess.parse(fen), m = c.Chess.find(q, u), tx = c.aimsText(c.moveAims(q, m, pv ? pv.split(' ') : null, ply), theirs); return tx.says || tx.ing; };
+      const SCH = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 0 1', SCB = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1';
+      const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+      [
+        [SCH, 'd1h5', 'threatens checkmate (Qxf7#)', 'a threat of mate'],
+        ['r3k3/8/8/8/8/8/8/4KB2 w - - 0 1', 'f1g2', 'threatens the rook on a8 (Bxa8)', 'a threat to a piece, said once though two moves aim at it'],
+        ['r3k3/8/8/8/8/2N5/8/4K3 w - - 0 1', 'c3b5', 'threatens Nc7+, forking the king and the rook', 'a threat of a fork'],
+        ['2k4r/8/8/8/1b6/8/8/3Q2K1 w - - 0 1', 'd1d4', 'threatens two things at once: the rook on h8 (Qxh8+) and the bishop on b4 (Qxb4)', 'two threats at two pieces'],
+        ['1r4k1/5ppp/8/8/8/8/4R3/4R1K1 w - - 0 1', 'e2e8', 'leaves them one move, Rxe8, and then Rxe8# is checkmate', 'one legal reply, then a blow'],
+        ['r3k3/8/8/8/R7/8/8/6K1 b - - 0 1', 'a8b8', 'moves your rook out of danger', 'a threatened piece moved away'],
+        ['r3k3/8/8/2n5/R7/8/8/6K1 b - - 0 1', 'c5a4', 'takes the piece that was attacking your rook', 'the attacker taken'],
+        ['r7/2k5/8/8/R7/8/8/6K1 b - - 0 1', 'c7b7', 'answers the threat to your rook on a8 (Rxa8)', 'a threatened piece guarded'],
+        // from test games: a queen check that "skewers the king and the queen" (queen for queen) or "the king and the rook" (a guarded rook) wins neither, so it is not given as a threat
+        ['2r4r/1p1qk3/3pp3/P1P2p1p/4P2P/1b3PNB/4Q1K1/6NR w - - 0 1', 'e2b2', 'threatens the bishop on b3 (Qxb3)', 'a skewer that wins nothing left unsaid'],
+        ['3r3r/1p1q4/3ppkp1/P4P1p/2P1P2P/1b2QPNB/6K1/6NR w - - 0 1', 'f5e6', 'threatens the queen on d7 (exd7)', 'a skewer that wins nothing left unsaid'],
+        ['rnbqkbnr/1p1p3p/2p1p3/p3Npp1/2P5/N3P3/PP1P1PPP/R1BQKB1R w KQkq a6 0 1', 'd1h5', 'leaves them one move, Ke7, and then Nf7 forks the queen and the rook', 'one legal reply, then a fork that holds'],
+        [SCB, 'g7g6', 'stops the checkmate (Qxf7#) and threatens the queen on h5 (gxh5)', 'a mate stopped with a threat'],
+        [SCB, 'd8e7', 'stops the checkmate (Qxf7#)', 'a mate stopped'],
+        [START, 'e2e4', 'putting a pawn in the centre', 'a centre pawn', 0],
+        [START, 'g1f3', 'bringing a piece out', 'a piece brought out', 0],
+        [START, 'e2e3', 'letting your bishop on f1 out', 'a bishop let out', 0],
+        [START, 'c2c4', '', 'a move with nothing to say about it', 0],
+        [START, 'a2a3', '', 'a move with nothing to say about it', 0],
+        ['r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1', 'e1g1', 'castling', 'castling', 6],
+        ['8/pppp1pkp/6p1/8/8/8/PPPP1PPP/3R2K1 w - - 0 1', 'd1e1', 'putting a rook on the open e-file', 'a rook on an open file']
+      ].forEach(([fen, u, wantS, what, ply]) => { const got = aim(fen, u, null, ply); t(got === wantS, `what a move is for, ${what}: ${u} said "${got}"`); });
+      // the engine's next two plies, read as a set-up and always said as an "if"
+      [
+        ['8/8/4k3/5R2/3PK3/8/8/r7 b - - 0 1', 'a1e1 e4f4 e1f1', 'drives the king toward f4: if Kf4, Rf1+ skewers the king and the rook'],
+        ['8/2r4p/3k2p1/4R1P1/2PK4/6P1/8/8 b - - 0 1', 'c7c4 d4c4 d6e5', 'drags the king away from guarding e5: if Kxc4, Kxe5 takes the rook'],
+        ['3r4/5pk1/5p2/1p1Nq2p/1P3Q2/7P/6PK/3R4 b - - 0 1', 'e5f4 d5f4 d8d1', 'pulls the knight off the d-file: if Nxf4, Rxd1 takes the rook'],
+        ['8/4r3/4nk2/4R1p1/6P1/8/6K1/4R3 b - - 0 1', 'e6f4 g2f3 e7e5', 'moves your knight out of the way: if Kf3, Rxe5 takes the rook for nothing'],
+        // where the first move already makes a threat, or leaves one reply, that is what is said: it does not depend on their answer
+        ['8/p2r2pn/4Np1p/1k3P2/N2R2nP/P7/1PP5/1K6 b - - 0 1', 'd7d4 e6d4 b5a4', 'threatens the knight on a4 (Kxa4)'],
+        ['6k1/5pP1/p3q2p/8/1p2B1RP/2p3PK/8/8 w - - 0 1', 'e4h7 g8h7 g7g8q', 'leaves them one move, Kxh7, and then g8=Q# is checkmate'],
+        ['r3k2r/pp4pp/2pb1q2/7b/4p3/1P4PP/P1PNPP2/R2Q1RK1 w kq - 0 1', 'd2e4 f6e5 e4d6', 'threatens two things at once: the queen on f6 (Nxf6+) and the bishop on d6 (Nxd6+)'],
+        // a queen that skewers a king and a guarded bishop wins nothing, so it is no reason for a move
+        ['2b4r/rp4kp/2p2np1/p3p3/1P2Nq2/2QPP2P/P1P3B1/R1BK2NR b - - 0 1', 'f6e4 g2e4 f4f1', '']
+      ].forEach(([fen, line, wantS]) => { const got = aim(fen, line.split(' ')[0], line); t(got === wantS, `what a move sets up: ${line} said "${got}"`); });
+      t(aim('r3k3/8/8/8/8/2N5/8/4K3 w - - 0 1', 'c3b5', null, null, true) === 'threatens Nc7+, forking your king and your rook'
+        && aim('1r4k1/5ppp/8/8/8/8/4R3/4R1K1 w - - 0 1', 'e2e8', null, null, true) === 'leaves you one move, Rxe8, and then Rxe8# is checkmate'
+        && aim(SCB, 'd8e7', null, null, true) === '', 'told of the other side\'s move, it is "your" pieces, and only a threat or a forced line is said');
+      // the engine's own line takes the piece a move later: it is not called out of danger (the bishop checks and wins the rook)
+      t(aim('r3k3/8/8/8/R7/3B4/8/6K1 b - - 0 1', 'a8a4', 'a8a4 d3b5 e8e7 b5a4') === '' && aim('r3k3/8/8/8/R7/3B4/8/6K1 b - - 0 1', 'a8b8', 'a8b8 g1g2') === 'moves your rook out of danger', 'a piece that steps out of one attack into another is not out of danger');
+      /* The coach's verdict on one move, from the lines of one search. */
+      {
+        const G1 = c.replayGame(['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6'], START);     // walks into Qxf7#
+        const mate = [{ move: 'g7g6', pv: ['g7g6', 'h5f3'], cp: 20, d: 14 }, { move: 'd8e7', pv: ['d8e7'], cp: 0, d: 14 }, { move: 'g8f6', pv: ['g8f6', 'h5f7'], mate: -1, d: 14 }];
+        const n1 = c.coachNote(G1, 5, mate);
+        t(n1.sure && n1.kind === 'blunder' && n1.hold && n1.clear && n1.why === 'This allows checkmate at once: Qxf7#.' && n1.better === 'Better was g6. It stops the checkmate (Qxf7#) and threatens the queen on h5 (gxh5).' && n1.reply === 'h5f7' && n1.fix && n1.fix.moves[0] === 'g7g6',
+          'the coach should stop a move that allows mate and say what was better and why: ' + JSON.stringify([n1.kind, n1.hold, n1.why, n1.better]));
+        const G2 = c.replayGame(['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g7g6'], START);
+        const n2 = c.coachNote(G2, 5, mate);
+        t(n2.kind === 'best' && !n2.hold && n2.does === 'stops the checkmate (Qxf7#) and threatens the queen on h5 (gxh5)' && !n2.why && !n2.fix, 'the best move gets a line and no stop: ' + JSON.stringify([n2.kind, n2.does]));
+        // a mistake with nothing to point at is shown, and the game goes on; a blunder stops whatever the reason
+        const G3 = c.replayGame(['e2e4', 'e7e5', 'a2a3'], START), quiet = d => [{ move: 'g1f3', pv: ['g1f3', 'b8c6'], cp: 30, d: 14 }, { move: 'a2a3', pv: ['a2a3', 'g8f6', 'b1c3'], cp: 30 - d, d: 14 }];
+        const n3 = c.coachNote(G3, 2, quiet(120)), n4 = c.coachNote(G3, 2, quiet(260)), n5 = c.coachNote(G3, 2, quiet(70));
+        t(n3.kind === 'mistake' && !n3.clear && !n3.hold && !n3.fix && n3.better === 'Better was Nf3, bringing a piece out.', 'a mistake with no reason to point at does not stop the game: ' + JSON.stringify([n3.kind, n3.hold, n3.why, n3.better]));
+        t(n4.kind === 'blunder' && n4.hold && n4.line.join(' ') === 'Nf6 Nc3', 'a blunder stops the game, with the engine\'s line when there is nothing to point at: ' + JSON.stringify([n4.kind, n4.hold, n4.line]));
+        t(n5.kind === 'inacc' && !n5.hold && !n5.fix, 'an inaccuracy is told and does not stop the game: ' + n5.kind);
+        // a move that could not be read gets no verdict
+        const n6 = c.coachNote(G3, 2, [{ move: 'g1f3', pv: ['g1f3'], cp: 30, d: 14 }]);
+        t(!n6.sure && !n6.hold && n6.kind === 'good' && n6.bestSan === 'Nf3', 'a move the engine did not read gets no verdict: ' + JSON.stringify([n6.sure, n6.kind]));
+        // the deeper pair decides: a stop it does not confirm is let off
+        const n7 = c.coachNote(G3, 2, quiet(260), [{ move: 'g1f3', pv: ['g1f3', 'b8c6'], cp: 25, d: 18 }, { move: 'a2a3', pv: ['a2a3', 'g8f6'], cp: 10, d: 18 }]);
+        const n8 = c.coachNote(G3, 2, quiet(260), [{ move: 'a2a3', pv: ['a2a3', 'g8f6'], cp: 30, d: 18 }, { move: 'g1f3', pv: ['g1f3', 'b8c6'], cp: 25, d: 18 }]);
+        t(n7.kind === 'good' && !n7.hold && n8.kind === 'good' && !n8.hold, 'a deeper look that finds the move fine lets it off: ' + n7.kind + ' ' + n8.kind);
+      }
       t(story('8/8/8/8/8/8/8/K6k', 'a1a2') === null, 'a line that is not two moves long has no story');
       t(c.SETUP_KINDS.length === 8 && !c.SETUP_KINDS.includes('direct') && !c.SETUP_KINDS.includes('push'), 'only the eight kinds with an obstacle to draw are lessons');
       if (existsSync(root + 'data/chess-setups.json')) {
