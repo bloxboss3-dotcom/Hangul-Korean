@@ -435,6 +435,9 @@ if (existsSync(root + 'audio/manifest.json') && sandbox.KO_CONVERSATIONS) {
       // the threat positions are a second file with three more fields a row (checked further down)
       if (existsSync(root + 'data/chess-threats.json')) Object.assign(db, JSON.parse(readFileSync(root + 'data/chess-threats.json', 'utf8')).pools);
       else bad('data/chess-threats.json is missing');
+      // and the setup positions a third, with one more field: which of the four lessons a row belongs to
+      if (existsSync(root + 'data/chess-setups.json')) Object.assign(db, JSON.parse(readFileSync(root + 'data/chess-setups.json', 'utf8')).pools);
+      else bad('data/chess-setups.json is missing');
       const pctx = {};
       vm.runInNewContext(poolTbl[0] + ';this.CH_POOL = CH_POOL;', pctx);
       let rows = 0, wrong = 0;
@@ -445,7 +448,7 @@ if (existsSync(root + 'audio/manifest.json') && sandbox.KO_CONVERSATIONS) {
         let last = 0;
         db[key].forEach((row, i) => {
           const f = row.split('|'); rows++;
-          if (f.length !== (key === 'threat' ? 9 : 6)) return flunk2(`${key} row ${i}: malformed`);
+          if (f.length !== (key === 'threat' ? 9 : key === 'setup' ? 7 : 6)) return flunk2(`${key} row ${i}: malformed`);
           if (+f[3] < last) flunk2(`${key} row ${i}: not in rating order`);
           last = +f[3];
           let pos = Chess.parse(f[0] + ' 0 1');
@@ -494,7 +497,7 @@ else bad('index.html never registers the service worker');
   else {
     const c = { Math, console };
     try {
-      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, seeMove, moveMotifs, motifWords, secondLook, fixFrom, moveRisk, moveSlip, moveMiss, moveCheck, gameSlips, slipWords, threatOf, CH_POOL });', c);
+      vm.runInNewContext(eng[0] + core[1] + poolTbl[0] + ';Object.assign(this, { Chess, BOTS, botPick, botFor, playRate, rankOf, RANKS, PLAY_TAGS, replayGame, gameOver, judgeGame, explainMove, seeMove, moveMotifs, motifWords, secondLook, fixFrom, moveRisk, moveSlip, moveMiss, moveCheck, gameSlips, slipWords, threatOf, strikeOf, threatsBy, setupStory, strikeWant, setupStops, setupTold, SETUP_KINDS, setupDrawable, boardFacts, CH_POOL });', c);
       const before = fail.length, t = (cond, msg) => { if (!cond) bad('play: ' + msg); };
       // the ladder
       t(c.BOTS.length >= 6, 'fewer than six bots');
@@ -571,6 +574,61 @@ else bad('index.html never registers the service worker');
         });
         if (!wrongT) ok(`${rows.length} threat positions agree with the app's one-move look, move for move`);
       }
+      /* How a play was set up. The sentences are facts about squares, so
+         a handful are pinned here word for word, with the cases where the
+         reader must say nothing; then every position in the setup file is
+         read again and has to come out as the lesson it was filed under. */
+      const story = (fen, line) => c.setupStory(c.Chess.parse(fen + ' 0 1'), line.split(' '));
+      const told = (fen, line) => { const st = story(fen, line); return st && st.kind ? [st.kind, c.SETUP_KINDS.includes(st.kind) ? `You want ${c.strikeWant(st)}. ${c.setupStops(st)}` : '', c.setupTold(st)].join(' | ') : ''; };
+t(told('3r4/5pk1/5p2/1p1Nq2p/1P3Q2/7P/6PK/3R4 b - -', 'e5f4 d5f4 d8d1') === 'unblock | You want to win the rook on d1. Their knight on d5 is in the way. | Qxf4+ pulled the knight off the d-file. Then Rxd1 takes the rook.', 'an unblock is read and told');
+      t(told('8/p2r2pn/4Np1p/1k3P2/N2R2nP/P7/1PP5/1K6 b - -', 'd7d4 e6d4 b5a4') === 'remove | You want to win the knight on a4. a4 is guarded only by the rook on d4. | Rxd4 took the rook that guarded a4. Then Kxa4 takes the knight.', 'a remove is read and told');
+      t(told('8/2r4p/3k2p1/4R1P1/2PK4/6P1/8/8 b - -', 'c7c4 d4c4 d6e5') === 'deflect | You want to win the rook on e5. e5 is guarded only by the king on d4. | Rxc4+ dragged the king away from guarding e5. Then Kxe5 takes the rook.', 'a deflect is read and told');
+      t(told('6k1/5pP1/p3q2p/8/1p2B1RP/2p3PK/8/8 w - -', 'e4h7 g8h7 g7g8q') === 'lure | You want checkmate by making a queen on g8. The king has to be on h7 first. | Bh7+ pulled the king onto h7. Then g8=Q# is checkmate.', 'a lure is read and told');
+      t(told('r3k2r/pp4pp/2pb1q2/7b/4p3/1P4PP/P1PNPP2/R2Q1RK1 w kq -', 'd2e4 f6e5 e4d6') === 'two | You want to win the bishop on d6. A single threat can be answered. Find the move that makes a second one as well. | After Nxe4 there were two threats: the queen on f6 and the bishop on d6. Qe5 answered the first. Then Nxd6+ takes the bishop for nothing.', 'a two is read and told');
+      t(told('8/4r3/4nk2/4R1p1/6P1/8/6K1/4R3 b - -', 'e6f4 g2f3 e7e5') === 'clear | You want to win the rook on e5. Your own knight on e6 is in the way. | Nf4+ moved your knight out of the way. Then Rxe5 takes the rook for nothing.', 'a clear is read and told');
+      t(told('8/8/4k3/5R2/3PK3/8/8/r7 b - -', 'a1e1 e4f4 e1f1') === 'chase | You want to skewer the king and the rook. The king has to be on f4 first. | Re1+ drove the king to f4. Then Rf1+ skewers the king and the rook.', 'a chase is read and told');
+      t(told('2r5/pq3pk1/1p4p1/3R3p/4pQ2/1P2P3/PR3PPP/6K1 b - -', 'c8c1 d5d1 c1d1') === 'block | You want checkmate with the rook on d1. The rook has to be on d1 first. | Rc1+ made the rook block on d1. Then Rxd1# is checkmate.', 'a block is read and told');
+      t(told('5rk1/1p3ppp/pq1Q1b2/8/8/1P3N2/P4PPP/3R2K1 b - -', 'f8d8 d6d8 f6d8') === '', 'nothing is said where no rule fits');
+      t(told('r2qr1k1/b1p2ppp/p5n1/P1p1p3/4P1n1/B2P2Pb/3NBP1P/RN1QR1K1 w - -', 'e2g4 h3g4 d1g4') === '', 'nothing is said where no rule fits');
+      t(told('6k1/5p1p/4p3/4q3/3n4/2Q3P1/PP1N1P1P/6K1 b - -', 'd4e2 g1f1 e2c3') === 'direct |  | Ne2+ forks the king and the queen. After Kf1, Nxc3 takes the queen.', 'a direct is told, and is not a lesson');
+      t(told('7r/4kpRp/2p2p1P/p1P1n3/Pp6/1B6/5PP1/6K1 w - -', 'f2f4 e5d7 g7f7') === 'push |  | f4 attacked the knight, and it went to d7. Then Rxf7+ skewers the king and the knight.', 'a push is told, and is not a lesson');
+      t(told('r4rk1/6p1/1p1p1n1p/pPpPp2R/Pn2PqP1/1Q3P2/1P1R4/2KB1N2 w - -', 'h5f5 f6d7 f5f4') === 'trap |  | Rf5 attacked the queen, and every square it could go to loses it. Then Rxf4 wins the queen for a rook.', 'a trap is told, and is not a lesson');
+      t(story('8/8/8/8/8/8/8/K6k', 'a1a2') === null, 'a line that is not two moves long has no story');
+      t(c.SETUP_KINDS.length === 8 && !c.SETUP_KINDS.includes('direct') && !c.SETUP_KINDS.includes('push'), 'only the eight kinds with an obstacle to draw are lessons');
+      if (existsSync(root + 'data/chess-setups.json')) {
+        const rows = JSON.parse(readFileSync(root + 'data/chess-setups.json', 'utf8')).pools.setup || [];
+        const GROUP = { lure: 1, chase: 1, block: 1, remove: 2, deflect: 2, clear: 3, unblock: 3, two: 4 };
+        const elsewhere = new Set();
+        for (const rs of Object.values(JSON.parse(readFileSync(root + 'data/chess-puzzles.json', 'utf8')).pools)) rs.forEach(r => elsewhere.add(r.split('|')[5]));
+        let wrongS = 0;
+        const flunkS = m => { if (wrongS++ < 10) bad('setup positions: ' + m); };
+        const ids = new Set(), per = [0, 0, 0, 0, 0], mid = [0, 0, 0, 0, 0];
+        rows.forEach((row, i) => {
+          const f = row.split('|'), id = f[5], g = +f[6];
+          if (ids.has(id)) flunkS(`${id} appears twice`); ids.add(id);
+          if (elsewhere.has(id)) flunkS(`${id} is also in another pool`);
+          const line = f[2].split(' ');
+          if (line.length !== 3) return flunkS(`${id}: not a two-move line`);
+          const st = story(f[0], f[2]);
+          if (!c.setupDrawable(st)) return flunkS(`${id}: the app cannot draw how this one was set up`);
+          if (GROUP[st.kind] !== g) flunkS(`${id}: filed under lesson ${g}, but the app reads it as "${st.kind}"`);
+          if (!c.strikeWant(st) || !c.setupStops(st) || !c.setupTold(st)) flunkS(`${id}: a sentence came out empty`);
+          per[g]++;
+          if (i >= Math.floor(rows.length * 0.3) && i < Math.floor(rows.length * 0.75)) mid[g]++;
+        });
+        // lessons 1 to 4 each draw eight from the first forty of their kind; lesson 5 draws two of each from the middle of the ladder
+        for (const g of [1, 2, 3, 4]) { if (per[g] < 40) flunkS(`only ${per[g]} positions for lesson ${g}`); if (mid[g] < 8) flunkS(`only ${mid[g]} mid-ladder positions of kind ${g} for the mixed lesson`); }
+        if (!wrongS) ok(`${rows.length} setup positions read the way they are filed (${per.slice(1).join(' / ')} for the four lessons)`);
+      }
+      /* The Look in a practice game: what there is to aim at, what to
+         mind, what is still to be brought out. Facts only. */
+      const facts = fen => { const f = c.boardFacts(c.Chess.parse(fen)); return [f.aim.map(x => x.text).join(' '), f.mind.map(x => x.text).join(' '), f.todo].join(' | '); };
+      t(facts('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1') === ' |  | Not out yet: knight b1, knight g1, bishop c1, bishop f1. You can still castle.', 'the starting position has nothing to aim at and everything still to bring out');
+      t(facts('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 1') === 'Their bishop on c4 is not guarded. |  | Not out yet: knight g8, bishop c8, bishop f8. You can still castle.', 'a loose bishop is something to aim at');
+      t(facts('6k1/5ppp/4p3/3n4/8/8/5PPP/3R2K1 w - - 0 1') === 'Their knight on d5 is guarded only by the pawn on e6. | Your rook on d1 is not guarded. | ', 'a piece with one guard is named with its guard');
+      t(facts('6rk/6pp/8/8/8/8/8/R5K1 w - - 0 1') === 'Their king has no square to move to. |  | ', 'a boxed-in king is something to aim at');
+      t(facts('r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1').includes('| They threaten checkmate: Qxf7#. |'), 'the threat of mate comes first among the things to mind');
+      t(facts('3r2k1/5ppp/8/3r4/8/8/5PPP/3RR1K1 w - - 0 1') === 'Their rook on d5 is guarded only by the rook on d8. | Your rook on d1 can be taken: Rxd1. | ', 'a guard lined up behind is not missed, and a real threat is named');
       // how games end
       const over = (fen, keys, half) => c.gameOver(c.Chess.parse(fen), keys || {}, half || 0);
       t((over('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1') || {}).why === 'stalemate', 'stalemate is not seen');

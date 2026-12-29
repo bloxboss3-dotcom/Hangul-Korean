@@ -561,6 +561,12 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .gm-warn { margin-top: 10px; border-color: var(--warn); font-size: 14.5px; line-height: 1.45; }
 .gm-warn b { color: var(--warn); }
 .gm-warn .row { margin-top: 12px; }
+.gm-look { margin-top: 10px; font-size: 14px; line-height: 1.45; display: grid; gap: 10px; }
+.gm-look .gl { display: grid; gap: 3px; color: var(--tx); }
+.gm-look .gl-h { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--tx-dim); }
+.gm-look .gl-h i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.gm-look .gl-h i.want { border: 2px dashed #e2b93b; } .gm-look .gl-h i.stop { border: 2px solid var(--bad); }
+.gm-look .gl-foot { font-size: 12px; }
 .gm-promo { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .gm-promo .btn { width: 54px; height: 54px; padding: 5px; }
 .gm-promo .pc { width: 100%; height: 100%; display: block; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -611,6 +617,16 @@ p.sub { color: var(--tx-dim); margin: 0 0 14px; font-size: 13.5px; }
 .board .arrows line.bad { stroke: var(--bad); } .board .arrows marker.bad path { fill: var(--bad); }
 .board .arrows line.ok { stroke: #e2b93b; } .board .arrows marker.ok path { fill: #e2b93b; }
 .board .arrows line.dim { stroke: #8b95a7; } .board .arrows marker.dim path { fill: #8b95a7; }
+/* the play you want, before it can be played, and what stands in its way */
+.board .arrows line.want { stroke: #e2b93b; stroke-dasharray: .3 .2; } .board .arrows marker.want path { fill: #e2b93b; }
+.board .sq.mk-want::after, .board .sq.mk-stop::after { content: ''; position: absolute; inset: 3%; border-radius: 50%; z-index: 4; pointer-events: none; }
+.board .sq.mk-want::after { border: 3px dashed #e2b93b; }
+.board .sq.mk-stop::after { border: 3px solid var(--bad); }
+.teach-pts { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 7px; font-size: 14.5px; line-height: 1.4; color: var(--tx-dim); }
+.teach-pts b { color: var(--tx); }
+.pz-key { display: flex; gap: 14px; justify-content: center; width: min(100%, 440px); margin: 8px auto 0; font-size: 12px; color: var(--tx-dim); }
+.pz-key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.pz-key i.want { border: 2px dashed #e2b93b; } .pz-key i.stop { border: 2px solid var(--bad); }
 .today-play { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; }
 .pz-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between;
   width: min(100%, 440px); margin: 10px auto 0; font-size: 12.5px; color: var(--tx-dim); }
@@ -4562,6 +4578,19 @@ const CH_UNITS_A = [
         pattern: '',
         explain: "Your first move has to leave only replies that all lose to the same finish. Look at checks first, then at moves that take away the last squares the king has.",
         examples: []
+      },
+      {
+        id: 'g_setup', name: "Set it up",
+        pattern: '',
+        explain: "A strong move is rarely just sitting there. It is built, one move earlier. So work backwards: picture the play you would make if nothing stopped it (a fork, a mate, a piece you could take), then ask what stops it. There are only four answers, and each has its own cure.",
+        points: [
+          ['It is not there yet.', 'Pull the piece onto the square with a sacrifice, or drive it there with a check.'],
+          ['It is guarded.', 'Take the guard, or drag it away.'],
+          ['Something is in the way.', 'Move it off the line.'],
+          ['They can answer one threat.', 'Then make two with the same move.']
+        ],
+        after: 'The move that sets it up is nearly always a check, a capture or a threat, because those leave no choice.',
+        examples: []
       }
     ],
     vocab: [
@@ -4842,6 +4871,7 @@ const CH_UNITS_B = [
    database (CC0): tools/chess-pool.py picks 216 per idea, spread evenly from
    beginner to strong club level, and tools/check.mjs replays every one. */
 const CH_POOL = {
+  g_setup: ["setup", "Picture the play you want. See what stops it. Set it up."],
   g_develop: ["opening", "Your opponent broke an opening rule. Punish it."],
   g_scholar: ["attackingF2F7", "Attack the weak square beside the king."],
   g_scholar_def: ["defensiveMove", "You are under attack. Find the defence."],
@@ -11862,6 +11892,7 @@ function renderTeach(item) {
       <div style="font-size:21px;font-weight:650">${esc(item.name)}</div>
       ${boardOnly() ? '' : `<div class="rom" style="margin-top:6px">${esc(item.pattern)}</div>`}
       <div class="tip">${esc(item.explain)}</div>
+      ${item.points ? `<ol class="teach-pts">${item.points.map(([h, t]) => `<li><b>${esc(h)}</b> ${esc(t)}</li>`).join('')}</ol>${item.after ? `<p class="sub" style="margin:10px 0 0">${esc(item.after)}</p>` : ''}` : ''}
       ${item.puzzles || item.pool ? pzDemo(item) : ''}
       ${boardOnly() ? '' : item.examples.map(e => `<div class="ex"><div class="row"><div class="exko">${esc(e.ko)}</div>
         <button aria-label="Play audio" class="speak" style="width:30px;height:30px" data-speak="${esc(e.ko)}">${SPEAKER_SVG}</button></div>
@@ -14544,6 +14575,16 @@ document.addEventListener('click', e => {
   if (act === 'romtiles') { sess.romTiles = !sess.romTiles; render(); return; }
   if (act === 'pzhint') { pzHint(); return; }
   if (act === 'pzagain') { pzAgain(); return; }
+  if (act === 'setuprun') {
+    if (ITEMS[SETUP_ID] && !pzPool(ITEMS[SETUP_ID]).length) {
+      showToast(pzDbState === 'ready' && pzSetupState === 'failed' ? 'These positions have not downloaded yet. Connect once and try again.' : 'Still loading the positions. One moment.');
+      if (pzDbState === 'failed') pzLoadDb(); else if (pzSetupState === 'failed') pzLoadSetups();
+      return;
+    }
+    game = null; rv = null;
+    startLesson(SETUP_ID);
+    return;
+  }
   if (act === 'threatrun') {
     if (ITEMS[THREAT_ID] && !pzPool(ITEMS[THREAT_ID]).length) {
       showToast(pzDbState === 'ready' && pzThreatState === 'failed' ? 'These positions have not downloaded yet. Connect once and try again.' : 'Still loading the positions. One moment.');
@@ -14566,6 +14607,7 @@ document.addEventListener('click', e => {
   if (act === 'playcolor') { playState().color = arg; save(); render(); return; }
   if (act === 'playmode') { playState().mode = arg === 'practice' ? 'practice' : 'rated'; save(); render(); return; }
   if (act === 'warnback') { gameWarn(false); return; }
+  if (act === 'gamelook') { if (game) { game.look = game.look === game.ms.length ? -1 : game.ms.length; render(); } return; }
   if (act === 'warngo') { gameWarn(true); return; }
   if (act === 'playlevel') { const z = playState(); if (!z.n) { z.r = Math.max(100, parseInt(arg, 10) || 600); save(); } render(); return; }
   if (act === 'rvopen') { reviewOpen(arg); return; }
@@ -15664,6 +15706,7 @@ function boardHtml(pos, o) {
     if (o.last && o.last.includes(i)) cls += ' last';
     if (o.check === i) cls += ' chk';
     if (o.shake === i) cls += ' shake';
+    if (o.marks && o.marks[i]) cls += ' mk-' + o.marks[i];
     const dot = o.targets && o.targets.includes(i) ? `<i class="dot${p !== '' ? ' cap' : ''}"></i>` : '';
     const file = Math.floor(d / 8) === 7 ? `<em class="cf">${'abcdefgh'[c]}</em>` : '';
     const rank = d % 8 === 0 ? `<em class="cr">${8 - r}</em>` : '';
@@ -15678,7 +15721,7 @@ function boardHtml(pos, o) {
       : `<div class="${cls}">${rank}${file}${piece}</div>`);
   }
   const xy = i => { const d = o.flip ? 63 - i : i; return [d % 8 + 0.5, Math.floor(d / 8) + 0.5]; };
-  // an arrow is [from, to] and, for the review, a colour: 'bad', 'ok' or 'dim'
+  // an arrow is [from, to] and a kind: 'bad', 'ok' or 'dim' in the review, 'want' (dashed) for a move not yet possible
   const arrows = (o.arrows || []).map(([a, b, c]) => {
     const [x1, y1] = xy(a), [x2, y2] = xy(b);
     const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
@@ -15687,7 +15730,7 @@ function boardHtml(pos, o) {
   }).join('');
   const head = c => `<marker id="pzah${c ? '-' + c : ''}"${c ? ` class="${c}"` : ''} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.200" markerHeight="3.200" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker>`;
   return `<div class="board${o.flip ? ' flip' : ''}${o.live ? ' live' : ''}">${cells.join('')}${arrows ? `<svg class="arrows" viewBox="0 0 8 8" aria-hidden="true">
-      <defs>${['', 'bad', 'ok', 'dim'].map(head).join('')}</defs>${arrows}</svg>` : ''}</div>`;
+      <defs>${['', 'bad', 'ok', 'dim', 'want'].map(head).join('')}</defs>${arrows}</svg>` : ''}</div>`;
 }
 
 /* The line as it would be written down — the board and the notation are
@@ -15740,14 +15783,21 @@ function pzLine(pzl) {
      leaves something untaken, so "See the threat" is a pool of
      positions from real games where the other side has just made a
      threat and any safe move is the answer (threatSetup, further
-     down). Two of every eight mixed puzzles are these. */
+     down). Two of every eight mixed puzzles are these.
+   · And one idea is about the move before the strong move. A puzzle
+     shows the blow already there; a game does not. "Set it up" is a
+     pool of two-move positions (data/chess-setups.json) read by
+     setupStory: the coach draws the play wanted and what stops it, the
+     learner finds the move that removes the obstacle, and afterwards
+     the card says how it worked. The same reading explains every
+     two-move position in the other pools once it is solved. */
 let PZDB = null, pzDbState = 'idle';
 function pzLoadDb() {
   if (!COURSE.pools || pzDbState === 'loading' || pzDbState === 'ready') return;
   pzDbState = 'loading';
   fetch('./data/chess-puzzles.json')
     .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
-    .then(j => { PZDB = Object.assign(j.pools || {}, PZDB || {}); pzDbState = 'ready'; pzLoadThreats(); if (view === 'today' || view === 'path') render(); })
+    .then(j => { PZDB = Object.assign(j.pools || {}, PZDB || {}); pzDbState = 'ready'; pzLoadThreats(); pzLoadSetups(); if (view === 'today' || view === 'path') render(); })
     .catch(() => { pzDbState = 'failed'; if (view === 'today') render(); });
 }
 /* The threat positions are a second, smaller file (data/chess-threats.json,
@@ -15762,19 +15812,30 @@ function pzLoadThreats() {
     .then(j => { PZDB = Object.assign(PZDB || {}, j.pools || {}); pzThreatState = 'ready'; if (view === 'today' || view === 'path' || view === 'play') render(); })
     .catch(() => { pzThreatState = 'failed'; });
 }
+/* The same for the setup positions (data/chess-setups.json, built by
+   tools/chess-setup.py). */
+let pzSetupState = 'idle';
+function pzLoadSetups() {
+  if (!COURSE.pools || pzSetupState === 'loading' || pzSetupState === 'ready') return;
+  pzSetupState = 'loading';
+  fetch('./data/chess-setups.json')
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(j => { PZDB = Object.assign(PZDB || {}, j.pools || {}); pzSetupState = 'ready'; if (view === 'today' || view === 'path' || view === 'play') render(); })
+    .catch(() => { pzSetupState = 'failed'; });
+}
 const pzPool = item => (PZDB && item && item.pool && PZDB[item.pool]) || [];
 function pzRow(item, i) {
   const f = pzPool(item)[i].split('|');
   const row = { fen: f[0] + ' 0 1', pre: f[1], moves: f[2].split(' '), rating: +f[3], mate: f[4] === '1', id: f[5], i };
-  if (f.length > 6) {
+  if (item.pool === 'threat') {
     // a threat position: any safe move answers it, and a few are handed back
     row.def = true; row.alt = f[6] ? f[6].split(' ') : []; row.soft = { 0: f[7] ? f[7].split(' ') : [] };
-  }
+  } else if (f[6]) row.grp = +f[6];          // a setup position: which of the four obstacles it is about
   return row;
 }
 /* An idea whose positions have not downloaded cannot be given as a lesson. */
 const pzReady = item => !item.pool || pzDbState !== 'ready' || pzPool(item).length > 0 || (item.puzzles || []).length > 0;
-const THREAT_ID = 'G:g_threat';
+const THREAT_ID = 'G:g_threat', SETUP_ID = 'G:g_setup';
 /* The level a position for this idea is picked at. Threat positions have
    their own ladder and their own estimate: it is a different skill. */
 const pzTarget = item => item.pool === 'threat' ? pzState().dr - 200 : pzState().r - 220;
@@ -15838,12 +15899,23 @@ function pzLessonSteps(id, k) {
   if (pool.length) {
     const lo = Math.floor((k - 1) * pool.length / PZ_LESSONS), hi = Math.floor(k * pool.length / PZ_LESSONS);
     const want = Math.max(3, PZ_PER_LESSON - steps.filter(st => st.t === 'pz').length);
-    const all = [];
-    for (let i = lo; i < hi; i++) all.push(i);
     const seen = pzState().seen;
-    const unseen = all.filter(i => !seen[pool[i].split('|')[5]]);
-    shuffle(unseen.length >= want ? unseen : all).slice(0, want).sort((a, b) => a - b)
-      .forEach(i => steps.push({ t: 'pz', key: 'PZ:' + id + ':p' + i, id, pi: i }));
+    const take = (arr, n) => { const unseen = arr.filter(i => !seen[pool[i].split('|')[5]]); return shuffle(unseen.length >= n ? unseen : arr).slice(0, n); };
+    let chosen;
+    if (item.pool === 'setup') {
+      /* Cut by what stands in the way, not by rating: one lesson for each
+         of the four obstacles on its easier positions, then a fifth that
+         mixes them and no longer says which. */
+      const idx = pool.map((_, i) => i), grp = i => +pool[i].split('|')[6];
+      const mid = idx.slice(Math.floor(pool.length * 0.3), Math.floor(pool.length * 0.75));
+      chosen = k <= 4 ? take(idx.filter(i => grp(i) === k).slice(0, 40), want)
+        : [1, 2, 3, 4].flatMap(g => take(mid.filter(i => grp(i) === g), Math.ceil(want / 4))).slice(0, want);
+    } else {
+      const all = [];
+      for (let i = lo; i < hi; i++) all.push(i);
+      chosen = take(all, want);
+    }
+    chosen.sort((a, b) => a - b).forEach(i => steps.push({ t: 'pz', key: 'PZ:' + id + ':p' + i, id, pi: i }));
   }
   const pz = steps.filter(st => st.t === 'pz');
   pz.forEach((st, j) => { st.pos = j; st.of = pz.length; st.lesson = k; });
@@ -15947,8 +16019,11 @@ function makeFreePuzzle(step) {
   }
   if (step.pi != null) {
     // the coach names the piece for the first three of an early lesson, then only the idea
+    const setup = item.pool === 'setup';
     return makeBoardExercise(ex, null, pzRow(item, step.pi), {
-      mixed: !!step.mixed, pieceHint: !step.mixed && (step.lesson || 9) <= 2 && (step.pos || 0) < 3
+      mixed: !!step.mixed, pieceHint: !setup && !step.mixed && (step.lesson || 9) <= 2 && (step.pos || 0) < 3,
+      // a setup lesson draws the picture for its first five positions and then stops
+      lesson: step.mixed ? 0 : step.lesson || 0, picture: setup && !step.mixed && (step.lesson || 9) <= 4 && (step.pos || 0) < 5
     });
   }
   const base = step.key.replace(/:again$/, '');
@@ -15979,8 +16054,43 @@ function makeBoardExercise(ex, card, pzl, opts) {
     piece: opts.pieceHint ? PIECE_NAME[(pos.b[Chess.idx(first.slice(0, 2))] || 'p').toLowerCase()] : ''
   };
   if (pzl.def) threatSetup(ex, opts);
+  else if (pzl.id && pzl.moves.length === 3) storySetup(ex, Object.assign({ picture: !!card && reps < 3 && item.pool === 'setup' }, opts));
   return ex;
 }
+
+/* A two-move position. What the first move changed so that the second
+   one works is read off the board (setupStory), and it is used three
+   ways: the card says it once the position is solved; where the coach
+   is teaching it, the play wanted and what stops it are drawn before
+   the first move ("the picture"); and anywhere else the picture is the
+   first hint, ahead of the arrow. */
+const SETUP_GOAL = [
+  '',
+  'A piece is not on its square yet. Pull it there, or drive it there.',
+  'The square you need is guarded. Take the guard, or drag it away.',
+  'Something is in the way. Clear the line.',
+  'One threat can be answered. Make two with one move.'
+];
+function storySetup(ex, opts) {
+  const z = ex.pz, st = setupStory(z.pos, z.pzl.moves);
+  if (!st || !st.kind) return;
+  z.story = st;
+  ex.why = setupTold(st);
+  if (!setupDrawable(st)) return;
+  z.canPic = true;
+  z.pic = z.coachedPic = !!opts.picture;
+  if (ex.item.pool === 'setup' && opts.lesson >= 1 && opts.lesson <= 4 && SETUP_GOAL[z.pzl.grp]) z.goal = SETUP_GOAL[z.pzl.grp];
+}
+/* What the picture puts on the board: gold where the play is wanted,
+   red on what stops it. */
+function setupMarks(st) {
+  const mk = {};
+  if (!st.same) mk[st.m2.to] = 'want';
+  if (['lure', 'chase', 'block'].includes(st.kind)) mk[st.sq] = 'want';
+  else if (st.from != null) mk[st.from] = 'stop';
+  return mk;
+}
+const setupPicture = st => `You want ${strikeWant(st)}. ${setupStops(st)}${st.kind === 'two' ? '' : ' Set it up.'}`;
 
 /* A threat position. The other side has just made a quiet move that
    threatens to take something or to mate, and any move that does not lose
@@ -16005,7 +16115,8 @@ function threatSetup(ex, opts) {
 
 function pzCoach(z) {
   if (z.coached) return z.pzl.say[Math.min(z.pzl.say.length - 1, Math.floor(z.step / 2))];
-  if (z.step >= 2) return z.pzl.mate ? 'Finish it.' : 'Keep going.';
+  if (z.step >= 2) return z.canPic ? 'Now land it.' : z.pzl.mate ? 'Finish it.' : 'Keep going.';
+  if (z.pic) return setupPicture(z.story);
   if (z.mixed && !z.named) return 'Your move. Find the best one.';
   if (z.pzl.def) return z.goal + (z.piece ? ` Look after your ${z.piece}.` : '');
   return z.goal + (z.piece ? ' Use your ' + z.piece + '.' : '');
@@ -16022,9 +16133,13 @@ function renderBoardExercise(ex) {
     ? [[Chess.idx(want.slice(0, 2)), Chess.idx(want.slice(2, 4))]] : [];
   // the threat, in red, once it has been asked for or walked into
   if (z.threat && (z.showThreat || shown) && !z.fail && !z.done) arrows.unshift([z.threat.m.from, z.threat.m.to, 'bad']);
+  // the picture: the play wanted (dashed, it cannot be played yet) and what stops it
+  const pic = z.pic && z.step === 0 && !z.done ? z.story : null;
+  if (pic && pic.same) arrows.unshift([pic.m2.from, pic.m2.to, 'want']);
+  const marks = pic ? setupMarks(pic) : null;
   const board = boardHtml(z.pos, {
     flip: z.flip, live: !done && (!z.busy || !!(z.fail && z.fail.shown)), sel: z.sel, targets: z.targets, last: z.last,
-    check: k, arrows, anim: z.anim, shake: z.shake
+    check: k, arrows, anim: z.anim, shake: z.shake, marks
   });
   z.anim = null; z.shake = null;          // each plays once, on the render where it happened
   const steps = Math.ceil(z.pzl.moves.length / 2);
@@ -16033,9 +16148,10 @@ function renderBoardExercise(ex) {
       <span class="pz-side"><i class="${z.flip ? 'b' : 'w'}"></i>You play ${side}${steps > 1 ? ` · move ${Math.min(steps, Math.floor(z.step / 2) + 1)} of ${steps}` : ''}</span>
       ${z.msg && !done ? `<span class="pz-msg">${esc(z.msg)}</span>` : ''}
     </div>
+    ${pic && !done ? `<div class="pz-key"><span><i class="want"></i>the play you want</span>${Object.values(marks).includes('stop') ? '<span><i class="stop"></i>what stops it</span>' : ''}</div>` : ''}
     ${done ? '' : z.fail ? `<div class="card gm-warn pz-fail"><p style="margin:0"><b>${esc(z.fail.head)}</b> ${esc(z.fail.text)}</p>
       <div class="row"><button class="btn primary" data-act="pzagain">Try again</button></div></div>` : `<div class="row" style="margin-top:10px">
-      <button class="btn ghost" data-act="pzhint" ${z.arrow ? 'disabled' : ''}>${z.mixed && !z.named ? 'Name the idea' : z.threat && !z.showThreat ? 'Show the threat' : 'Hint'}</button>
+      <button class="btn ghost" data-act="pzhint" ${z.arrow ? 'disabled' : ''}>${z.mixed && !z.named ? 'Name the idea' : z.threat && !z.showThreat ? 'Show the threat' : z.canPic && !z.pic && z.step === 0 ? 'Show the picture' : 'Hint'}</button>
       <button class="btn ghost" data-act="giveup">Show me</button>
       ${sess.hinted && !ex.free ? '<span class="faint" style="font-size:12px">hint used — grades as hard at best</span>' : ''}
     </div>`}`;
@@ -16097,8 +16213,17 @@ function pzTry(m) {
   if (soft) z.msg = z.pzl.def ? 'That meets the threat, but the engine finds it loses ground another way. Try another move.' : 'That works too, but it is not the move this one is about. Look again.';
   else {
     z.wrongs++;
-    z.msg = z.wrongs >= 2 ? 'Not that one. Follow the arrow.' : 'Not that one. Look again.';
-    if (z.wrongs >= 2) z.arrow = true;
+    /* On a two-move position the natural wrong move is the right idea a
+       move early: the blow itself, before it works. That is said, with
+       what stops it. Any other first miss brings up the picture, which
+       teaches more than an arrow; the second brings the arrow. */
+    const st = z.canPic && z.step === 0 ? z.story : null;
+    const early = !!st && st.same && m.from === st.m2.from && m.to === st.m2.to;
+    if (z.wrongs >= 2) { z.arrow = true; z.msg = 'Not that one. Follow the arrow.'; }
+    else if (early) z.msg = 'Not yet. ' + setupStops(st);
+    else if (st && !z.pic) z.msg = 'Not that one. Look at what you want, and what stops it.';
+    else z.msg = 'Not that one. Look again.';
+    if (st) { z.pic = true; z.named = true; }
     Sfx.play('wrong');
   }
   z.shake = m.from;
@@ -16142,6 +16267,7 @@ function pzHint() {
   if (z.fail) return;
   if (z.mixed && !z.named) z.named = true;
   else if (z.threat && !z.showThreat) z.showThreat = true;
+  else if (z.canPic && !z.pic && z.step === 0) z.pic = true;
   else z.arrow = true;
   sess.hinted = true;
   render();
@@ -16165,7 +16291,8 @@ function pzFinish() {
       const expect = 1 / (1 + Math.pow(10, (z.pzl.rating - ps.dr) / 400));
       ps.dr = Math.max(400, Math.min(1700, ps.dr + (ps.dn < 30 ? 40 : 24) * (got - expect)));
       if (!(ex.pzStep && ex.pzStep.retry)) { ps.dn++; if (got === 1) ps.dok++; }
-    } else {
+    } else if (!z.coachedPic) {
+      // (a position the coach drew the picture on says nothing about the learner's level, so it is left out)
       const expect = 1 / (1 + Math.pow(10, (z.pzl.rating - ps.r) / 400));
       ps.r = Math.max(400, Math.min(2800, ps.r + (ps.n < 30 ? 40 : 24) * (got - expect)));
       if (ps.r > ps.peak) ps.peak = ps.r;
@@ -16195,7 +16322,9 @@ function pzFinish() {
 /* The teaching card's board: the first position of the idea, with the key
    move drawn on it. A worked example before the first puzzle. */
 function pzDemo(item) {
-  const pzl = (item.puzzles && item.puzzles[0]) || (pzPool(item).length ? Object.assign(pzRow(item, 0), { say: [item.poolGoal] }) : null);
+  // the setup idea opens on "it is guarded: take the guard", the plainest of the four
+  const first = item.pool === 'setup' ? Math.max(0, pzPool(item).findIndex(r => r.split('|')[6] === '2')) : 0;
+  const pzl = (item.puzzles && item.puzzles[0]) || (pzPool(item).length ? Object.assign(pzRow(item, first), { say: [item.poolGoal] }) : null);
   if (!pzl) return '';
   const pos = Chess.parse(pzl.fen);
   const m = pzl.moves[0];
@@ -16203,6 +16332,13 @@ function pzDemo(item) {
   const th = pzl.def ? threatOf(pos) : null;
   if (th) arrows.unshift([th.m.from, th.m.to, 'bad']);
   const last = pzl.def ? [Chess.idx(pzl.pre.slice(0, 2)), Chess.idx(pzl.pre.slice(2, 4))] : null;
+  // a two-move position is shown the way it is taught: the play wanted, what stops it, and the move that sets it up
+  const st = item.pool === 'setup' && pzl.id && pzl.moves.length === 3 ? setupStory(pos, pzl.moves) : null;
+  if (setupDrawable(st)) {
+    if (st.same) arrows.unshift([st.m2.from, st.m2.to, 'want']);
+    return `<div class="pz-demo">${boardHtml(pos, { flip: pos.turn === 'b', arrows, marks: setupMarks(st) })}
+      <div class="faint" style="font-size:12.5px;margin-top:8px;text-align:center">${esc(`You want ${strikeWant(st)}. ${setupStops(st)}`)}<br>${esc(setupTold(st))}</div></div>`;
+  }
   return `<div class="pz-demo">${boardHtml(pos, { flip: pos.turn === 'b', arrows, last })}
     <div class="faint" style="font-size:12.5px;margin-top:8px;text-align:center">${esc(th ? 'Red is what their last move threatens. Green is one safe answer.' : pzl.say[0])}${boardOnly() || !pzl.san ? '' : ` <span style="font-family:var(--mono)">${esc(pzl.san[0])}</span>`}</div></div>`;
 }
@@ -16386,7 +16522,8 @@ function seeMove(pos, m) {
 const aPiece = (k, your) => (your ? 'your ' : k === 'q' || k === 'k' ? 'the ' : 'a ') + PLAY_PIECE[k];
 
 /* What a move is, tactically, from the mover's side, in the names the
-   lessons use, with the pieces involved: [{ k: 'fork', a, b }, ...].
+   lessons use, with the pieces involved and the squares they stand on:
+   [{ k: 'fork', a, b, sq: [..] }, ...].
    Geometry only, and only when the piece that moved cannot simply be
    taken or traded off where it lands: a fork by a knight that is
    captured next move is not one. */
@@ -16411,7 +16548,7 @@ function moveMotifs(pos, m) {
     const hit = [];
     for (let i = 0; i < 64; i++) if (after.b[i] !== '' && Chess.side(after.b[i]) === them && attacksSq(after, m.to, i) && worth(i, mv)) hit.push(i);
     hit.sort((x, y) => rank(y) - rank(x));
-    if (hit.length >= 2) out.push({ k: 'fork', a: kindAt(hit[0]), b: kindAt(hit[1]) });
+    if (hit.length >= 2) out.push({ k: 'fork', a: kindAt(hit[0]), b: kindAt(hit[1]), sq: [hit[0], hit[1]] });
   }
   // pin and skewer: two enemy pieces in a row on a line this piece now holds
   if (sound && 'brq'.includes(kind)) {
@@ -16426,8 +16563,8 @@ function moveMotifs(pos, m) {
       }
       if (seen.length < 2 || kindAt(seen[0]) === 'p') continue;
       const fa = rank(seen[0]), fb = rank(seen[1]);
-      if (fb > fa && (kindAt(seen[1]) === 'k' || fb > mv) && !out.some(x => x.k === 'pin')) out.push({ k: 'pin', a: kindAt(seen[0]), b: kindAt(seen[1]) });
-      else if (fa > fb && kindAt(seen[1]) !== 'p' && fa > mv && !out.some(x => x.k === 'skewer')) out.push({ k: 'skewer', a: kindAt(seen[0]), b: kindAt(seen[1]) });
+      if (fb > fa && (kindAt(seen[1]) === 'k' || fb > mv) && !out.some(x => x.k === 'pin')) out.push({ k: 'pin', a: kindAt(seen[0]), b: kindAt(seen[1]), sq: [seen[0], seen[1]] });
+      else if (fa > fb && kindAt(seen[1]) !== 'p' && fa > mv && !out.some(x => x.k === 'skewer')) out.push({ k: 'skewer', a: kindAt(seen[0]), b: kindAt(seen[1]), sq: [seen[0], seen[1]] });
     }
   }
   // discovered attack: a line piece behind the mover now hits something it did not
@@ -16436,7 +16573,7 @@ function moveMotifs(pos, m) {
     if (p === '' || Chess.side(p) !== us || s2 === m.to || !'brq'.includes(p.toLowerCase())) continue;
     for (let t = 0; t < 64; t++) {
       if (after.b[t] === '' || Chess.side(after.b[t]) !== them) continue;
-      if (attacksSq(after, s2, t) && !attacksSq(pos, s2, t) && worth(t, pieceVal(p))) { out.push({ k: 'discover', a: kindAt(t) }); break; }
+      if (attacksSq(after, s2, t) && !attacksSq(pos, s2, t) && worth(t, pieceVal(p))) { out.push({ k: 'discover', a: kindAt(t), sq: [t] }); break; }
     }
   }
   return out;
@@ -16626,6 +16763,257 @@ function threatOf(pos) {
   }
   return best;
 }
+
+/* ---- how a play was set up ----
+   A puzzle shows the strong move already sitting there. In a game it has
+   to be made to sit there, and the move that does it is the one a
+   learner never gets shown. For a two-move line (your move, their
+   answer, your move) this works backwards the way a player does: what is
+   the blow at the end (the strike), and what did the first move change
+   so that it works?
+
+   Every answer is a statement about squares that can be checked by
+   looking at the three positions, which is the rule for everything this
+   file says about a board: nothing is read off an engine's line and
+   nothing is credited with what happens later. Where no rule fits, it
+   says nothing. */
+
+/* The point of a move that ends a line: mate, material won on its
+   square, or a shape with its pieces named. */
+function strikeOf(pos, m) {
+  const them = playOther(pos.turn), after = Chess.make(pos, m), by = (m.promo || pos.b[m.from]).toLowerCase();
+  if (Chess.isMate(after)) return { k: 'mate', sq: [after.b.indexOf(them === 'w' ? 'K' : 'k')], by };
+  const victim = m.ep ? 'p' : pos.b[m.to].toLowerCase(), see = victim ? seeMove(pos, m) : 0;
+  const take = () => ({ k: 'take', sq: [m.to], a: victim, see, clean: see >= PLAY_VAL[victim], by });
+  if (victim && victim !== 'p' && see >= 2) return take();
+  const mo = moveMotifs(pos, m)[0];
+  if (mo) return Object.assign({ by }, mo);
+  if (victim && see >= 2) return take();
+  if (m.promo) return { k: 'promote', sq: [m.to], by: 'p' };
+  return null;
+}
+/* Is square x strictly between a and b on a rank, file or diagonal? */
+function onLine(a, b, x) {
+  const dr = (b >> 3) - (a >> 3), dc = (b & 7) - (a & 7);
+  if (!(dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc))) return false;
+  const sr = Math.sign(dr), sc = Math.sign(dc);
+  for (let r = (a >> 3) + sr, c = (a & 7) + sc; r !== (b >> 3) || c !== (b & 7); r += sr, c += sc) if (r * 8 + c === x) return true;
+  return false;
+}
+/* Everything `side` would do with a free move: each mate in one and each
+   capture that wins two points or more on its square. */
+function threatsBy(pos, side) {
+  const A = { b: pos.b, turn: side, castle: pos.castle, ep: side === pos.turn ? pos.ep : -1 }, out = [];
+  if (Chess.inCheck(A, playOther(side))) return out;
+  for (const x of Chess.legal(A)) {
+    if (Chess.isMate(Chess.make(A, x))) { out.push({ m: x, mate: true, san: Chess.san(A, x) }); continue; }
+    if (A.b[x.to] === '') continue;
+    const g = seeMove(A, x);
+    if (g >= 2) out.push({ m: x, mate: false, see: g, a: A.b[x.to].toLowerCase(), san: Chess.san(A, x) });
+  }
+  return out;
+}
+
+/* Read a two-move line. `kind` is how the first move made the second
+   one work, or '' when nothing here can say:
+     direct   the first move was the blow itself; the second collects
+     lure     a piece took the bait and now stands where the strike hits
+     chase    a king in check ran to where it hits
+     block    a piece had to block a check where the strike hits it
+     deflect  the guard of the strike's square was dragged off it
+     unblock  their piece was pulled off the line the strike runs along
+     remove   the guard of the strike's square was taken
+     clear    your own piece left the line or square the strike needs
+     two      two threats at once, one of them answered
+     push     a piece was attacked and went where the strike hits it
+     trap     a piece was attacked and every square it had loses it
+   The first eight (SETUP_KINDS) can be drawn before the first move as
+   "the play you want, and what stops it". For the four that name an
+   obstacle (a guard, or a piece in the way) that is put to the test:
+   with the obstacle lifted off the board, the strike has to work from
+   the starting position, there and then. Otherwise the obstacle was
+   not the reason and nothing is said. */
+const SETUP_KINDS = ['lure', 'chase', 'block', 'deflect', 'unblock', 'remove', 'clear', 'two'];
+/* Can this one be drawn as a play to want? A discovered attack is told
+   afterwards but not drawn: "uncover an attack" is not something anyone
+   sets out to want, what it wins is. */
+const setupDrawable = st => !!st && SETUP_KINDS.includes(st.kind) && st.strike.k !== 'discover';
+/* The pieces standing strictly between two squares on a line. */
+function piecesBetween(pos, a, b) {
+  const out = [];
+  for (let x = 0; x < 64; x++) if (pos.b[x] !== '' && onLine(a, b, x)) out.push(x);
+  return out;
+}
+function setupStory(P0, line) {
+  if (!line || line.length !== 3) return null;
+  const m1 = Chess.find(P0, line[0]); if (!m1) return null;
+  const P1 = Chess.make(P0, m1), r1 = Chess.find(P1, line[1]); if (!r1) return null;
+  const P2 = Chess.make(P1, r1), m2 = Chess.find(P2, line[2]); if (!m2) return null;
+  const us = P0.turn, them = playOther(us);
+  const S = strikeOf(P2, m2);
+  if (!S) return null;
+  const land = m2.to, hit = S.sq.concat(P2.b[land] !== '' && !S.sq.includes(land) ? [land] : []);
+  const cap1 = m1.ep ? 'p' : P0.b[m1.to].toLowerCase(), see1 = seeMove(P0, m1), check1 = Chess.inCheck(P1, them);
+  const rk = P1.b[r1.from].toLowerCase(), took = r1.to === m1.to && !r1.ep;
+  const out = {
+    kind: '', san: [Chess.san(P0, m1), Chess.san(P1, r1), Chess.san(P2, m2)], strike: S, m1, r1, m2,
+    paid: see1 < 0 || took,                                   // something was given up to get here
+    same: m2.from !== m1.to && P0.b[m2.from] === P2.b[m2.from]  // the piece that strikes was in place from the start
+  };
+  const is = (kind, more) => Object.assign(out, { kind }, more || {});
+  // the same blow was already there before the first move: nothing was set up
+  const early = Chess.legal(P0).find(x => x.from === m2.from && x.to === m2.to && x.promo === m2.promo);
+  if (early) { const e = strikeOf(P0, early); if (e && e.k === S.k) return out; }
+  // the first move was the blow itself and the second collects
+  const mos = moveMotifs(P0, m1);
+  const mo1 = mos.find(x => x.sq.includes(land)) || mos.find(x => x.k === 'discover' && m2.from === m1.to);
+  if (mo1 && S.k === 'take') return is('direct', { mo: mo1 });
+  if (see1 >= 2) return out;                                  // the first move simply won something
+  if (land === m1.to) return out;                             // an exchange on one square: a matter of counting
+  if ((P1.b[r1.to] !== '' && !took) || r1.ep) return out;     // they took something else on the way: the sums change
+  const attacked = attacksSq(P1, m1.to, r1.from) && !attacksSq(P0, m1.from, r1.from);
+  // the piece that answered now stands where the strike hits it
+  if (hit.includes(r1.to)) {
+    const how = took ? 'lure' : rk === 'k' && check1 ? 'chase' : check1 ? 'block' : attacked ? 'push' : '';
+    if (how) return is(how, { piece: rk, sq: r1.to });
+  }
+  const forced = took || check1 || attacked;
+  /* Would the strike have worked at the start with this one piece lifted
+     off the board? That is what "it is guarded by" and "it is in the way"
+     claim, so it is tried. */
+  const lifted = g => { const b = P0.b.slice(); b[g] = ''; return { b, turn: P0.turn, castle: P0.castle, ep: -1 }; };
+  const worksWithout = g => {
+    const B = lifted(g);
+    if (Chess.inCheck(B, them)) return false;
+    const x = Chess.legal(B, m2.from).find(y => y.to === m2.to && y.promo === m2.promo), e = x && strikeOf(B, x);
+    return !!e && e.k === S.k && (S.k !== 'take' || e.clean === S.clean || e.see >= S.see);
+  };
+  // is that piece the only thing guarding the square? Lift it off and count again, so a second guard lined up behind it is seen
+  const only = g => attackersOf(lifted(g), land, them).length === 0;
+  const bears = out.same && attacksSq(P0, m2.from, land);     // the striker already points at its square
+  // the guard was dragged off
+  if (forced && bears && r1.to !== land && attacksSq(P0, r1.from, land) && attacksSq(P1, r1.from, land) && !attacksSq(P2, r1.to, land) && worksWithout(r1.from))
+    return is('deflect', { piece: rk, from: r1.from, sq: land, only: only(r1.from) });
+  // their piece was pulled off the line, and it was the one piece on it
+  if (forced && out.same && String(piecesBetween(P0, m2.from, land)) === String([r1.from]) && worksWithout(r1.from))
+    return is('unblock', { piece: rk, from: r1.from, sq: land });
+  // the guard was taken
+  if (cap1 && bears && attacksSq(P0, m1.to, land) && worksWithout(m1.to)) return is('remove', { piece: cap1, from: m1.to, sq: land, only: only(m1.to) });
+  // one of your own pieces was in the way, and it was the one piece in the way
+  if (out.same) {
+    const mid = piecesBetween(P0, m2.from, land);
+    if (((m1.from === land && !mid.length) || String(mid) === String([m1.from])) && worksWithout(m1.from)) return is('clear', { piece: P0.b[m1.from].toLowerCase(), from: m1.from, sq: land });
+  }
+  // two threats, one of them answered; or one threat to a piece with nowhere to go
+  if (!check1 && !took) {
+    const th = threatsBy(P1, us), mine = th.find(x => x.m.from === m2.from && x.m.to === m2.to);
+    if (mine) {
+      const now = threatsBy(P2, us);
+      const other = th.find(x => x !== mine && (x.mate !== mine.mate || x.m.to !== mine.m.to) && !now.some(y => y.m.from === x.m.from && y.m.to === x.m.to));
+      if (other) return is('two', { other, mine });
+      if (!mine.mate && attacked && r1.from !== land) {
+        const lost = x => { const B = Chess.make(P1, x); return attackersOf(B, x.to, us).some(a => seeMove(B, { from: a, to: x.to }) >= 2); };
+        if (Chess.legal(P1, land).every(lost)) return is('trap', { piece: P1.b[land].toLowerCase(), sq: land });
+      }
+    }
+  }
+  return out;
+}
+const lineWords = (a, b) => (a & 7) === (b & 7) ? 'abcdefgh'[a & 7] + '-file'
+  : (a >> 3) === (b >> 3) ? ['8th', '7th', '6th', '5th', '4th', '3rd', '2nd', '1st'][a >> 3] + ' rank' : 'diagonal';
+/* The strike as something wanted, before it can be played: "a knight
+   fork on d7: the king and the rook". */
+function strikeWant(st) {
+  const S = st.strike, P = PLAY_PIECE, at = Chess.name(st.m2.to);
+  // a piece that has to come to a square first is not "on" it yet
+  const coming = ['lure', 'chase', 'block'].includes(st.kind) && st.sq === st.m2.to;
+  return S.k === 'mate' ? (st.m2.promo ? `checkmate by making a queen on ${at}` : `checkmate with the ${P[S.by]} on ${at}`)
+    : S.k === 'take' ? `to win the ${P[S.a]}${coming ? '' : ' on ' + at}`
+    : S.k === 'fork' ? `a ${P[S.by]} fork on ${at}: the ${P[S.a]} and the ${P[S.b]}`
+    : S.k === 'pin' ? `to pin the ${P[S.a]} to the ${P[S.b]}`
+    : S.k === 'skewer' ? `to skewer the ${P[S.a]} and the ${P[S.b]}`
+    : S.k === 'discover' ? `to uncover an attack on the ${P[S.a]}`
+    : `to queen the pawn on ${at}`;
+}
+/* The strike as it was played: "forks the king and the rook". */
+function strikeDid(st) {
+  const S = st.strike, P = PLAY_PIECE;
+  return S.k === 'mate' ? 'is checkmate'
+    : S.k === 'take' ? (S.clean ? `takes the ${P[S.a]}${st.paid ? '' : ' for nothing'}`
+      : S.see === PLAY_VAL[S.a] - PLAY_VAL[S.by] ? `wins the ${P[S.a]} for a ${P[S.by]}` : `takes the ${P[S.a]}`)
+    : S.k === 'promote' ? 'makes a queen' : motifWords(S, false);
+}
+/* What stands in the way of it, before the first move. */
+function setupStops(st) {
+  const P = PLAY_PIECE, k = st.kind, sq = Chess.name(st.sq);
+  return k === 'lure' || k === 'chase' || k === 'block'
+    ? (st.strike.k === 'take' && st.sq === st.m2.to ? `It has to be on ${sq} first, where your ${P[st.strike.by]} can take it.` : `The ${P[st.piece]} has to be on ${sq} first.`)
+    : k === 'deflect' || k === 'remove' ? `${sq} is guarded${st.only ? ' only' : ''} by the ${P[st.piece]} on ${Chess.name(st.from)}.`
+    : k === 'unblock' ? `Their ${P[st.piece]} on ${Chess.name(st.from)} is in the way.`
+    : k === 'clear' ? `Your own ${P[st.piece]} on ${Chess.name(st.from)} is in the way.`
+    : k === 'two' ? 'A single threat can be answered. Find the move that makes a second one as well.' : '';
+}
+/* How it worked, once it has been played. */
+function setupTold(st) {
+  const P = PLAY_PIECE, k = st.kind, [a, b, c] = st.san, sq = st.sq != null ? Chess.name(st.sq) : '';
+  const then = `Then ${c} ${strikeDid(st)}.`, what = t => t.mate ? `checkmate (${t.san})` : `the ${P[t.a]} on ${Chess.name(t.m.to)}`;
+  return k === 'lure' ? `${a} pulled the ${P[st.piece]} onto ${sq}. ${then}`
+    : k === 'chase' ? `${a} drove the ${P[st.piece]} to ${sq}. ${then}`
+    : k === 'block' ? `${a} made the ${P[st.piece]} block on ${sq}. ${then}`
+    : k === 'deflect' ? `${a} dragged the ${P[st.piece]} away from guarding ${sq}. ${then}`
+    : k === 'unblock' ? `${a} pulled the ${P[st.piece]} off the ${lineWords(st.m2.from, st.m2.to)}. ${then}`
+    : k === 'remove' ? `${a} took the ${P[st.piece]} that guarded ${sq}. ${then}`
+    : k === 'clear' ? `${a} moved your ${P[st.piece]} out of the way. ${then}`
+    : k === 'two' ? `After ${a} there were two threats: ${what(st.other)} and ${what(st.mine)}. ${b} answered the first. ${then}`
+    : k === 'push' ? `${a} attacked the ${P[st.piece]}, and it went to ${sq}. ${then}`
+    : k === 'trap' ? `${a} attacked the ${P[st.piece]}, and every square it could go to loses it. ${then}`
+    : k === 'direct' ? `${a} ${motifWords(st.mo, false)}. After ${b}, ${c} ${strikeDid(st)}.` : '';
+}
+/* ---- what there is to aim at ----
+   A play is set up against something: a piece nothing guards, a piece
+   with one guard, a king with no square. This lists those for the side
+   to move, with what the other side threatens and what is still to be
+   brought out. Every line is a count on the board as it stands; none of
+   them is a move. Practice games only (the Look button). */
+const HOME_SQ = { w: { n: [57, 62], b: [58, 61], r: [56, 63], q: [59] }, b: { n: [1, 6], b: [2, 5], r: [0, 7], q: [3] } };
+function boardFacts(pos) {
+  const me = pos.turn, them = playOther(me), P = PLAY_PIECE, nm = Chess.name;
+  const out = { aim: [], mind: [], todo: '' };
+  const atHome = (side, k, s) => (HOME_SQ[side][k] || []).includes(s);
+  const loneGuard = (s, side) => {                          // the one guard of a square, or -1: lifted off, nothing else guards it
+    const g = attackersOf(pos, s, side);
+    if (g.length !== 1) return -1;
+    const b = pos.b.slice(); b[g[0]] = '';
+    return attackersOf({ b }, s, side).length ? -1 : g[0];
+  };
+  const th = threatOf(pos);
+  if (th) out.mind.push({ sq: th.m.to, text: th.mate ? `They threaten checkmate: ${th.san}.` : `Your ${P[pos.b[th.m.to].toLowerCase()]} on ${nm(th.m.to)} can be taken: ${th.san}.` });
+  const aim = [], mind = [];
+  for (let s = 0; s < 64; s++) {
+    const pc = pos.b[s];
+    if (pc === '') continue;
+    const k = pc.toLowerCase(), side = Chess.side(pc);
+    if (k === 'p' || k === 'k' || atHome(side, k, s)) continue;
+    const guards = attackersOf(pos, s, side).length;
+    if (side === them) {
+      const hit = attackersOf(pos, s, me).length > 0;
+      if (!guards) aim.push({ sq: s, v: PLAY_VAL[k] + (hit ? 20 : 0), text: `Their ${P[k]} on ${nm(s)} is not guarded${hit ? ', and you attack it' : ''}.` });
+      else if (hit) { const g = loneGuard(s, them); if (g >= 0) aim.push({ sq: s, v: PLAY_VAL[k] + 10, text: `Their ${P[k]} on ${nm(s)} is guarded only by the ${P[pos.b[g].toLowerCase()]} on ${nm(g)}.` }); }
+    } else if (!guards && !(th && th.m.to === s)) mind.push({ sq: s, v: PLAY_VAL[k], text: `Your ${P[k]} on ${nm(s)} is not guarded.` });
+  }
+  // their king, if it were their move: nowhere to go means any check it cannot block or take is mate
+  // (not said of a king still on its first square, boxed in by an army that has not moved: true, and no use)
+  const ks = pos.b.indexOf(them === 'w' ? 'K' : 'k'), T = { b: pos.b, turn: them, castle: '', ep: -1 };
+  if (ks >= 0 && ks !== (them === 'w' ? 60 : 4) && !Chess.legal(T, ks).length) aim.push({ sq: ks, v: 40, text: 'Their king has no square to move to.' });
+  out.aim = aim.sort((a, b) => b.v - a.v).slice(0, 3);
+  out.mind = out.mind.concat(mind.sort((a, b) => b.v - a.v).slice(0, 2));
+  const home = [];
+  for (const k of ['n', 'b']) for (const s of HOME_SQ[me][k]) if (pos.b[s] === (me === 'w' ? k.toUpperCase() : k)) home.push(`${P[k]} ${nm(s)}`);
+  const canCastle = /[KQ]/.test(me === 'w' ? pos.castle : pos.castle.replace(/[KQ]/g, '').toUpperCase());
+  out.todo = (home.length ? `Not out yet: ${home.join(', ')}.` : '') + (canCastle ? `${home.length ? ' ' : ''}You can still castle.` : '');
+  return out;
+}
+
 /* How many of one side's moves in a game that look would have stopped. */
 function gameSlips(ucis, color, startFen) {
   const G = replayGame(ucis, startFen);
@@ -17144,10 +17532,14 @@ function renderGame() {
   const flip = me === 'b', myTurn = pos.turn === me && !g.over;
   const k = Chess.inCheck(pos, pos.turn) ? pos.b.indexOf(pos.turn === 'w' ? 'K' : 'k') : null;
   const lastM = g.ms[g.ms.length - 1];
+  // the Look: practice games only, asked for, and gone with the next move
+  const canLook = !!g.c.practice && myTurn && !g.busy && !g.warn && !g.promo;
+  const look = canLook && g.look === g.ms.length ? boardFacts(pos) : null, marks = {};
+  if (look) { look.aim.forEach(f => { marks[f.sq] = 'want'; }); look.mind.forEach(f => { marks[f.sq] = 'stop'; }); }
   const board = boardHtml(pos, {
     flip, live: myTurn && !g.busy && !g.promo, sel: g.sel, targets: g.targets,
     last: lastM ? [lastM.from, lastM.to] : null, check: k, anim: g.anim,
-    arrows: g.warn ? [[g.warn.m.from, g.warn.m.to, 'bad']] : null
+    arrows: g.warn ? [[g.warn.m.from, g.warn.m.to, 'bad']] : null, marks: look ? marks : null
   });
   g.anim = null;
   const mat = gameMaterial(pos, me);
@@ -17179,7 +17571,9 @@ function renderGame() {
         <div class="row"><button class="btn primary" data-act="warnback">Take it back</button><button class="btn ghost" data-act="warngo">Play ${esc(g.warn.san)} anyway</button></div></div>` : ''}
     ${g.promo ? `<div class="gm-promo"><span class="faint">Promote to</span>${'qrbn'.split('').map(p => `<button class="btn" data-act="promo" data-arg="${p}" aria-label="${PLAY_PIECE[p]}">${pieceSvg(me === 'w' ? p.toUpperCase() : p)}</button>`).join('')}</div>` : ''}
     ${g.err ? `<div class="card" style="margin-top:10px"><p class="sub" style="margin:0 0 10px">${esc(g.err)}</p><button class="btn primary" data-act="gameretry">Try again</button></div>` : ''}
+    ${look ? lookCard(look) : ''}
     <div class="row gm-act">
+      ${canLook ? `<button class="btn" data-act="gamelook">${look ? 'Hide' : 'Look'}</button>` : ''}
       <button class="btn ghost" data-act="resign">${g.ms.length < 2 ? 'Cancel game' : g.ask ? 'Tap again to resign' : 'Resign'}</button>
       ${g.ask ? '<button class="btn ghost" data-act="resignno">Keep playing</button>' : ''}
     </div>`;
@@ -17193,6 +17587,18 @@ function renderGame() {
     <div class="gm-moves" id="gm-moves">${g.sans.length ? movesStrip(g.sans, null, g.sans.length - 1) : '<span class="faint">The moves will be written here as they are played.</span>'}</div>
     ${under}
   </div>`;
+}
+
+/* What the Look shows: what there is to aim at, what to mind, what is
+   still to be brought out. Facts, counted on the board; never a move. */
+function lookCard(f) {
+  const list = (head, cls, rows, none) => `<div class="gl"><span class="gl-h"><i class="${cls}"></i>${head}</span>${rows.length ? rows.map(r => `<span>${esc(r.text)}</span>`).join('') : `<span class="faint">${none}</span>`}</div>`;
+  return `<div class="card gm-look">
+      ${list('To aim at', 'want', f.aim, 'Nothing of theirs is loose right now.')}
+      ${list('To mind', 'stop', f.mind, 'Nothing of yours is loose or threatened.')}
+      ${f.todo ? `<div class="gl"><span class="gl-h">Still to do</span><span>${esc(f.todo)}</span></div>` : ''}
+      <div class="faint gl-foot">Counted on the board as it stands; it never says what to play. A loose piece is a target for two threats at once. A piece with one guard is won by taking the guard or dragging it away.</div>
+    </div>`;
 }
 
 /* ---- the review ---- */
@@ -17503,7 +17909,7 @@ function renderPlay() {
       <div class="play-color" style="margin-top:8px"><span class="faint">Game</span>
         <div class="seg sm" role="group" aria-label="Kind of game">${[['rated', 'Rated'], ['practice', 'Practice']].map(([c, l]) => `<button class="${z.mode === c ? 'on' : ''}" data-act="playmode" data-arg="${c}">${l}</button>`).join('')}</div>
       </div>
-      ${z.mode === 'practice' ? '<p class="faint" style="font-size:12.5px;margin:8px 0 0">Practice has a safety net. Before a move that gives a piece away, allows checkmate in one, or leaves something of theirs untaken, you are stopped once and can take it back. It says what is wrong, not what to play, and it only looks one move ahead. Your rating does not move.</p>' : ''}
+      ${z.mode === 'practice' ? '<p class="faint" style="font-size:12.5px;margin:8px 0 0">Practice has a safety net. Before a move that gives a piece away, allows checkmate in one, or leaves something of theirs untaken, you are stopped once and can take it back. It says what is wrong, not what to play, and it only looks one move ahead. There is also a Look button: what of theirs is loose or thinly guarded, what of yours is, and what you have still to bring out. Your rating does not move.</p>' : ''}
       <button class="btn ${cur ? '' : 'primary '}big two" style="margin-top:12px;width:100%" data-act="playbot" data-arg="${sug.id}">${z.mode === 'practice' ? 'Practise against' : 'Play'} ${esc(sug.name)}<span class="btn-sub">rated ${sug.r} · ${z.mode === 'practice' ? 'with the safety net' : 'a fair game for you'}</span></button>
       <button class="btn ghost" style="margin-top:10px;width:100%" data-act="playmore">${playAll ? 'Hide the others' : 'Choose another opponent'}</button>
       ${playAll ? `<div class="bots">${BOTS.map(b => `<button class="bot${b.id === sug.id ? ' sug' : ''}" data-act="playbot" data-arg="${b.id}">
@@ -17512,6 +17918,7 @@ function renderPlay() {
       <p class="faint" style="font-size:12px;margin:12px 0 0">No clock. Win and the next opponent is stronger. The bots' ratings are measured (they played each other and Stockfish's own strength settings), so they are estimates on the engine's scale, not a website's ladder.</p>
     </div>
     ${threatCard()}
+    ${setupCard()}
     ${weak.length || due ? `<div class="card">
       <h3 style="margin-top:0">What your games say</h3>
       ${weak.length ? `<div class="weak-tags">${weak.map(x => `<div class="wt"><span>${esc(PLAY_TAGS[x.tag].label)}</span><span class="faint">${x.n} time${x.n === 1 ? '' : 's'}</span></div>`).join('')}</div>` : ''}
@@ -17546,6 +17953,19 @@ function threatCard() {
       <p class="sub" style="margin:0 0 12px">The other side has just moved and something of yours is in danger. Play a safe move. Positions from real games, and the habit that stops a game being given away.</p>
       <button class="btn big two" style="width:100%" data-act="threatrun">${done >= PZ_LESSONS ? 'Practise' : 'Lesson ' + (done + 1) + ' of ' + PZ_LESSONS}<span class="btn-sub">8 positions · their move, then yours</span></button>
       ${ps.dn ? `<p class="faint" style="font-size:12.5px;margin:10px 0 0">Safe at the first look: <b style="color:var(--tx)">${ps.dok} of ${ps.dn}</b></p>` : ''}
+    </div>`;
+}
+
+/* And the drill for the other half: not the strong move, the move
+   before it. */
+function setupCard() {
+  const it = ITEMS[SETUP_ID];
+  if (!it || !COURSE.pools) return '';
+  const done = pzState().done[SETUP_ID] || 0;
+  return `<div class="card">
+      <h3 style="margin-top:0">Set it up</h3>
+      <p class="sub" style="margin:0 0 12px">A strong move is built one move earlier. Picture the play you want, see what stops it, and find the move that removes it.</p>
+      <button class="btn big two" style="width:100%" data-act="setuprun">${done >= PZ_LESSONS ? 'Practise' : 'Lesson ' + (done + 1) + ' of ' + PZ_LESSONS}<span class="btn-sub">${['It is not there yet', 'It is guarded', 'Something is in the way', 'One threat is not enough', 'All four, unlabelled'][Math.min(4, done)]} · 8 positions</span></button>
     </div>`;
 }
 

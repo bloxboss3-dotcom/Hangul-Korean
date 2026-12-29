@@ -252,7 +252,9 @@ bug: a Korean assumption left in shared code.
   The first board course was 41 hand-made positions and the user finished
   it in a day. Their recordings of the course they were comparing it to
   show seven sections and roughly 200 units of about ten puzzles each. So:
-  - 45 ideas in six units (`CH_UNITS_A/B`). `CH_POOL` maps 41 of them to
+  - 46 ideas in six units (`CH_UNITS_A/B`), counting "See the threat"
+    and "Set it up", which have files of their own (below). `CH_POOL`
+    maps 41 of the others to
     a pool of 216 positions in `data/chess-puzzles.json` (8,856 in all, from
     the Lichess puzzle database, CC0, fetched at boot by `pzLoadDb` and
     kept by the service worker). `tools/chess-pool.py` builds the file;
@@ -346,6 +348,94 @@ bug: a Korean assumption left in shared code.
   - The file is fetched separately and the course does not wait for it
     (`pzLoadThreats`, `pzReady`): until it arrives the idea is simply
     not on the plan. The deploy workflow copies `data/`.
+- **"Set it up" teaches the move before the strong move** (`g_setup`,
+  last in the tactics unit; `data/chess-setups.json`; `setupStory`,
+  `storySetup`, `setupDrawable`). The user said the course was good but
+  "not telling me how to set up my plays so that I end up doing those
+  really strong plays". Every puzzle shows the blow already sitting
+  there; a game does not, and nothing taught the move that makes it
+  work.
+  - `setupStory` reads a two-move line (your move, their answer, your
+    move) backwards the way a player does: what is the blow at the end
+    (`strikeOf`: mate, material won on its square, or a fork, pin or
+    skewer with its pieces named), and what did the first move change?
+    Eight answers can be drawn (`SETUP_KINDS`): a piece pulled onto the
+    square by a sacrifice (`lure`), a king driven there by a check
+    (`chase`), a piece made to block there (`block`), the guard taken
+    (`remove`) or dragged off (`deflect`), their piece pulled off the
+    line (`unblock`), your own piece moved off it (`clear`), and two
+    threats of which one is answered (`two`). Three more are told
+    afterwards but never drawn (`direct`, `push`, `trap`), and where
+    no rule fits it says nothing.
+  - **A claim about an obstacle is put to the test.** "It is guarded
+    by X" and "X is in the way" are only said when, with X lifted off
+    the board, the same blow works from the starting position, there
+    and then (`worksWithout`). Before that rule a knight fork was
+    being described as "dragging the king away". "Only" guard means
+    nothing else guards the square once that piece is lifted, so a
+    second guard lined up behind it is counted. "For nothing" is said
+    only when nothing was given up to get there (`paid`). A
+    discovered attack is told but never drawn as a play to want.
+  - **The picture.** In a lesson the coach says and draws it before
+    the first move: a dashed gold arrow for the play wanted (it cannot
+    be played yet), a red ring on what stops it or a gold ring on the
+    square a piece has to come to, and "You want a knight fork on f7:
+    the king and the rook. The king has to be on d8 first. Set it up."
+    After the first move: "Now land it." After the solve the card says
+    how it worked (`setupTold`): "Nd6+ drove the king to d8. Then
+    Nxf7+ forks the king and the rook."
+  - The scaffolding fades. Lessons 1 to 4 take one obstacle each
+    (not there yet / guarded / in the way / one threat is not enough;
+    the pool is cut by the row's seventh field, not by rating) and
+    draw the picture for the first five positions of eight. Lesson 5
+    mixes all four and draws nothing. Wherever the picture is not
+    drawn it is the first hint ("Show the picture"), ahead of the
+    arrow, and a first wrong move brings it up. Playing the blow
+    itself a move early gets "Not yet." and what stops it; it is
+    still a miss. The idea's scheduled card draws the picture for its
+    first three reviews. Asking for it is a hint like any other
+    (`sess.hinted`).
+  - **A position the coach drew the picture on does not move the
+    level estimate** (`coachedPic`): it was not solved unaided.
+  - The same reading runs on every two-move position of every other
+    pool: the sentence after the solve, and the picture as a hint.
+    In a mixed run nothing is drawn unless asked for.
+  - The positions: `tools/chess-setup.py` and `tools/chess-setup.mjs`.
+    Of 6,217,718 Lichess puzzles, 1,111,791 are two moves long, well
+    liked and under 1900; the app's own reader could draw and tell
+    326,133 of them; 800 were chosen (the best liked of each kind
+    across the rating ladder, mates capped so it does not turn into
+    mate-in-two practice); Stockfish at depth 16 passed 777 (the first
+    move must be best by ten points of winning chance, and the second
+    too unless it is mate); 600 are in the file, 150 a lesson, rated
+    523 to 1793.
+  - **Audited a second way** (`chess-setup.py audit`): every claim in
+    every sentence is worked out again with python-chess, which also
+    counts exchanges with legal moves and so sees a pinned piece that
+    cannot take back; the app's count on one square does not. On the
+    file: 600 positions, 1 faulted (a pin), left out and replaced,
+    then 0. On the 2,178 two-move positions of the other pools the
+    app tells a story for: 3 faulted, all of them "wins the X for a
+    Y" where a pin changes the count. That is the known limit of
+    counting on one square; do not claim more than that.
+  - `tools/check.mjs` pins one sentence of each kind word for word,
+    the cases where nothing may be said, and re-reads all 600 rows:
+    each must still be drawable and still be the lesson it is filed
+    under. So do not edit a row by hand, and re-run the tools if
+    `setupStory`, `strikeOf`, `moveMotifs` or `seeMove` change.
+  - The file is fetched separately (`pzLoadSetups`); until it arrives
+    the idea is not on the plan. The Play page has a card for it.
+- **The Look is the other half: what there is to aim at in your own
+  game** (`boardFacts`, `lookCard`, practice games only). A play is
+  set up against something, so on your move a Look button lists, as
+  counts on the board: what of theirs is not guarded, what is guarded
+  by exactly one piece that you already attack, a king with no
+  square; what of yours can be taken (the same `threatOf` as the
+  threat drill) or is loose; and which minor pieces are still at
+  home. Gold rings on the first, red on the second. **It never names
+  a move**, it goes with the next move, and it is not in rated games,
+  for the same reason the safety net is not. Pieces on their first
+  squares are left out of the loose lists (true, and noise).
 - **Chess has a Play tab: rated bots, a review, and puzzles made from
   your own games.** The user asked for exactly this: play a rated robot,
   be told where they blundered and what was better, have training built
